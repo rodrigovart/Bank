@@ -1,0 +1,38 @@
+name: VartBank
+options:
+  bundleIdPrefix: com.rodrigovart
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+targets:
+  VartBank:
+    type: application
+    platform: iOS
+    sources:
+      - path: VartBank
+        excludes:
+          - "**/*.md"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.VartBank
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        INFOPLIST_FILE: VartBank/Info.plist
+    info:
+      path: VartBank/Info.plist
+      properties:
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+  VartBankTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VartBankTests
+    dependencies:
+      - target: VartBank
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.VartBankTests
