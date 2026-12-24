@@ -37,9 +37,11 @@ final class AppContainer: ObservableObject {
     }
 
     private static func makeLocalRepository() -> BankRepository {
-        let latency = Duration.milliseconds(400)
+        let isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
+        let latency: Duration = isUITesting ? .zero : .milliseconds(400)
         do {
-            return SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(), latency: latency)
+            let store = try BankStore.makeContainer(inMemory: isUITesting)
+            return SwiftDataBankRepository(modelContainer: store, latency: latency)
         } catch {
             // Sem o arquivo, o app ainda abre: os dados valem só para esta sessão.
             Logger(subsystem: "com.rodrigovart.Bank", category: "persistence")
