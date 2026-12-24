@@ -18,6 +18,7 @@ struct StatementView: View {
                     TransactionRow(transaction: transaction)
                 }
             }
+            .appBackground()
             .searchable(text: $viewModel.searchText, prompt: "Buscar transação")
             .navigationTitle("Extrato")
             .task { await viewModel.observe() }

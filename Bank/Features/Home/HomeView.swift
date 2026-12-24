@@ -3,52 +3,75 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var container: AppContainer
     @StateObject var viewModel: HomeViewModel
-    let onOpenStatement: () -> Void
+    let onSelectTab: (AppTab) -> Void
+
+    @AppStorage("hidesAmounts") private var hidesAmounts = false
     @State private var showingPix = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if viewModel.isLoading && viewModel.account == nil {
-                        ProgressView("Carregando...")
-                            .frame(maxWidth: .infinity)
-                    } else if let account = viewModel.account {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Olá, \(account.holderName)")
-                                .font(.headline)
-                            Text("Saldo em conta")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Text(account.formattedBalance)
-                                .font(.largeTitle.bold())
-                        }
-
-                        HStack(spacing: 12) {
-                            Button("Pix") { showingPix = true }
-                                .buttonStyle(.borderedProminent)
-                            Button("Ver extrato", action: onOpenStatement)
-                                .buttonStyle(.bordered)
-                        }
-
-                        Text("Últimas transações")
-                            .font(.headline)
-                        ForEach(viewModel.recentTransactions) { transaction in
-                            TransactionRow(transaction: transaction)
-                        }
-                    }
-
-                    if let error = viewModel.errorMessage {
-                        Text(error).foregroundStyle(.red)
-                    }
+                if let account = viewModel.account {
+                    content(account: account, transactions: viewModel.recentTransactions)
+                } else if let error = viewModel.errorMessage {
+                    ErrorStateView(message: error) { await viewModel.load() }
+                        .containerRelativeFrame(.vertical)
+                } else {
+                    // Os dados fictícios só dão forma ao esqueleto de carregamento.
+                    content(account: SeedData.account, transactions: Array(SeedData.transactions().prefix(4)))
+                        .redacted(reason: .placeholder)
+                        .disabled(true)
+                        .accessibilityHidden(true)
                 }
-                .padding()
             }
-            .navigationTitle("Bank")
+            .appBackground()
+            .toolbar(.hidden, for: .navigationBar)
             .task { await viewModel.observe() }
             .sheet(isPresented: $showingPix) {
                 PixView(viewModel: container.makePixViewModel())
             }
         }
+    }
+
+    private func content(account: Account, transactions: [Transaction]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.large) {
+            Text("Olá, \(account.firstName)")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+
+            BalanceCard(account: account, isHidden: $hidesAmounts)
+
+            HStack(alignment: .top) {
+                QuickAction(title: "Pix", systemImage: "arrow.left.arrow.right", isProminent: true) { showingPix = true }
+                QuickAction(title: "Extrato", systemImage: "list.bullet.rectangle") { onSelectTab(.statement) }
+                QuickAction(title: "Cartões", systemImage: "creditcard") { onSelectTab(.cards) }
+                QuickAction(title: "Crédito", systemImage: "percent") { onSelectTab(.credit) }
+            }
+
+            recentTransactions(transactions)
+        }
+        .padding(Spacing.medium)
+    }
+
+    private func recentTransactions(_ transactions: [Transaction]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            HStack {
+                Text("Últimas transações")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Ver todas") { onSelectTab(.statement) }
+                    .font(.subheadline.weight(.medium))
+            }
+            if transactions.isEmpty {
+                Text("Suas movimentações vão aparecer aqui.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.textSecondary))
+            }
+            ForEach(transactions) { transaction in
+                TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
+            }
+        }
+        .surfaceCard()
     }
 }

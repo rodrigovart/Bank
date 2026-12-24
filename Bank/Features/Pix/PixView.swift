@@ -30,6 +30,7 @@ struct PixView: View {
                 }
                 .disabled(!viewModel.canSend)
             }
+            .appBackground()
             .navigationTitle("Pix")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
