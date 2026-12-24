@@ -1,4 +1,4 @@
-# VartBank
+# Bank
 
 Banco simulado em SwiftUI — app de portfólio iOS que recria, em escala reduzida, as jornadas de um banco digital: saldo e extrato, Pix, cartões e simulação de crédito consignado.
 
@@ -17,7 +17,7 @@ Banco simulado em SwiftUI — app de portfólio iOS que recria, em escala reduzi
 Clean Architecture, com separação em camadas e dependências apontando para dentro:
 
 ```
-VartBank/
+Bank/
 ├── App/                  # Entry point e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── Models/           # Entidades de domínio: Account, Transaction, BankCard, CreditOffer
@@ -30,7 +30,7 @@ VartBank/
     ├── Pix/              # Envio de Pix
     ├── Cards/            # Cartões
     └── Credit/           # Simulação de crédito consignado
-VartBankTests/             # Testes unitários (XCTest)
+BankTests/             # Testes unitários (XCTest)
 ```
 
 Regras da arquitetura:
@@ -55,13 +55,13 @@ Regras da arquitetura:
 Pré-requisitos: Xcode 16+ e XcodeGen (`brew install xcodegen`).
 
 ```bash
-git clone https://github.com/rodrigovart/VartBank.git
-cd VartBank
+git clone https://github.com/rodrigovart/Bank.git
+cd Bank
 xcodegen
-open VartBank.xcodeproj
+open Bank.xcodeproj
 ```
 
-Depois selecione o scheme **VartBank**, um simulador iPhone e rode com `Cmd + R`. Os testes rodam com `Cmd + U`.
+Depois selecione o scheme **Bank**, um simulador iPhone e rode com `Cmd + R`. Os testes rodam com `Cmd + U`.
 
 ## Testes
 
