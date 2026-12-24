@@ -11,8 +11,7 @@ struct PixView: View {
                     TextField("Chave Pix (CPF, e-mail, telefone ou aleatória)", text: $viewModel.key)
                         .autocapitalization(.none)
                         .keyboardType(.emailAddress)
-                    TextField("Valor (R$)", text: $viewModel.amountText)
-                        .keyboardType(.decimalPad)
+                    CurrencyField("Valor", amount: $viewModel.amount)
                 }
 
                 if let error = viewModel.errorMessage {
