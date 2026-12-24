@@ -7,6 +7,7 @@ final class BankRepositoryStub: BankRepository, @unchecked Sendable {
     var account = Account(id: UUID(), holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
     var transactions: [Transaction] = []
     var cards: [BankCard] = []
+    private(set) var sentPixCount = 0
 
     func fetchAccount() async throws -> Account {
         if let error { throw error }
@@ -23,9 +24,15 @@ final class BankRepositoryStub: BankRepository, @unchecked Sendable {
         return cards
     }
 
-    func sendPix(key: String, amount: Decimal) async throws -> Transaction {
+    func findRecipient(key: PixKey) async throws -> PixRecipient {
         if let error { throw error }
-        return Transaction(id: UUID(), title: key, category: .pix, amount: amount, kind: .expense, date: Date())
+        return PixRecipient(name: "Teste", institution: "Banco Teste", key: key)
+    }
+
+    func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction {
+        if let error { throw error }
+        sentPixCount += 1
+        return Transaction(id: UUID(), title: recipient.name, category: .pix, amount: amount, kind: .expense, date: Date())
     }
 
     func changes() -> AsyncStream<Void> {

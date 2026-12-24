@@ -27,7 +27,7 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         let repository = try makeRepository()
         let before = try await repository.fetchAccount()
 
-        let sent = try await repository.sendPix(key: "ana@email.com", amount: Decimal(string: "100.10")!)
+        let sent = try await repository.sendPix(to: .ana, amount: Decimal(string: "100.10")!)
 
         let after = try await repository.fetchAccount()
         let transactions = try await repository.fetchTransactions()
@@ -38,7 +38,7 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
     func testPixCanUseTheWholeBalance() async throws {
         let repository = try makeRepository()
         let balance = try await repository.fetchAccount().balance
-        _ = try await repository.sendPix(key: "ana@email.com", amount: balance)
+        _ = try await repository.sendPix(to: .ana, amount: balance)
         let after = try await repository.fetchAccount()
         XCTAssertEqual(after.balance, 0)
     }
@@ -49,13 +49,10 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         let transactions = try await repository.fetchTransactions()
 
         await assertThrows(.insufficientFunds) {
-            _ = try await repository.sendPix(key: "ana@email.com", amount: account.balance + 1)
+            _ = try await repository.sendPix(to: .ana, amount: account.balance + 1)
         }
         await assertThrows(.invalidAmount) {
-            _ = try await repository.sendPix(key: "ana@email.com", amount: 0)
-        }
-        await assertThrows(.invalidPixKey) {
-            _ = try await repository.sendPix(key: "abc", amount: 10)
+            _ = try await repository.sendPix(to: .ana, amount: 0)
         }
 
         let accountAfter = try await repository.fetchAccount()
@@ -70,7 +67,7 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
 
         let successes = await withTaskGroup(of: Bool.self) { group in
             for _ in 0..<5 {
-                group.addTask { (try? await repository.sendPix(key: "ana@email.com", amount: balance)) != nil }
+                group.addTask { (try? await repository.sendPix(to: .ana, amount: balance)) != nil }
             }
             return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
         }
@@ -89,7 +86,7 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         }
 
         let first = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
-        let sent = try await first.sendPix(key: "ana@email.com", amount: 50)
+        let sent = try await first.sendPix(to: .ana, amount: 50)
         let expected = try await first.fetchAccount()
 
         let second = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
@@ -99,10 +96,18 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertEqual(transactions.first?.id, sent.id)
     }
 
+    func testSameKeyAlwaysFindsTheSameRecipient() async throws {
+        let key = try XCTUnwrap(PixKey("12345678909"))
+        let first = try await makeRepository().findRecipient(key: key)
+        let second = try await makeRepository().findRecipient(key: key)
+        XCTAssertEqual(first, second)
+        XCTAssertEqual(first.key, key)
+    }
+
     func testChangesNotifiesAfterPix() async throws {
         let repository = try makeRepository()
         var changes = repository.changes().makeAsyncIterator()
-        _ = try await repository.sendPix(key: "ana@email.com", amount: 10)
+        _ = try await repository.sendPix(to: .ana, amount: 10)
         let change: Void? = await changes.next()
         XCTAssertNotNil(change)
     }

@@ -7,13 +7,21 @@ import os
 @MainActor
 final class AppContainer: ObservableObject {
     private let repository: BankRepository
+    private let authenticator: UserAuthenticator
 
-    init(repository: BankRepository) {
+    init(repository: BankRepository, authenticator: UserAuthenticator) {
         self.repository = repository
+        self.authenticator = authenticator
     }
 
     convenience init() {
-        self.init(repository: Self.makeLocalRepository())
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+            self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero), authenticator: AutomaticApproval())
+            return
+        }
+        #endif
+        self.init(repository: Self.makeLocalRepository(), authenticator: DeviceAuthenticator())
     }
 
     func makeHomeViewModel() -> HomeViewModel {
@@ -25,7 +33,7 @@ final class AppContainer: ObservableObject {
     }
 
     func makePixViewModel() -> PixViewModel {
-        PixViewModel(repository: repository)
+        PixViewModel(repository: repository, authenticator: authenticator)
     }
 
     func makeCardsViewModel() -> CardsViewModel {
@@ -36,11 +44,12 @@ final class AppContainer: ObservableObject {
         CreditSimulatorViewModel()
     }
 
-    private static func makeLocalRepository() -> BankRepository {
-        let isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
-        let latency: Duration = isUITesting ? .zero : .milliseconds(400)
+    private static func makeLocalRepository(
+        inMemory: Bool = false,
+        latency: Duration = .milliseconds(400)
+    ) -> BankRepository {
         do {
-            let store = try BankStore.makeContainer(inMemory: isUITesting)
+            let store = try BankStore.makeContainer(inMemory: inMemory)
             return SwiftDataBankRepository(modelContainer: store, latency: latency)
         } catch {
             // Sem o arquivo, o app ainda abre: os dados valem só para esta sessão.
@@ -54,3 +63,10 @@ final class AppContainer: ObservableObject {
         }
     }
 }
+
+#if DEBUG
+/// Só para os testes de interface, que não conseguem usar o Face ID.
+private struct AutomaticApproval: UserAuthenticator {
+    func authenticate(reason: String) async throws {}
+}
+#endif
