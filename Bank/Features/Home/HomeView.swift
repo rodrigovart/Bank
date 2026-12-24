@@ -60,8 +60,12 @@ struct HomeView: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Ver todas") { onSelectTab(.statement) }
-                    .font(.subheadline.weight(.medium))
+                Button { onSelectTab(.statement) } label: {
+                    Text("Ver todas")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
             if transactions.isEmpty {
                 Text("Suas movimentações vão aparecer aqui.")
