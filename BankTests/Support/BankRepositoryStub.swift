@@ -35,6 +35,13 @@ final class BankRepositoryStub: BankRepository, @unchecked Sendable {
         return Transaction(id: UUID(), title: recipient.name, category: .pix, amount: amount, kind: .expense, date: Date())
     }
 
+    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+        if let error { throw error }
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { throw BankError.cardNotFound }
+        cards[index].isBlocked = isBlocked
+        return cards[index]
+    }
+
     func changes() -> AsyncStream<Void> {
         AsyncStream { $0.finish() }
     }

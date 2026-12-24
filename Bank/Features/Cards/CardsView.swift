@@ -5,34 +5,87 @@ struct CardsView: View {
 
     var body: some View {
         NavigationStack {
-            List(viewModel.cards) { card in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Cartão \(card.type.rawValue)")
-                            .font(.headline)
-                        Spacer()
-                        Text("•••• \(card.lastDigits)")
-                            .font(.subheadline.monospaced())
+            Group {
+                if let card = viewModel.selectedCard {
+                    ScrollView {
+                        VStack(spacing: Spacing.large) {
+                            carousel
+                            details(of: card)
+                        }
+                        .padding(.vertical, Spacing.medium)
                     }
-                    Text("Fatura: \(CurrencyFormatter.string(from: card.invoiceAmount))")
-                    Text("Limite disponível: \(CurrencyFormatter.string(from: card.availableLimit))")
-                        .foregroundStyle(.secondary)
-                    if card.isBlocked {
-                        Text("Bloqueado").foregroundStyle(.red)
-                    }
+                } else if let error = viewModel.errorMessage {
+                    ErrorStateView(message: error) { await viewModel.load() }
+                } else if viewModel.isLoading {
+                    ProgressView("Carregando...")
+                } else {
+                    ContentUnavailableView("Nenhum cartão", systemImage: "creditcard")
                 }
-                .padding(.vertical, 4)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
             .navigationTitle("Cartões")
             .task { await viewModel.observe() }
-            .overlay {
-                if viewModel.isLoading && viewModel.cards.isEmpty {
-                    ProgressView("Carregando...")
-                } else if let error = viewModel.errorMessage {
-                    ErrorStateView(message: error) { await viewModel.load() }
+            .sensoryFeedback(.selection, trigger: viewModel.selectedCard?.isBlocked)
+        }
+    }
+
+    private var carousel: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 12) {
+                ForEach(viewModel.cards) { card in
+                    CardFace(card: card)
+                        // Deixa a borda do próximo cartão à vista, para indicar que há mais.
+                        .containerRelativeFrame(.horizontal) { width, _ in width * 0.85 }
                 }
             }
+            .scrollTargetLayout()
         }
+        .contentMargins(.horizontal, Spacing.medium, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $viewModel.selectedID)
+        .scrollIndicators(.hidden)
+    }
+
+    private func details(of card: BankCard) -> some View {
+        VStack(spacing: Spacing.medium) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fatura atual")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.textSecondary))
+                Text(CurrencyFormatter.string(from: card.invoiceAmount))
+                    .font(.title.bold())
+            }
+            .accessibilityElement(children: .combine)
+            .surfaceCard()
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Limite")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                ProgressView(value: card.usedLimitFraction)
+                    .tint(Color(.brandPrimary))
+                    .accessibilityLabel("Limite usado")
+                LabeledContent("Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
+                LabeledContent("Total", value: CurrencyFormatter.string(from: card.totalLimit))
+            }
+            .font(.subheadline)
+            .surfaceCard()
+
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                Toggle("Bloquear cartão", isOn: Binding(
+                    get: { card.isBlocked },
+                    set: { isBlocked in Task { await viewModel.setBlocked(isBlocked) } }
+                ))
+                .tint(Color(.brandPrimary))
+                .disabled(viewModel.isUpdating)
+                Text("Você pode desbloquear quando quiser.")
+                    .font(.footnote)
+                    .foregroundStyle(Color(.textSecondary))
+                if let error = viewModel.errorMessage { InlineError(message: error) }
+            }
+            .surfaceCard()
+        }
+        .padding(.horizontal, Spacing.medium)
     }
 }
