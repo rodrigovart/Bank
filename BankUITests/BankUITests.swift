@@ -74,6 +74,15 @@ final class BankUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "O Pix não entrou no extrato")
     }
 
+    func testSpendingByCategoryOpensFromStatement() {
+        app.tabBars.buttons["Extrato"].tap()
+        let link = app.buttons["Gastos por categoria"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Gastos por categoria"].waitForExistence(timeout: 5))
+        capture("gastos")
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
