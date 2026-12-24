@@ -22,9 +22,9 @@ struct PixReviewStep: View {
 
             if let recipient = viewModel.recipient {
                 VStack(spacing: 12) {
-                    PixDetailRow(label: "Para", value: recipient.name)
-                    PixDetailRow(label: "Instituição", value: recipient.institution)
-                    PixDetailRow(label: recipient.key.typeName, value: recipient.key.displayText)
+                    DetailRow(label: "Para", value: recipient.name)
+                    DetailRow(label: "Instituição", value: recipient.institution)
+                    DetailRow(label: recipient.key.typeName, value: recipient.key.displayText)
                 }
                 .surfaceCard()
             }
@@ -34,22 +34,5 @@ struct PixReviewStep: View {
         .navigationTitle("Revisão")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(viewModel.isWorking)
-    }
-}
-
-struct PixDetailRow: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        LabeledContent {
-            Text(value)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.trailing)
-        } label: {
-            Text(label).foregroundStyle(Color(.textSecondary))
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .combine)
     }
 }

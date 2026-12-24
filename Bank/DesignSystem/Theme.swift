@@ -15,6 +15,11 @@ enum Radius {
 }
 
 extension View {
+    /// Cabeçalhos e rodapés de `Form` e `List`: o cinza do sistema tem pouco contraste neste fundo.
+    func sectionCaption() -> some View {
+        foregroundStyle(Color(.textSecondary))
+    }
+
     /// Bloco de conteúdo sobre o fundo do app.
     func surfaceCard() -> some View {
         padding(Spacing.medium)

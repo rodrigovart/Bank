@@ -24,7 +24,7 @@ struct StatementView: View {
     private var list: some View {
         List {
             if viewModel.searchText.isEmpty {
-                Section("Últimos 30 dias") {
+                Section {
                     LabeledContent("Entradas") {
                         Text(CurrencyFormatter.string(from: viewModel.summary.income))
                             .foregroundStyle(Color(.income))
@@ -36,6 +36,8 @@ struct StatementView: View {
                     NavigationLink("Gastos por categoria") {
                         SpendingView(summary: viewModel.summary)
                     }
+                } header: {
+                    Text("Últimos 30 dias").sectionCaption()
                 }
                 .font(.subheadline)
                 .listRowBackground(Color(.surface))
@@ -52,13 +54,15 @@ struct StatementView: View {
             .listRowBackground(Color.clear)
 
             ForEach(viewModel.sections) { section in
-                Section(section.title()) {
+                Section {
                     ForEach(section.transactions) { TransactionRow(transaction: $0) }
+                } header: {
+                    Text(section.title()).sectionCaption()
                 }
                 .listRowBackground(Color(.surface))
             }
         }
-        .searchable(text: $viewModel.searchText, prompt: "Buscar por nome ou categoria")
+        .searchable(text: $viewModel.searchText, prompt: "Buscar")
         .overlay {
             if viewModel.sections.isEmpty {
                 if viewModel.searchText.isEmpty {

@@ -66,8 +66,8 @@ struct CardsView: View {
                 ProgressView(value: card.usedLimitFraction)
                     .tint(Color(.brandPrimary))
                     .accessibilityLabel("Limite usado")
-                LabeledContent("Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
-                LabeledContent("Total", value: CurrencyFormatter.string(from: card.totalLimit))
+                DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
+                DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
             }
             .font(.subheadline)
             .surfaceCard()

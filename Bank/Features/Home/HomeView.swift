@@ -5,6 +5,7 @@ struct HomeView: View {
     @StateObject var viewModel: HomeViewModel
     let onSelectTab: (AppTab) -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("hidesAmounts") private var hidesAmounts = false
     @State private var showingPix = false
 
@@ -41,7 +42,7 @@ struct HomeView: View {
 
             BalanceCard(account: account, isHidden: $hidesAmounts)
 
-            HStack(alignment: .top) {
+            LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
                 QuickAction(title: "Pix", systemImage: "arrow.left.arrow.right", isProminent: true) { showingPix = true }
                 QuickAction(title: "Extrato", systemImage: "list.bullet.rectangle") { onSelectTab(.statement) }
                 QuickAction(title: "Cartões", systemImage: "creditcard") { onSelectTab(.cards) }
@@ -53,13 +54,24 @@ struct HomeView: View {
         .padding(Spacing.medium)
     }
 
+    /// Quatro atalhos lado a lado não cabem na tela com letras muito grandes.
+    private var actionColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 4)
+    }
+
+    private var headerLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout())
+    }
+
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            HStack {
+            headerLayout {
                 Text("Últimas transações")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button { onSelectTab(.statement) } label: {
                     Text("Ver todas")
                         .font(.subheadline.weight(.medium))
