@@ -68,6 +68,15 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         return transaction
     }
 
+    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+        try await simulateLatency()
+        let descriptor = FetchDescriptor<CardRecord>(predicate: #Predicate { $0.id == id })
+        guard let record = try modelContext.fetch(descriptor).first else { throw BankError.cardNotFound }
+        record.isBlocked = isBlocked
+        try commit()
+        return record.model
+    }
+
     // MARK: - Apoio
 
     private func simulateLatency() async throws {

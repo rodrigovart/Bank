@@ -83,6 +83,19 @@ final class BankUITests: XCTestCase {
         capture("gastos")
     }
 
+    func testCardCanBeBlockedAndUnblocked() {
+        app.tabBars.buttons["Cartões"].tap()
+        let toggle = app.switches["Bloquear cartão"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825, bloqueado"].waitForExistence(timeout: 5))
+        capture("bloqueado")
+
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
