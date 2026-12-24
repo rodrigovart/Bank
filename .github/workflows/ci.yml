@@ -25,10 +25,12 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Escolher um simulador
+      # Sempre o mesmo aparelho, e o de tela menor: é onde o layout quebra primeiro.
+      - name: Escolher o simulador
         run: |
           id=$(xcrun simctl list devices available --json \
-            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+            | jq -r '[.devices[][] | select(.name == "iPhone SE (3rd generation)")] | last | .udid // empty')
+          test -n "$id" || { echo "::error::iPhone SE (3rd generation) não está instalado"; exit 1; }
           echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
 
       - name: Compilar

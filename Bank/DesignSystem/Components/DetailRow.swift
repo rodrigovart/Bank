@@ -4,6 +4,7 @@ import SwiftUI
 struct DetailRow: View {
     let label: String
     let value: String
+    var valueColor: Color = .primary
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -17,6 +18,7 @@ struct DetailRow: View {
             Text(label)
                 .foregroundStyle(Color(.textSecondary))
             Text(value)
+                .foregroundStyle(valueColor)
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
                 .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
         }
