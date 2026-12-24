@@ -40,6 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Revisar
+        id: review
         if: steps.credential.outputs.ready == 'true'
         # v1, fixada por commit: a action recebe um segredo.
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
@@ -67,3 +68,12 @@ jobs:
             --max-turns 40
             --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr review:*)"
             --disallowedTools "Edit,Write,WebFetch,WebSearch"
+
+      - name: Explicar a falha
+        if: failure() && steps.review.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        # Só a mensagem final: os logs são públicos e a saída completa pode ter dados sensíveis.
+        run: |
+          message=$(jq -r '[.[] | select(.type == "result")] | last | .result // "sem mensagem"' "$EXECUTION_FILE" | head -c 300 | tr '\n' ' ')
+          echo "::error::A revisão não terminou: $message"
