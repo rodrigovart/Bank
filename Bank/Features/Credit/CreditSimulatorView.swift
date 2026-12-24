@@ -7,8 +7,7 @@ struct CreditSimulatorView: View {
         NavigationStack {
             Form {
                 Section("Quanto você precisa?") {
-                    CurrencyField("Valor", amount: $viewModel.amount)
-                        .font(.title.bold())
+                    CurrencyField("Valor", amount: $viewModel.amount, textStyle: .title1)
                     Stepper("\(viewModel.installments) parcelas", value: $viewModel.installments, in: 6...48, step: 6)
                 }
 

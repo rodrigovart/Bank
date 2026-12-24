@@ -6,7 +6,8 @@ protocol BankRepository: Sendable {
     func fetchAccount() async throws -> Account
     func fetchTransactions() async throws -> [Transaction]
     func fetchCards() async throws -> [BankCard]
-    func sendPix(key: String, amount: Decimal) async throws -> Transaction
+    func findRecipient(key: PixKey) async throws -> PixRecipient
+    func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction
 
     /// Emite um aviso sempre que algum dado do banco muda.
     func changes() -> AsyncStream<Void>
