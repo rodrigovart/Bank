@@ -8,7 +8,7 @@ Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o
 
 Procure nesta ordem:
 
-1. **Corretude:** dinheiro, concorrência, perda de dados, estados de erro.
+1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
 2. **Segurança e privacidade:** autenticação, dados pessoais em tela, log ou comprovante.
 3. **Arquitetura:** direção das dependências e responsabilidades.
 4. **Clareza:** nomes, tamanho, duplicação.
@@ -52,17 +52,46 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
-- Prefira concorrência estruturada. `@unchecked Sendable` exige sincronização visível.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
 - Cores, espaçamentos e componentes vêm do `DesignSystem`.
 - Área de toque de 44 pt, nome para o VoiceOver e layout que resiste à maior letra do sistema.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.
 
+## Concorrência e memória
+
+Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descreva a sequência que causa o problema.
+
+**Race condition**
+
+- Reentrância de actor: depois de cada `await`, o estado lido antes pode ter mudado. Leia de novo ou não suspenda no meio.
+- Resposta fora de ordem: uma busca antiga que termina depois não pode sobrescrever a mais nova.
+- Ação repetida: toque duplo ou nova tentativa não pode executar a operação duas vezes. A trava é ligada antes do primeiro `await`.
+- Quem observa mudanças assina antes de carregar, como em `observe()`. Na ordem inversa, um aviso se perde.
+- `@unchecked Sendable` e `nonisolated(unsafe)` exigem sincronização visível em todo acesso.
+- `ModelContext` e objetos `@Model` não atravessam actors. O que sai do repositório é struct.
+
+**Async/await**
+
+- Prefira `.task`, `async let` e `TaskGroup`. `Task {}` solta precisa de motivo, e `Task.detached` precisa de um motivo escrito.
+- Trabalho longo respeita cancelamento, e a tela para de trabalhar quando some.
+- Estado de tela só muda no `@MainActor`, e nada pesado roda nele.
+- `withCheckedContinuation` retoma exatamente uma vez em todos os caminhos, inclusive no erro.
+- Sem `DispatchSemaphore` ou outra espera bloqueante dentro de código assíncrono.
+
+**Memória**
+
+- Closure guardada por um objeto que ela mesma captura forma um ciclo: use `[weak self]`.
+- `Task` guardada em propriedade ou com laço infinito, como `for await`, segura `self` até terminar. Confira quem a cancela.
+- Todo `AsyncStream` limpa o ouvinte em `onTermination`. Timer, observador e assinatura também têm fim.
+- Delegate é `weak`. `Coordinator` de `UIViewRepresentable` não guarda a view com referência forte.
+- Não peça `[weak self]` por hábito: em struct, em closure que não escapa ou em `Task` curta, ele não resolve nada.
+
 ## Testes
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
 - Regra do banco se testa no `SwiftDataBankRepository` em memória. ViewModel se testa com `BankRepositoryStub`.
+- Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testConcurrentPixNeverOverdraws`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
 
 ## Como comentar

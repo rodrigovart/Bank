@@ -56,9 +56,10 @@ jobs:
 
             1. Leia o AGENTS.md na raiz. Ele define seu papel, as regras e o formato dos comentários.
             2. Veja a descrição com `gh pr view` e as mudanças com `gh pr diff`. Leia também os arquivos em volta do que mudou antes de concluir qualquer coisa.
-            3. Veja os comentários que já existem no PR e não repita nenhum deles.
-            4. Para cada problema confirmado, comente na linha exata com a ferramenta de comentário inline. No máximo 10 comentários, os mais importantes primeiro.
-            5. Termine com uma única revisão geral, de até 5 linhas:
+            3. Faça uma passada só para concorrência e memória: race condition, reentrância de actor, cancelamento, ciclos de retenção e tarefas que nunca terminam.
+            4. Veja os comentários que já existem no PR e não repita nenhum deles.
+            5. Para cada problema confirmado, comente na linha exata com a ferramenta de comentário inline. No máximo 10 comentários, os mais importantes primeiro.
+            6. Termine com uma única revisão geral, de até 5 linhas:
                - se houver algum 🔴 Bloqueio: `gh pr review ${{ github.event.pull_request.number }} --request-changes --body "..."`
                - se não houver: `gh pr review ${{ github.event.pull_request.number }} --comment --body "..."`
 
