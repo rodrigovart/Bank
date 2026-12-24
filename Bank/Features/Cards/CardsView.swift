@@ -23,13 +23,14 @@ struct CardsView: View {
                 }
                 .padding(.vertical, 4)
             }
+            .appBackground()
             .navigationTitle("Cartões")
             .task { await viewModel.observe() }
             .overlay {
                 if viewModel.isLoading && viewModel.cards.isEmpty {
                     ProgressView("Carregando...")
                 } else if let error = viewModel.errorMessage {
-                    Text(error).foregroundStyle(.red)
+                    ErrorStateView(message: error) { await viewModel.load() }
                 }
             }
         }

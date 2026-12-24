@@ -53,7 +53,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let transaction = Transaction(
             id: UUID(),
             title: "Pix enviado — \(key)",
-            category: "Pix",
+            category: .pix,
             amount: Decimal(cents: amount.cents),
             kind: .expense,
             date: Date()

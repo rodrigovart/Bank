@@ -25,7 +25,7 @@ final class BankRepositoryStub: BankRepository, @unchecked Sendable {
 
     func sendPix(key: String, amount: Decimal) async throws -> Transaction {
         if let error { throw error }
-        return Transaction(id: UUID(), title: key, category: "Pix", amount: amount, kind: .expense, date: Date())
+        return Transaction(id: UUID(), title: key, category: .pix, amount: amount, kind: .expense, date: Date())
     }
 
     func changes() -> AsyncStream<Void> {
