@@ -1,57 +1,59 @@
 # Bank
 
-Banco simulado em SwiftUI — app de portfólio iOS que recria, em escala reduzida, as jornadas de um banco digital: saldo e extrato, Pix, cartões e simulação de crédito consignado.
+[![CI](https://github.com/rodrigovart/Bank/actions/workflows/ci.yml/badge.svg)](https://github.com/rodrigovart/Bank/actions/workflows/ci.yml)
+
+Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais de um banco digital, do saldo ao comprovante do Pix.
 
 > **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhuma transação é processada e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
 
+<p>
+  <img src="docs/images/inicio.png" width="19%" alt="Tela inicial com saldo, atalhos e últimas transações">
+  <img src="docs/images/pix-revisao.png" width="19%" alt="Revisão do Pix antes do envio">
+  <img src="docs/images/pix-comprovante.png" width="19%" alt="Comprovante do Pix">
+  <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
+  <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
+</p>
+
 ## O que o app faz
 
-- **Home** — saldo, atalhos de ações e últimas transações
-- **Extrato** — lista de transações com filtro por tipo (entrada/saída) e busca
-- **Pix** — envio de Pix com validação de chave, valor e saldo, com confirmação
-- **Cartões** — cartão virtual e físico, fatura e limite disponível
-- **Crédito consignado** — simulação de empréstimo com parcelas, taxa e valor total
+- **Início:** saldo com opção de ocultar, atalhos e últimas transações
+- **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
+- **Extrato:** transações por dia, busca, filtro e gastos por categoria
+- **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
+- **Crédito:** simulação de consignado com parcela e total (tabela Price)
+
+Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app.
 
 ## Arquitetura
 
-Clean Architecture, com separação em camadas e dependências apontando para dentro:
+MVVM com camadas separadas. As telas dependem do contrato `BankRepository`, nunca de onde os dados estão.
 
 ```
 Bank/
-├── App/                  # Entry point e injeção de dependências (AppContainer)
+├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
-│   ├── Models/           # Entidades de domínio: Account, Transaction, BankCard, CreditOffer
-│   ├── Services/         # Contrato de dados (BankRepository) e erros
-│   ├── Persistence/      # Implementação com SwiftData (SwiftDataBankRepository)
-│   └── Utils/            # Formatadores de moeda e data
-├── DesignSystem/         # Cores, tipografia e componentes reutilizáveis
-└── Features/
-    ├── Home/             # HomeView + HomeViewModel
-    ├── Statement/        # Extrato
-    ├── Pix/              # Envio de Pix
-    ├── Cards/            # Cartões
-    └── Credit/           # Simulação de crédito consignado
-BankTests/                # Testes unitários (XCTest)
+│   ├── Models/           # Conta, transação, cartão, chave Pix
+│   ├── Services/         # Contratos: BankRepository, UserAuthenticator
+│   ├── Persistence/      # Implementação com SwiftData e dados iniciais
+│   └── Utils/            # Moeda e centavos
+├── DesignSystem/         # Cores, espaçamentos e componentes
+├── Features/             # Home, Pix, Statement, Cards, Credit
+└── Resources/            # Cores claro/escuro e ícone
+BankTests/                # Regras, persistência e ViewModels
+BankUITests/              # Jornadas completas e auditoria de acessibilidade
 ```
 
-Regras da arquitetura:
+### Decisões
 
-- **Views** são SwiftUI e só conversam com seu ViewModel.
-- **ViewModels** (`ObservableObject`) orquestram os casos de uso e expõem estado para a View.
-- **Serviços** são acessados por protocolo (`BankRepository`), nunca por implementação concreta — o que permite trocar o banco local por uma API real sem tocar nas Features.
-- **Dados** são carregados com `async/await`, com estado explícito de carregamento e erro.
-- **Todas as telas** compartilham o mesmo repositório e se atualizam quando ele avisa que algo mudou (`changes()`).
-- **Dinheiro** é salvo em centavos inteiros, para não perder precisão.
-- Não há lógica de negócio dentro de Views.
+| Decisão | Motivo |
+|---|---|
+| Repositório é um `ModelActor` | A checagem do saldo e o débito acontecem sem interrupção: dois Pix simultâneos nunca gastam o mesmo dinheiro |
+| Dinheiro salvo em centavos inteiros | O SQLite guarda decimais como ponto flutuante |
+| Repositório avisa quando algo muda (`changes()`) | Cada tela se atualiza sozinha, sem conhecer as outras |
+| `PixKey` só existe se for válida | A validação acontece uma vez, na entrada, com os dígitos verificadores do CPF |
+| Testes usam o repositório real em memória | As regras testadas são as mesmas que rodam no app |
 
-## Stack
-
-- Swift 5, SwiftUI, iOS 17+
-- Clean Architecture + MVVM
-- `async/await`, `ObservableObject` / `@StateObject`
-- SwiftData em um `ModelActor`: duas transferências nunca leem o mesmo saldo ao mesmo tempo
-- XCTest
-- XcodeGen — o `.xcodeproj` é gerado a partir de `project.yml`
+O plano completo está em [docs/plans](docs/plans/2026-12-24-evolucao-bank.md).
 
 ## Como rodar
 
@@ -64,24 +66,26 @@ xcodegen
 open Bank.xcodeproj
 ```
 
-Depois selecione o scheme **Bank**, um simulador iPhone e rode com `Cmd + R`. Os testes rodam com `Cmd + U`.
+Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cmd + U` roda os testes.
 
-## Testes
+Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No simulador sem Face ID cadastrado, a confirmação é automática; para ver o fluxo com biometria, ative *Features > Face ID > Enrolled*.
 
-- `CurrencyFormatterTests` — formatação de valores em BRL
-- `CurrencyInputTests` — leitura do valor digitado
-- `PixTransferValidationTests` — validação de chave Pix
-- `SwiftDataBankRepositoryTests` — regras do Pix, persistência e transferências simultâneas
-- `HomeViewModelTests` — saldo atualizado após um Pix e recuperação de erro
-- `CreditSimulatorTests` — cálculo de parcelas e valor total do crédito
+## Stack
+
+Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+, sem dependências externas.
+
+## Fluxo de branches
+
+`master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*`.
 
 ## Roadmap
 
-- [x] Persistência com SwiftData (saldo e transações salvos localmente)
-- [ ] Widget com o saldo na tela inicial (WidgetKit)
-- [ ] Biometria para confirmar o Pix (LocalAuthentication)
-- [ ] Módulos em Swift Package separados por feature
-- [ ] CI com GitHub Actions (build + testes a cada push)
+- [x] Persistência com SwiftData
+- [x] Biometria para confirmar o Pix
+- [x] CI com GitHub Actions
+- [ ] Widget com o saldo (WidgetKit)
+- [ ] Módulos em Swift Package por feature
+- [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`
 
 ## Autor
 
