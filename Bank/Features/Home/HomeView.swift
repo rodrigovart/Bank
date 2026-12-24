@@ -3,8 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var container: AppContainer
     @StateObject var viewModel: HomeViewModel
+    let onOpenStatement: () -> Void
     @State private var showingPix = false
-    @State private var showingStatement = false
 
     var body: some View {
         NavigationStack {
@@ -27,7 +27,7 @@ struct HomeView: View {
                         HStack(spacing: 12) {
                             Button("Pix") { showingPix = true }
                                 .buttonStyle(.borderedProminent)
-                            Button("Extrato") { showingStatement = true }
+                            Button("Ver extrato", action: onOpenStatement)
                                 .buttonStyle(.bordered)
                         }
 
@@ -48,9 +48,6 @@ struct HomeView: View {
             .task { await viewModel.observe() }
             .sheet(isPresented: $showingPix) {
                 PixView(viewModel: container.makePixViewModel())
-            }
-            .sheet(isPresented: $showingStatement) {
-                StatementView(viewModel: container.makeStatementViewModel())
             }
         }
     }

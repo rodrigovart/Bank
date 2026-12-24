@@ -25,6 +25,7 @@ targets:
     scheme:
       testTargets:
         - BankTests
+        - BankUITests
     info:
       path: Bank/Info.plist
       properties:
@@ -47,3 +48,13 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.BankTests
+  BankUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: BankUITests
+    dependencies:
+      - target: Bank
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.BankUITests
