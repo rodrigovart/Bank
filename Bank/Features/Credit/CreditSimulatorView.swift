@@ -6,9 +6,11 @@ struct CreditSimulatorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Quanto você precisa?") {
+                Section {
                     CurrencyField("Valor", amount: $viewModel.amount, textStyle: .title1)
                     Stepper("\(viewModel.installments) parcelas", value: $viewModel.installments, in: 6...48, step: 6)
+                } header: {
+                    Text("Quanto você precisa?").sectionCaption()
                 }
 
                 Section {
@@ -23,12 +25,14 @@ struct CreditSimulatorView: View {
                             .lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
-                    LabeledContent("Taxa", value: "1,5% ao mês")
-                    LabeledContent("Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
+                    DetailRow(label: "Taxa", value: "1,5% ao mês")
+                    DetailRow(label: "Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
                 } header: {
-                    Text("Sua simulação")
+                    Text("Sua simulação").sectionCaption()
                 } footer: {
                     Text("Crédito consignado fictício, apenas para demonstração.")
+                        .sectionCaption()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .appBackground()

@@ -25,7 +25,7 @@ struct BalanceCard: View {
                 .font(.largeTitle.bold())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-                .accessibilityLabel(isHidden ? HiddenAmount.accessibilityLabel : account.formattedBalance)
+                .accessibilityLabel(isHidden ? HiddenAmount.accessibilityLabel : "Saldo de \(account.formattedBalance)")
 
             Text("Agência \(account.agency) · Conta \(account.number)")
                 .font(.footnote)

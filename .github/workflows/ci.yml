@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Build e testes
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar o projeto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # Sempre o mesmo aparelho, e o de tela menor: é onde o layout quebra primeiro.
+      - name: Escolher o simulador
+        run: |
+          id=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name == "iPhone SE (3rd generation)")] | last | .udid // empty')
+          test -n "$id" || { echo "::error::iPhone SE (3rd generation) não está instalado"; exit 1; }
+          echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Bank.xcodeproj -scheme Bank \
+            -destination "$DESTINATION" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify
+
+      - name: Testar
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Bank.xcodeproj -scheme Bank \
+            -destination "$DESTINATION" -derivedDataPath build -resultBundlePath tests.xcresult | xcbeautify
+
+      - name: Guardar resultado dos testes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests.xcresult
+          path: tests.xcresult

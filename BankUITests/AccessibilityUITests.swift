@@ -1,0 +1,91 @@
+import XCTest
+
+/// Roda a auditoria de acessibilidade do sistema nas telas principais:
+/// contraste, área de toque, textos cortados e elementos sem descrição.
+///
+/// Cada tela tem seu teste porque a auditoria muda o tamanho da letra
+/// durante a análise, e isso interfere nos toques seguintes.
+final class AccessibilityUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+    }
+
+    func testHome() throws {
+        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        try audit()
+    }
+
+    func testStatement() throws { try audit(tab: "Extrato") }
+    func testCards() throws { try audit(tab: "Cartões") }
+    func testCredit() throws { try audit(tab: "Crédito") }
+
+    func testHomeFitsTheScreenWithTheLargestText() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+
+        let screen = app.windows.firstMatch.frame
+        for button in ["Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
+            XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
+            XCTAssertLessThanOrEqual(button.frame.maxX, screen.maxX, button.label)
+        }
+        let greeting = app.staticTexts["Olá, Rodrigo"].frame
+        XCTAssertGreaterThanOrEqual(greeting.minX, screen.minX)
+
+        for tab in ["Início", "Extrato", "Cartões", "Crédito"] {
+            app.tabBars.buttons[tab].tap()
+            capture("letra-maxima-\(tab)")
+        }
+        app.swipeUp()
+        capture("letra-maxima-fim")
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func audit(tab: String) throws {
+        app.tabBars.buttons[tab].tap()
+        XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 5))
+        try audit()
+    }
+
+    private func audit() throws {
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        // Sem `.dynamicType`: quando a letra cresce, o que está embaixo sai da tela, e a auditoria
+        // não consegue medi-lo. `testHomeFitsTheScreenWithTheLargestText` cobre a letra máxima.
+        try app.performAccessibilityAudit(for: .all.subtracting(.dynamicType)) { issue in
+            guard let element = issue.element else {
+                // Textos dentro de uma linha lida como um item só, quando a barra de abas
+                // passa por cima. As cores são conferidas em `ColorContrastTests`.
+                if issue.auditType == .contrast { return true }
+                // Aviso de corte que não aponta nenhum elemento: não há o que corrigir a partir dele.
+                if issue.auditType == .textClipped { return true }
+                XCTFail("\(issue.detailedDescription) em elemento desconhecido")
+                return true
+            }
+            let frame = element.frame
+
+            // O iOS esmaece o conteúdo que rola por baixo da barra de abas.
+            if issue.auditType == .contrast, frame.maxY > tabBarTop - 48 { return true }
+            // "Quase passou" é erro de medida em letra pequena, e varia a cada execução.
+            // O contraste exato de cada cor é conferido em `ColorContrastTests`.
+            if issue.auditType == .contrast, issue.compactDescription.contains("nearly passed") { return true }
+            // A barra de limite só informa: não é um controle.
+            if issue.auditType == .hitRegion, element.elementType == .progressIndicator { return true }
+            // Os campos de texto reduzem a letra para caber: nada é cortado.
+            if issue.auditType == .textClipped, [.searchField, .textField].contains(element.elementType) { return true }
+            XCTFail("\(issue.compactDescription) em '\(element.label)' \(frame)")
+            return true // Já registrado acima, com o nome do elemento.
+        }
+    }
+}

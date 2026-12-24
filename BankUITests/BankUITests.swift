@@ -31,7 +31,7 @@ final class BankUITests: XCTestCase {
     }
 
     func testBalanceCanBeHiddenAndShown() {
-        let balance = app.staticTexts["R$\u{00a0}12.480,90"]
+        let balance = app.staticTexts["Saldo de R$\u{00a0}12.480,90"]
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         app.buttons["Ocultar valores"].tap()
@@ -68,7 +68,7 @@ final class BankUITests: XCTestCase {
         capture("pix-comprovante")
         app.buttons["Concluir"].tap()
 
-        XCTAssertTrue(app.staticTexts["R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
+        XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         app.tabBars.buttons["Extrato"].tap()
         let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Saída de R$\u{00a0}1.234,56"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "O Pix não entrou no extrato")
