@@ -25,16 +25,17 @@ struct StatementView: View {
         List {
             if viewModel.searchText.isEmpty {
                 Section {
-                    LabeledContent("Entradas") {
-                        Text(CurrencyFormatter.string(from: viewModel.summary.income))
-                            .foregroundStyle(Color(.income))
-                    }
-                    LabeledContent("Saídas") {
-                        Text(CurrencyFormatter.string(from: viewModel.summary.expense))
-                            .foregroundStyle(.primary)
-                    }
-                    NavigationLink("Gastos por categoria") {
+                    DetailRow(
+                        label: "Entradas",
+                        value: CurrencyFormatter.string(from: viewModel.summary.income),
+                        valueColor: Color(.income)
+                    )
+                    DetailRow(label: "Saídas", value: CurrencyFormatter.string(from: viewModel.summary.expense))
+                    NavigationLink {
                         SpendingView(summary: viewModel.summary)
+                    } label: {
+                        Text("Gastos por categoria")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
                     Text("Últimos 30 dias").sectionCaption()

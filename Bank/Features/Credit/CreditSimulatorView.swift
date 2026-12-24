@@ -25,14 +25,14 @@ struct CreditSimulatorView: View {
                             .lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
-                    LabeledContent("Taxa") { Text("1,5% ao mês").sectionCaption() }
-                    LabeledContent("Total a pagar") {
-                        Text(CurrencyFormatter.string(from: viewModel.offer.totalAmount)).sectionCaption()
-                    }
+                    DetailRow(label: "Taxa", value: "1,5% ao mês")
+                    DetailRow(label: "Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
                 } header: {
                     Text("Sua simulação").sectionCaption()
                 } footer: {
-                    Text("Crédito consignado fictício, apenas para demonstração.").sectionCaption()
+                    Text("Crédito consignado fictício, apenas para demonstração.")
+                        .sectionCaption()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .appBackground()

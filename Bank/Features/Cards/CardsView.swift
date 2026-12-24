@@ -55,6 +55,8 @@ struct CardsView: View {
                     .foregroundStyle(Color(.textSecondary))
                 Text(CurrencyFormatter.string(from: card.invoiceAmount))
                     .font(.title.bold())
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
             .surfaceCard()
