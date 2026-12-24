@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 final class PixViewModel: ObservableObject {
     @Published var key = ""
-    @Published var amountText = ""
+    @Published var amount: Decimal = 0
     @Published private(set) var isSending = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var sentTransaction: Transaction?
@@ -14,19 +14,11 @@ final class PixViewModel: ObservableObject {
         self.repository = repository
     }
 
-    var amount: Decimal? {
-        Decimal(string: amountText.replacingOccurrences(of: ",", with: "."))
-    }
-
     var canSend: Bool {
-        PixValidator.isValid(key: key) && (amount ?? 0) > 0 && !isSending
+        PixValidator.isValid(key: key) && amount > 0 && !isSending
     }
 
     func send() async {
-        guard let amount else {
-            errorMessage = BankError.invalidAmount.localizedDescription
-            return
-        }
         isSending = true
         errorMessage = nil
         do {

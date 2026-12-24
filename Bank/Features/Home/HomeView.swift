@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @EnvironmentObject private var container: AppContainer
     @StateObject var viewModel: HomeViewModel
     @State private var showingPix = false
     @State private var showingStatement = false
@@ -43,13 +44,13 @@ struct HomeView: View {
                 }
                 .padding()
             }
-            .navigationTitle("VartBank")
-            .task { await viewModel.load() }
+            .navigationTitle("Bank")
+            .task { await viewModel.observe() }
             .sheet(isPresented: $showingPix) {
-                PixView(viewModel: PixViewModel(repository: MockBankRepository()))
+                PixView(viewModel: container.makePixViewModel())
             }
             .sheet(isPresented: $showingStatement) {
-                StatementView(viewModel: StatementViewModel(repository: MockBankRepository()))
+                StatementView(viewModel: container.makeStatementViewModel())
             }
         }
     }

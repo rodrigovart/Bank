@@ -7,8 +7,7 @@ struct CreditSimulatorView: View {
         NavigationStack {
             Form {
                 Section("Simulação de crédito consignado") {
-                    TextField("Valor (R$)", text: $viewModel.amountText)
-                        .keyboardType(.decimalPad)
+                    CurrencyField("Valor", amount: $viewModel.amount)
                     Stepper("Parcelas: \(viewModel.installments)", value: $viewModel.installments, in: 6...48, step: 6)
                     Text("Taxa: 1,5% ao mês (simulação)")
                         .foregroundStyle(.secondary)
