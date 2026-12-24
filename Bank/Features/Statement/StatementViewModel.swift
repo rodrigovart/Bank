@@ -18,9 +18,19 @@ final class StatementViewModel: ObservableObject {
         transactions.filter { transaction in
             let matchesKind = selectedKind == nil || transaction.kind == selectedKind
             let matchesSearch = searchText.isEmpty ||
-                transaction.title.localizedCaseInsensitiveContains(searchText)
+                transaction.title.localizedStandardContains(searchText) ||
+                transaction.category.rawValue.localizedStandardContains(searchText)
             return matchesKind && matchesSearch
         }
+    }
+
+    var sections: [StatementSection] {
+        StatementSection.group(filteredTransactions)
+    }
+
+    /// Considera todas as transações, sem o filtro e a busca da lista.
+    var summary: StatementSummary {
+        StatementSummary(transactions: transactions)
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.
