@@ -20,7 +20,7 @@ struct StatementView: View {
             }
             .searchable(text: $viewModel.searchText, prompt: "Buscar transação")
             .navigationTitle("Extrato")
-            .task { await viewModel.load() }
+            .task { await viewModel.observe() }
         }
     }
 }

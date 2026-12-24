@@ -1,13 +1,11 @@
 import SwiftUI
 
 struct CardsView: View {
-    @State private var cards: [BankCard] = []
-    @State private var isLoading = false
-    private let repository: BankRepository = MockBankRepository()
+    @StateObject var viewModel: CardsViewModel
 
     var body: some View {
         NavigationStack {
-            List(cards) { card in
+            List(viewModel.cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Cartão \(card.type.rawValue)")
@@ -26,14 +24,12 @@ struct CardsView: View {
                 .padding(.vertical, 4)
             }
             .navigationTitle("Cartões")
-            .task {
-                isLoading = true
-                cards = (try? await repository.fetchCards()) ?? []
-                isLoading = false
-            }
+            .task { await viewModel.observe() }
             .overlay {
-                if isLoading && cards.isEmpty {
+                if viewModel.isLoading && viewModel.cards.isEmpty {
                     ProgressView("Carregando...")
+                } else if let error = viewModel.errorMessage {
+                    Text(error).foregroundStyle(.red)
                 }
             }
         }

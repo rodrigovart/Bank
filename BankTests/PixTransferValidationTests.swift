@@ -1,5 +1,5 @@
 import XCTest
-@testable import VartBank
+@testable import Bank
 
 final class PixTransferValidationTests: XCTestCase {
     func testValidCPFKey() {
@@ -20,16 +20,5 @@ final class PixTransferValidationTests: XCTestCase {
 
     func testInvalidShortKey() {
         XCTAssertFalse(PixValidator.isValid(key: "abc"))
-    }
-
-    func testSendPixFailsWithInsufficientFunds() async throws {
-        let repository = MockBankRepository()
-        let account = try await repository.fetchAccount()
-        do {
-            _ = try await repository.sendPix(key: "ana@email.com", amount: account.balance + 1)
-            XCTFail("Deveria falhar por saldo insuficiente")
-        } catch let error as BankError {
-            XCTAssertEqual(error, .insufficientFunds)
-        }
     }
 }

@@ -1,5 +1,5 @@
 import XCTest
-@testable import VartBank
+@testable import Bank
 
 final class CreditSimulatorTests: XCTestCase {
     func testMonthlyPaymentIsGreaterThanPrincipalDividedByInstallments() {

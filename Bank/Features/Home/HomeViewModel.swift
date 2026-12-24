@@ -13,17 +13,26 @@ final class HomeViewModel: ObservableObject {
         self.repository = repository
     }
 
+    /// Carrega e continua atualizando enquanto a tela estiver visível.
+    func observe() async {
+        let changes = repository.changes()
+        await load()
+        for await _ in changes { await load() }
+    }
+
     func load() async {
         isLoading = true
-        errorMessage = nil
+        defer { isLoading = false }
         do {
             async let account = repository.fetchAccount()
             async let transactions = repository.fetchTransactions()
             self.account = try await account
             self.recentTransactions = Array(try await transactions.prefix(3))
+            errorMessage = nil
+        } catch is CancellationError {
+            // A tela saiu de cena: não há erro para mostrar.
         } catch {
             errorMessage = error.localizedDescription
         }
-        isLoading = false
     }
 }
