@@ -1,0 +1,40 @@
+name: Tag
+
+# Toda entrada na master ganha uma tag em versionamento semântico.
+# Não espera o CI: ele depende de máquinas macOS, que às vezes faltam.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag
+
+jobs:
+  tag:
+    name: Criar tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Criar tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(git tag --points-at HEAD --list 'v*')
+          if [ -n "$current" ]; then
+            echo "::notice::Este commit já tem a tag $current."
+            exit 0
+          fi
+          version=$(.github/scripts/next-version.sh)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$version" -f sha="$GITHUB_SHA" --silent
+          echo "::notice::Tag v$version criada."
+          if ! grep -qF "MARKETING_VERSION: \"$version\"" project.yml; then
+            echo "::warning::A versão do project.yml não subiu. Só a tag passou para v$version."
+          fi
