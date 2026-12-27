@@ -63,8 +63,9 @@ Pré-requisitos: Xcode 16+ e XcodeGen (`brew install xcodegen`).
 git clone https://github.com/rodrigovart/Bank.git
 cd Bank
 xcodegen
-open Bank.xcodeproj
 ```
+
+O comando gera o `Bank.xcodeproj` e já o abre no Xcode. Para só gerar, use `CI=1 xcodegen`.
 
 Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cmd + U` roda os testes.
 

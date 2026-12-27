@@ -5,6 +5,8 @@ options:
     iOS: "17.0"
   xcodeVersion: "16.0"
   developmentLanguage: pt-BR
+  # Abre o Xcode depois de gerar. No CI não há quem o use.
+  postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
 targets:
   Bank:
     type: application
