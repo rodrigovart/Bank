@@ -10,7 +10,7 @@ enum TransactionKind: String, CaseIterable, Identifiable {
 struct Transaction: Identifiable, Equatable {
     let id: UUID
     let title: String
-    let category: String
+    let category: TransactionCategory
     let amount: Decimal
     let kind: TransactionKind
     let date: Date

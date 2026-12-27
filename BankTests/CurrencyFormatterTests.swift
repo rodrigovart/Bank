@@ -1,5 +1,5 @@
 import XCTest
-@testable import VartBank
+@testable import Bank
 
 final class CurrencyFormatterTests: XCTestCase {
     func testFormatsBRLWithTwoDecimals() {
