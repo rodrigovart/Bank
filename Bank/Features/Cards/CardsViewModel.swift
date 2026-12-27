@@ -39,14 +39,17 @@ final class CardsViewModel: ObservableObject {
         }
     }
 
-    func setBlocked(_ isBlocked: Bool) async {
-        guard let card = selectedCard, !isUpdating else { return }
+    /// Recebe o cartão em vez de ler `selectedCard`: a seleção pode mudar entre o toque e a execução.
+    func setBlocked(_ isBlocked: Bool, cardID: BankCard.ID) async {
+        guard !isUpdating else { return }
         isUpdating = true
         defer { isUpdating = false }
         do {
-            let updated = try await repository.setCard(id: card.id, isBlocked: isBlocked)
+            let updated = try await repository.setCard(id: cardID, isBlocked: isBlocked)
             cards = cards.map { $0.id == updated.id ? updated : $0 }
             errorMessage = nil
+        } catch is CancellationError {
+            // Quem pediu desistiu: não há erro para mostrar.
         } catch {
             errorMessage = error.localizedDescription
         }

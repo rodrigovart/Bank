@@ -13,17 +13,52 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(card("1", invoice: 0, available: 0).usedLimitFraction, 0)
     }
 
-    func testBlockingChangesOnlyTheSelectedCard() async {
+    func testBlockingChangesTheGivenCardEvenIfTheSelectionMoved() async {
         let repository = BankRepositoryStub()
         repository.cards = [card("1"), card("2")]
         let viewModel = CardsViewModel(repository: repository)
         await viewModel.load()
-        viewModel.selectedID = repository.cards[1].id
+        let tappedID = repository.cards[1].id
+        viewModel.selectedID = repository.cards[0].id
 
-        await viewModel.setBlocked(true)
+        await viewModel.setBlocked(true, cardID: tappedID)
 
         XCTAssertEqual(viewModel.cards.map(\.isBlocked), [false, true])
-        XCTAssertEqual(viewModel.selectedCard?.isBlocked, true)
+    }
+
+    func testRepeatedActionUpdatesTheCardOnlyOnce() async {
+        let repository = BankRepositoryStub()
+        repository.cards = [card("1")]
+        repository.setCardDelay = .milliseconds(50)
+        let viewModel = CardsViewModel(repository: repository)
+        await viewModel.load()
+        let id = repository.cards[0].id
+
+        async let first: Void = viewModel.setBlocked(true, cardID: id)
+        async let second: Void = viewModel.setBlocked(true, cardID: id)
+        _ = await (first, second)
+
+        XCTAssertEqual(repository.setCardCount, 1)
+        XCTAssertEqual(viewModel.cards.map(\.isBlocked), [true])
+        XCTAssertFalse(viewModel.isUpdating)
+    }
+
+    func testCancellingTheUpdateShowsNoError() async throws {
+        let repository = BankRepositoryStub()
+        repository.cards = [card("1")]
+        repository.setCardDelay = .seconds(5)
+        let viewModel = CardsViewModel(repository: repository)
+        await viewModel.load()
+        let id = repository.cards[0].id
+
+        let update = Task { await viewModel.setBlocked(true, cardID: id) }
+        try await waitUntil { viewModel.isUpdating }
+        update.cancel()
+        await update.value
+
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.cards.map(\.isBlocked), [false])
+        XCTAssertFalse(viewModel.isUpdating)
     }
 
     func testFailureKeepsTheCardAsItWas() async {
@@ -33,7 +68,7 @@ final class CardsTests: XCTestCase {
         await viewModel.load()
         repository.error = BankError.unavailable
 
-        await viewModel.setBlocked(true)
+        await viewModel.setBlocked(true, cardID: repository.cards[0].id)
 
         XCTAssertEqual(viewModel.selectedCard?.isBlocked, false)
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)

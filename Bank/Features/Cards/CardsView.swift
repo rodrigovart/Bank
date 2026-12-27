@@ -77,7 +77,8 @@ struct CardsView: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Toggle("Bloquear cartão", isOn: Binding(
                     get: { card.isBlocked },
-                    set: { isBlocked in Task { await viewModel.setBlocked(isBlocked) } }
+                    // O `Binding` é síncrono, por isso a `Task`.
+                    set: { isBlocked in Task { await viewModel.setBlocked(isBlocked, cardID: card.id) } }
                 ))
                 .tint(Color(.brandPrimary))
                 .disabled(viewModel.isUpdating)
