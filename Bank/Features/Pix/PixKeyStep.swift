@@ -37,6 +37,7 @@ struct PixKeyStep: View {
     }
 
     private func submit() {
+        // A ação do botão é síncrona, por isso a `Task`.
         Task { await viewModel.confirmKey() }
     }
 }

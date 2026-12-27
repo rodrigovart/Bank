@@ -8,6 +8,7 @@ struct PixReviewStep: View {
             buttonTitle: "Enviar Pix",
             isEnabled: !viewModel.isWorking,
             isWorking: viewModel.isWorking,
+            // `Task` solta de propósito: se a tela sumir, o envio não é interrompido entre o débito e o comprovante.
             action: { Task { await viewModel.confirmTransfer() } }
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {

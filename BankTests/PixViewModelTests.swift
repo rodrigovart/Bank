@@ -39,6 +39,22 @@ final class PixViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.path, [.amount])
     }
 
+    func testResponseForAnEditedKeyIsIgnored() async throws {
+        let viewModel = makeViewModel()
+        viewModel.keyText = "ana@email.com"
+        repository.holdsFetches = true
+        let search = Task { await viewModel.confirmKey() }
+        try await waitUntil { repository.heldFetchCount == 1 }
+
+        viewModel.keyText = "bia@email.com"
+        repository.releaseFetch()
+        await search.value
+
+        XCTAssertNil(viewModel.recipient)
+        XCTAssertEqual(viewModel.path, [])
+        XCTAssertFalse(viewModel.isWorking)
+    }
+
     func testAmountAboveBalanceDoesNotReachReview() async {
         let viewModel = await makeViewModelAtReview(amount: 100.01)
         XCTAssertEqual(viewModel.errorMessage, BankError.insufficientFunds.errorDescription)
@@ -68,6 +84,19 @@ final class PixViewModelTests: XCTestCase {
         XCTAssertEqual(repository.sentPixCount, 0)
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertEqual(viewModel.path, [.amount, .review])
+    }
+
+    func testCancellingTheTaskShowsNoError() async throws {
+        authenticator.delay = .seconds(5)
+        let viewModel = await makeViewModelAtReview()
+        let transfer = Task { await viewModel.confirmTransfer() }
+        try await waitUntil { viewModel.isWorking }
+        transfer.cancel()
+        await transfer.value
+
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(repository.sentPixCount, 0)
+        XCTAssertFalse(viewModel.isWorking)
     }
 
     func testSendsTheAuthenticatedAmountEvenIfItChangesMeanwhile() async {

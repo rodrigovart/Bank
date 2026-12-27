@@ -46,8 +46,11 @@ final class PixViewModel: ObservableObject {
         await perform {
             async let recipient = self.repository.findRecipient(key: key)
             async let account = self.repository.fetchAccount()
-            self.recipient = try await recipient
-            self.balance = try await account.balance
+            let (newRecipient, newAccount) = try await (recipient, account)
+            // O campo continua editável durante a busca: a resposta só vale para a chave que está nele.
+            guard PixKey(self.keyText) == key else { return }
+            self.recipient = newRecipient
+            self.balance = newAccount.balance
             self.path = [.amount]
         }
     }
@@ -86,6 +89,8 @@ final class PixViewModel: ObservableObject {
             try await operation()
         } catch AuthenticationError.cancelled {
             // Quem cancelou sabe o que fez: basta continuar na revisão.
+        } catch is CancellationError {
+            // A tarefa foi interrompida: não há erro para mostrar.
         } catch {
             errorMessage = error.localizedDescription
         }
