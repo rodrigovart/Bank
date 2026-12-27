@@ -12,7 +12,7 @@ final class HomeViewModelTests: XCTestCase {
         try await waitUntil { viewModel.account != nil && !viewModel.isLoading }
         let before = try XCTUnwrap(viewModel.account).balance
 
-        let sent = try await repository.sendPix(key: "ana@email.com", amount: 80)
+        let sent = try await repository.sendPix(to: .ana, amount: 80)
 
         try await waitUntil { viewModel.account?.balance == before - 80 }
         try await waitUntil { viewModel.recentTransactions.first == sent }
@@ -31,5 +31,22 @@ final class HomeViewModelTests: XCTestCase {
         await viewModel.load()
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertNotNil(viewModel.account)
+    }
+
+    func testLateResponseDoesNotReplaceANewerOne() async throws {
+        let repository = BankRepositoryStub()
+        let viewModel = HomeViewModel(repository: repository)
+        repository.holdsFetches = true
+        let older = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 2 }
+
+        repository.holdsFetches = false
+        repository.account.balance = 20
+        await viewModel.load()
+        repository.releaseFetch()
+        repository.releaseFetch()
+        await older.value
+
+        XCTAssertEqual(viewModel.account?.balance, 20)
     }
 }

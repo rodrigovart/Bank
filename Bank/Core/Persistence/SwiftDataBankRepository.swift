@@ -40,20 +40,24 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         return try modelContext.fetch(descriptor).map(\.model)
     }
 
-    func sendPix(key: String, amount: Decimal) async throws -> Transaction {
+    func findRecipient(key: PixKey) async throws -> PixRecipient {
+        try await simulateLatency()
+        return PixDirectory.recipient(for: key)
+    }
+
+    func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction {
         try await simulateLatency()
 
         // Daqui em diante não pode haver `await`: a checagem do saldo
         // e o débito precisam acontecer sem interrupção.
-        guard PixValidator.isValid(key: key) else { throw BankError.invalidPixKey }
         guard amount.cents > 0 else { throw BankError.invalidAmount }
         let account = try accountRecord()
         guard amount.cents <= account.balanceInCents else { throw BankError.insufficientFunds }
 
         let transaction = Transaction(
             id: UUID(),
-            title: "Pix enviado — \(key)",
-            category: "Pix",
+            title: "Pix enviado — \(recipient.name)",
+            category: .pix,
             amount: Decimal(cents: amount.cents),
             kind: .expense,
             date: Date()
@@ -62,6 +66,15 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         modelContext.insert(TransactionRecord(transaction))
         try commit()
         return transaction
+    }
+
+    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+        try await simulateLatency()
+        let descriptor = FetchDescriptor<CardRecord>(predicate: #Predicate { $0.id == id })
+        guard let record = try modelContext.fetch(descriptor).first else { throw BankError.cardNotFound }
+        record.isBlocked = isBlocked
+        try commit()
+        return record.model
     }
 
     // MARK: - Apoio
