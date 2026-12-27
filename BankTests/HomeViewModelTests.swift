@@ -32,4 +32,21 @@ final class HomeViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertNotNil(viewModel.account)
     }
+
+    func testLateResponseDoesNotReplaceANewerOne() async throws {
+        let repository = BankRepositoryStub()
+        let viewModel = HomeViewModel(repository: repository)
+        repository.holdsFetches = true
+        let older = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 2 }
+
+        repository.holdsFetches = false
+        repository.account.balance = 20
+        await viewModel.load()
+        repository.releaseFetch()
+        repository.releaseFetch()
+        await older.value
+
+        XCTAssertEqual(viewModel.account?.balance, 20)
+    }
 }

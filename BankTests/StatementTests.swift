@@ -90,4 +90,21 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(viewModel.sections.flatMap(\.transactions).map(\.title), ["Pix"])
         XCTAssertEqual(viewModel.summary.expense, 30)
     }
+
+    func testLateFailureDoesNotReplaceANewerResponse() async throws {
+        let repository = BankRepositoryStub()
+        let viewModel = StatementViewModel(repository: repository)
+        repository.error = BankError.unavailable
+        repository.holdsFetches = true
+        let older = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 1 }
+
+        repository.holdsFetches = false
+        repository.error = nil
+        await viewModel.load()
+        repository.releaseFetch()
+        await older.value
+
+        XCTAssertNil(viewModel.errorMessage)
+    }
 }

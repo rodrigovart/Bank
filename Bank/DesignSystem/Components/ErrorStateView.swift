@@ -11,6 +11,7 @@ struct ErrorStateView: View {
         } description: {
             Text(message)
         } actions: {
+            // A ação do botão é síncrona, por isso a `Task`.
             Button("Tentar novamente") { Task { await retry() } }
                 .buttonStyle(.borderedProminent)
         }

@@ -74,6 +74,41 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
     }
 
+    func testLateResponseDoesNotReplaceANewerOne() async throws {
+        let repository = BankRepositoryStub()
+        let viewModel = CardsViewModel(repository: repository)
+        repository.cards = [card("1")]
+        repository.holdsFetches = true
+        let older = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 1 }
+
+        repository.holdsFetches = false
+        repository.cards = [card("2")]
+        await viewModel.load()
+        repository.releaseFetch()
+        await older.value
+
+        XCTAssertEqual(viewModel.cards.map(\.lastDigits), ["2"])
+    }
+
+    func testLoadingStaysOnUntilTheNewestResponse() async throws {
+        let repository = BankRepositoryStub()
+        let viewModel = CardsViewModel(repository: repository)
+        repository.holdsFetches = true
+        let older = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 1 }
+        let newer = Task { await viewModel.load() }
+        try await waitUntil { repository.heldFetchCount == 2 }
+
+        repository.releaseFetch()
+        await older.value
+        XCTAssertTrue(viewModel.isLoading)
+
+        repository.releaseFetch()
+        await newer.value
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
     func testBlockIsSaved() async throws {
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
         let first = try await repository.fetchCards()[0]

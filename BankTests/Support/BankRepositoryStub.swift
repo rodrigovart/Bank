@@ -10,20 +10,38 @@ final class BankRepositoryStub: BankRepository, @unchecked Sendable {
     var setCardDelay: Duration = .zero
     private(set) var sentPixCount = 0
     private(set) var setCardCount = 0
+    /// Ligado, cada busca lê os dados e só responde em `releaseFetch()`: simula uma resposta atrasada.
+    @MainActor var holdsFetches = false
+    @MainActor private var heldFetches: [CheckedContinuation<Void, Never>] = []
+    @MainActor var heldFetchCount: Int { heldFetches.count }
 
+    @MainActor
     func fetchAccount() async throws -> Account {
-        if let error { throw error }
-        return account
+        try await respond(with: account)
     }
 
+    @MainActor
     func fetchTransactions() async throws -> [Transaction] {
-        if let error { throw error }
-        return transactions
+        try await respond(with: transactions)
     }
 
+    @MainActor
     func fetchCards() async throws -> [BankCard] {
+        try await respond(with: cards)
+    }
+
+    /// Responde a busca presa há mais tempo.
+    @MainActor
+    func releaseFetch() {
+        heldFetches.removeFirst().resume()
+    }
+
+    @MainActor
+    private func respond<Value>(with value: Value) async throws -> Value {
+        let error = error
+        if holdsFetches { await withCheckedContinuation { heldFetches.append($0) } }
         if let error { throw error }
-        return cards
+        return value
     }
 
     func findRecipient(key: PixKey) async throws -> PixRecipient {
