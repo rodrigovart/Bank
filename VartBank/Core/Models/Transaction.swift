@@ -22,6 +22,6 @@ struct Transaction: Identifiable, Equatable {
 
     var formattedAmount: String {
         let sign = kind == .income ? "+" : "-"
-        return sign + " " + CurrencyFormatter.brl.string(from: amount)
+        return sign + " " + CurrencyFormatter.string(from: amount)
     }
 }

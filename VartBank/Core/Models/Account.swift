@@ -9,6 +9,6 @@ struct Account: Identifiable, Equatable {
     var creditLimit: Decimal
 
     var formattedBalance: String {
-        CurrencyFormatter.brl.string(from: balance)
+        CurrencyFormatter.string(from: balance)
     }
 }
