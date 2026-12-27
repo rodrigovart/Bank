@@ -87,6 +87,13 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Delegate é `weak`. `Coordinator` de `UIViewRepresentable` não guarda a view com referência forte.
 - Não peça `[weak self]` por hábito: em struct, em closure que não escapa ou em `Task` curta, ele não resolve nada.
 
+## CI e projeto
+
+- `project.yml` é a fonte do projeto. O `.xcodeproj` é gerado e não entra no repositório.
+- Workflow pede só as permissões que usa, e action que recebe segredo é fixada por commit.
+- Título, descrição e comentário de PR não entram direto em um `run:`. Passe por `env`.
+- Teste que falha não é removido, pulado nem afrouxado para o CI passar.
+
 ## Testes
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
@@ -96,10 +103,13 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 
 ## Como comentar
 
-- Comente só o que você confirmou lendo o código. Na dúvida, pergunte.
+- Comente só o que você confirmou lendo o arquivo, não só o diff. Na dúvida, pergunte.
+- O que depende do comportamento do iOS, e não do código, só se confirma rodando o app. Escreva como pergunta e diga como testar.
 - Diga o problema, a consequência concreta e uma correção possível. Cite a regra deste guia quando houver.
 - Classifique cada comentário:
   - 🔴 **Bloqueio:** defeito, risco de segurança ou quebra da arquitetura.
   - 🟡 **Sugestão:** melhora real, mas o PR pode entrar sem ela.
-- Não comente formatação, gosto pessoal, elogios nem problemas que já existiam fora do que o PR mudou.
-- Poucos comentários bons valem mais que muitos. Se está tudo certo, diga isso em uma frase.
+- Defeito confirmado vira comentário na linha. Uma ressalva só no resumo se perde.
+- O mesmo problema em vários arquivos é um comentário só, que lista os outros lugares.
+- Não comente formatação, gosto pessoal, elogios nem problemas que já existiam fora do que o PR mudou. A exceção é defeito de corretude ou segurança em um arquivo que o PR altera: comente e diga que já existia.
+- Poucos comentários bons valem mais que muitos. Se está tudo certo, diga isso em uma frase, junto com as áreas que você revisou.
