@@ -1,17 +1,34 @@
-## Descrição
+## Descrição da tarefa
 
-## Do que se trata
+<!-- Resumo no formato do título. Exemplo: feature: Adiciona a tela de Ajustes -->
 
-- [ ] Funcionalidade nova
-- [ ] Correção de defeito
-- [ ] Correção urgente na `master`
-- [ ] Release
-- [ ] Refatoração, sem mudar comportamento
+## Tipo de mudança
+
+- [ ] Bugfix
+- [ ] Hotfix
+- [ ] Nova funcionalidade
+- [ ] Melhoria
+- [ ] Refatoração
 - [ ] Testes
-- [ ] CI, processos ou documentação
+- [ ] Documentação
+- [ ] CI e processos
+- [ ] Release
+- [ ] Outro:
 
-## Testes
+## Como testar
 
-- [ ] Unitários rodados
-- [ ] De interface rodados
-- [ ] Não se aplica
+<!-- Passo a passo para conferir a mudança. -->
+
+1.
+
+## Checklist
+
+- [ ] O código segue os padrões do projeto (`AGENTS.md`)
+- [ ] Testes unitários rodados
+- [ ] Testes de interface rodados
+- [ ] As mudanças foram documentadas
+- [ ] A revisão de código foi realizada
+
+## Informações adicionais
+
+<!-- O que mais ajuda na revisão. Apague se não houver. -->
