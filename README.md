@@ -78,6 +78,8 @@ Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen
 
 `master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*`.
 
+Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md).
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
