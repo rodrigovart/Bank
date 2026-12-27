@@ -12,7 +12,7 @@ final class HomeViewModelTests: XCTestCase {
         try await waitUntil { viewModel.account != nil && !viewModel.isLoading }
         let before = try XCTUnwrap(viewModel.account).balance
 
-        let sent = try await repository.sendPix(key: "ana@email.com", amount: 80)
+        let sent = try await repository.sendPix(to: .ana, amount: 80)
 
         try await waitUntil { viewModel.account?.balance == before - 80 }
         try await waitUntil { viewModel.recentTransactions.first == sent }
