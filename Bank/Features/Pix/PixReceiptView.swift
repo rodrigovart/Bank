@@ -65,11 +65,11 @@ private struct PixReceiptCard: View {
             Divider()
 
             VStack(spacing: 12) {
-                PixDetailRow(label: "Para", value: receipt.recipient.name)
-                PixDetailRow(label: "Instituição", value: receipt.recipient.institution)
-                PixDetailRow(label: receipt.recipient.key.typeName, value: receipt.recipient.key.displayText)
-                PixDetailRow(label: "Data", value: receipt.transaction.date.formatted(date: .abbreviated, time: .shortened))
-                PixDetailRow(label: "Código", value: String(receipt.transaction.id.uuidString.prefix(8)))
+                DetailRow(label: "Para", value: receipt.recipient.name)
+                DetailRow(label: "Instituição", value: receipt.recipient.institution)
+                DetailRow(label: receipt.recipient.key.typeName, value: receipt.recipient.key.displayText)
+                DetailRow(label: "Data", value: receipt.transaction.date.formatted(date: .abbreviated, time: .shortened))
+                DetailRow(label: "Código", value: String(receipt.transaction.id.uuidString.prefix(8)))
             }
 
             Text("Transação fictícia, sem valor financeiro.")

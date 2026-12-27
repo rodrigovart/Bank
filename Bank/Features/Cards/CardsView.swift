@@ -55,6 +55,8 @@ struct CardsView: View {
                     .foregroundStyle(Color(.textSecondary))
                 Text(CurrencyFormatter.string(from: card.invoiceAmount))
                     .font(.title.bold())
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
             .surfaceCard()
@@ -66,8 +68,8 @@ struct CardsView: View {
                 ProgressView(value: card.usedLimitFraction)
                     .tint(Color(.brandPrimary))
                     .accessibilityLabel("Limite usado")
-                LabeledContent("Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
-                LabeledContent("Total", value: CurrencyFormatter.string(from: card.totalLimit))
+                DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
+                DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
             }
             .font(.subheadline)
             .surfaceCard()
