@@ -27,7 +27,7 @@ final class HomeViewModel: ObservableObject {
             async let account = repository.fetchAccount()
             async let transactions = repository.fetchTransactions()
             self.account = try await account
-            self.recentTransactions = Array(try await transactions.prefix(3))
+            self.recentTransactions = Array(try await transactions.prefix(5))
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.

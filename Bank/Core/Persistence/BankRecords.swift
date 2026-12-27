@@ -47,7 +47,7 @@ final class TransactionRecord {
     init(_ transaction: Transaction) {
         id = transaction.id
         title = transaction.title
-        category = transaction.category
+        category = transaction.category.rawValue
         amountInCents = transaction.amount.cents
         kindRawValue = transaction.kind.rawValue
         date = transaction.date
@@ -57,7 +57,7 @@ final class TransactionRecord {
         Transaction(
             id: id,
             title: title,
-            category: category,
+            category: TransactionCategory(rawValue: category) ?? .other,
             amount: Decimal(cents: amountInCents),
             kind: TransactionKind(rawValue: kindRawValue) ?? .expense,
             date: date

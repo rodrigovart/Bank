@@ -11,7 +11,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView(viewModel: container.makeHomeViewModel(), onOpenStatement: { selectedTab = .statement })
+            HomeView(viewModel: container.makeHomeViewModel(), onSelectTab: { selectedTab = $0 })
                 .tabItem { Label("Início", systemImage: "house") }
                 .tag(AppTab.home)
 

@@ -1,0 +1,93 @@
+import XCTest
+@testable import Bank
+
+@MainActor
+final class StatementTests: XCTestCase {
+    private var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        return calendar
+    }()
+
+    private func date(_ text: String) -> Date {
+        try! Date(text + "-03:00", strategy: .iso8601)
+    }
+
+    private func transaction(
+        _ title: String = "Compra",
+        _ category: TransactionCategory = .other,
+        _ amount: Decimal = 10,
+        _ kind: TransactionKind = .expense,
+        at date: Date
+    ) -> Transaction {
+        Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date)
+    }
+
+    func testGroupsByLocalDayNewestFirst() {
+        // 23h50 e 0h10 são dias diferentes em São Paulo, mas o mesmo dia em UTC.
+        let late = transaction(at: date("2026-03-10T23:50:00"))
+        let early = transaction(at: date("2026-03-11T00:10:00"))
+        let noon = transaction(at: date("2026-03-11T12:00:00"))
+
+        let sections = StatementSection.group([late, noon, early], calendar: calendar)
+
+        XCTAssertEqual(sections.map(\.transactions), [[noon, early], [late]])
+    }
+
+    func testDayTitles() {
+        let now = date("2026-01-02T09:00:00")
+        func title(_ day: String) -> String {
+            StatementSection.group([transaction(at: date(day))], calendar: calendar)[0].title(now: now, calendar: calendar)
+        }
+        XCTAssertEqual(title("2026-01-02T01:00:00"), "Hoje")
+        XCTAssertEqual(title("2026-01-01T23:00:00"), "Ontem")
+        XCTAssertEqual(title("2025-12-20T10:00:00"), "20 de dezembro de 2025")
+    }
+
+    func testSummaryAddsOnlyTheLastThirtyDays() {
+        let now = date("2026-03-31T12:00:00")
+        let summary = StatementSummary(transactions: [
+            transaction("Mercado", .groceries, 100, at: date("2026-03-30T10:00:00")),
+            transaction("Feira", .groceries, 50, at: date("2026-03-05T10:00:00")),
+            transaction("Ônibus", .transport, 20, at: date("2026-03-20T10:00:00")),
+            transaction("Salário", .salary, 900, .income, at: date("2026-03-05T08:00:00")),
+            transaction("Antiga", .home, 999, at: date("2026-02-27T10:00:00")),
+        ], now: now, calendar: calendar)
+
+        XCTAssertEqual(summary.income, 900)
+        XCTAssertEqual(summary.expense, 170)
+        XCTAssertEqual(summary.spending, [
+            CategorySpending(category: .groceries, amount: 150),
+            CategorySpending(category: .transport, amount: 20),
+        ])
+    }
+
+    func testSearchIgnoresAccentsAndMatchesCategory() async {
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction("Padaria", .food, at: Date()),
+            transaction("Farmácia", .health, at: Date()),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+
+        viewModel.searchText = "farmacia"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Farmácia"])
+        viewModel.searchText = "alimentacao"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Padaria"])
+    }
+
+    func testFilterDoesNotChangeTheSummary() async {
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction("Compra", .food, 30, at: Date()),
+            transaction("Pix", .pix, 80, .income, at: Date()),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+
+        viewModel.selectedKind = .income
+        XCTAssertEqual(viewModel.sections.flatMap(\.transactions).map(\.title), ["Pix"])
+        XCTAssertEqual(viewModel.summary.expense, 30)
+    }
+}
