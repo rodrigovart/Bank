@@ -25,6 +25,8 @@ struct SpendingView: View {
                             .foregroundStyle(Color(.textSecondary))
                         Text(CurrencyFormatter.string(from: summary.expense))
                             .font(.title.bold())
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
                     chart
