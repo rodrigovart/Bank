@@ -66,10 +66,12 @@ final class PixViewModel: ObservableObject {
 
     func confirmTransfer() async {
         guard let recipient, receipt == nil else { return }
+        // Lido uma vez: o valor enviado é o mesmo que o usuário autenticou.
+        let amount = amount
         await perform {
-            let value = CurrencyFormatter.string(from: self.amount)
+            let value = CurrencyFormatter.string(from: amount)
             try await self.authenticator.authenticate(reason: "Confirme o Pix de \(value) para \(recipient.name).")
-            let transaction = try await self.repository.sendPix(to: recipient, amount: self.amount)
+            let transaction = try await self.repository.sendPix(to: recipient, amount: amount)
             self.receipt = PixReceipt(transaction: transaction, recipient: recipient)
         }
     }

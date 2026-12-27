@@ -70,6 +70,14 @@ final class PixViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.path, [.amount, .review])
     }
 
+    func testSendsTheAuthenticatedAmountEvenIfItChangesMeanwhile() async {
+        let viewModel = await makeViewModelAtReview(amount: 40)
+        authenticator.onAuthenticate = { [weak viewModel] in viewModel?.amount = 90 }
+        await viewModel.confirmTransfer()
+        XCTAssertEqual(viewModel.amount, 90, "O valor precisa mudar durante a autenticação")
+        XCTAssertEqual(viewModel.receipt?.transaction.amount, 40)
+    }
+
     func testDoubleTapSendsOnlyOnePix() async {
         authenticator.delay = .milliseconds(50)
         let viewModel = await makeViewModelAtReview()
