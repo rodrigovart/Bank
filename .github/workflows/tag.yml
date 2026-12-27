@@ -1,6 +1,7 @@
 name: Tag
 
 # Toda entrada na master ganha uma tag em versionamento semântico.
+# Sem `concurrency`: o GitHub descartaria execuções na fila, e um commit ficaria sem tag.
 # Não espera o CI: ele depende de máquinas macOS, que às vezes faltam.
 on:
   push:
@@ -8,9 +9,6 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: tag
 
 jobs:
   tag:
@@ -26,15 +24,4 @@ jobs:
       - name: Criar tag
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          current=$(git tag --points-at HEAD --list 'v*')
-          if [ -n "$current" ]; then
-            echo "::notice::Este commit já tem a tag $current."
-            exit 0
-          fi
-          version=$(.github/scripts/next-version.sh)
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$version" -f sha="$GITHUB_SHA" --silent
-          echo "::notice::Tag v$version criada."
-          if ! grep -qF "MARKETING_VERSION: \"$version\"" project.yml; then
-            echo "::warning::A versão do project.yml não subiu. Só a tag passou para v$version."
-          fi
+        run: .github/scripts/create-tag.sh

@@ -1,3 +1,5 @@
+## Descrição
+
 ## Do que se trata
 
 - [ ] Funcionalidade nova
@@ -8,6 +10,8 @@
 - [ ] Testes
 - [ ] CI, processos ou documentação
 
-## O que muda
+## Testes
 
-## Como testei
+- [ ] Unitários rodados
+- [ ] De interface rodados
+- [ ] Não se aplica

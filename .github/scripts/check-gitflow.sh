@@ -16,7 +16,7 @@ esac
 [[ "$TITLE" =~ ^(feature|bugfix|hotfix|release):\ .+ ]] ||
   warn "O título começa com feature:, bugfix:, hotfix: ou release:, como em 'feature: Adiciona a tela de Ajustes'."
 
-grep -qiE '^ *[-*] \[x\]' <<< "$BODY" ||
+awk '/^## /{inside = /Do que se trata/} inside' <<< "$BODY" | grep -qiE '^ *[-*] \[x\]' ||
   warn "Marque na descrição do que se trata o PR."
 
 $ok && echo "Tudo certo com o gitflow."
