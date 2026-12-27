@@ -1,0 +1,72 @@
+import Foundation
+import os
+
+/// Composition root: resolve as dependências do app em um só lugar.
+/// Todas as telas recebem o mesmo `BankRepository`; para plugar uma API
+/// real, basta trocar a implementação aqui, sem tocar nas Features.
+@MainActor
+final class AppContainer: ObservableObject {
+    private let repository: BankRepository
+    private let authenticator: UserAuthenticator
+
+    init(repository: BankRepository, authenticator: UserAuthenticator) {
+        self.repository = repository
+        self.authenticator = authenticator
+    }
+
+    convenience init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+            self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero), authenticator: AutomaticApproval())
+            return
+        }
+        #endif
+        self.init(repository: Self.makeLocalRepository(), authenticator: DeviceAuthenticator())
+    }
+
+    func makeHomeViewModel() -> HomeViewModel {
+        HomeViewModel(repository: repository)
+    }
+
+    func makeStatementViewModel() -> StatementViewModel {
+        StatementViewModel(repository: repository)
+    }
+
+    func makePixViewModel() -> PixViewModel {
+        PixViewModel(repository: repository, authenticator: authenticator)
+    }
+
+    func makeCardsViewModel() -> CardsViewModel {
+        CardsViewModel(repository: repository)
+    }
+
+    func makeCreditViewModel() -> CreditSimulatorViewModel {
+        CreditSimulatorViewModel()
+    }
+
+    private static func makeLocalRepository(
+        inMemory: Bool = false,
+        latency: Duration = .milliseconds(400)
+    ) -> BankRepository {
+        do {
+            let store = try BankStore.makeContainer(inMemory: inMemory)
+            return SwiftDataBankRepository(modelContainer: store, latency: latency)
+        } catch {
+            // Sem o arquivo, o app ainda abre: os dados valem só para esta sessão.
+            Logger(subsystem: "com.rodrigovart.Bank", category: "persistence")
+                .error("Falha ao abrir o banco local: \(error)")
+            do {
+                return SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true), latency: latency)
+            } catch {
+                fatalError("Não foi possível criar o banco em memória: \(error)")
+            }
+        }
+    }
+}
+
+#if DEBUG
+/// Só para os testes de interface, que não conseguem usar o Face ID.
+private struct AutomaticApproval: UserAuthenticator {
+    func authenticate(reason: String) async throws {}
+}
+#endif
