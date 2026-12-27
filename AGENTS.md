@@ -109,6 +109,7 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Classifique cada comentário:
   - 🔴 **Bloqueio:** defeito, risco de segurança ou quebra da arquitetura.
   - 🟡 **Sugestão:** melhora real, mas o PR pode entrar sem ela.
+- Aprove só se não houver 🔴 e se tudo o que mudou foi revisado. Sugestões 🟡 não impedem a aprovação.
 - Defeito confirmado vira comentário na linha. Uma ressalva só no resumo se perde.
 - O mesmo problema em vários arquivos é um comentário só, que lista os outros lugares.
 - Não comente formatação, gosto pessoal, elogios nem problemas que já existiam fora do que o PR mudou. A exceção é defeito de corretude ou segurança em um arquivo que o PR altera: comente e diga que já existia.
