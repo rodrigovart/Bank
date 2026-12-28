@@ -10,7 +10,7 @@ on:
       - "Bank/**"
       - "BankUITests/**"
       - "project.yml"
-      - ".github/actions/prepare-ios/**"
+      - ".github/actions/**"
       - ".github/qa/**"
       - ".github/scripts/qa-*"
       - ".github/workflows/qa.yml"
