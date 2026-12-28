@@ -7,6 +7,7 @@ import SwiftUI
 struct SpendingView: View {
     let summary: StatementSummary
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 44
 
     var body: some View {
@@ -20,17 +21,12 @@ struct SpendingView: View {
                 .containerRelativeFrame(.vertical)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Saídas nos últimos 30 dias")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.textSecondary)
-                        Text(CurrencyFormatter.string(from: summary.expense))
-                            .font(.title.bold())
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-                    chart
+                    HighlightedValue(
+                        label: "Saídas nos últimos 30 dias",
+                        value: CurrencyFormatter.string(from: summary.expense)
+                    )
+                    // Com letras muito grandes, os valores sairiam do gráfico.
+                    if typeSize.isAccessibilitySize { rows } else { chart }
                 }
                 .surfaceCard()
                 .padding(Spacing.medium)
@@ -39,6 +35,12 @@ struct SpendingView: View {
         .appBackground()
         .navigationTitle("Gastos por categoria")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var rows: some View {
+        ForEach(summary.spending) { item in
+            ListRow(item.category.rawValue, icon: item.category.icon, value: CurrencyFormatter.string(from: item.amount))
+        }
     }
 
     private var chart: some View {

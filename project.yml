@@ -11,7 +11,7 @@ packages:
   BankDesignSystem:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
-    revision: 15148b8a5a1ab1e50fb5bcf3056318ba4bb7f01c # 0.1.0
+    revision: e261c8d5c9e0a1342d35fe358d59af3712b645fb # 0.2.0
 targets:
   Bank:
     type: application

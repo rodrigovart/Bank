@@ -21,9 +21,7 @@ struct HomeView: View {
                 } else {
                     // Os dados fictícios só dão forma ao esqueleto de carregamento.
                     content(account: SeedData.account, transactions: Array(SeedData.transactions().prefix(4)))
-                        .redacted(reason: .placeholder)
-                        .disabled(true)
-                        .accessibilityHidden(true)
+                        .skeleton()
                 }
             }
             .appBackground()
@@ -39,15 +37,9 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             HStack {
                 Text("Olá, \(account.firstName)")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
+                    .textRole(.title)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                NavigationLink { SettingsView() } label: {
-                    IconView(.settings, size: 24, relativeTo: .title3)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Ajustes")
+                NavigationLink { SettingsView() } label: { TappableIcon("Ajustes", icon: .settings) }
             }
 
             BalanceCard(account: account, isHidden: $hidesAmounts)
@@ -69,35 +61,14 @@ struct HomeView: View {
         Array(repeating: GridItem(.flexible(), alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 4)
     }
 
-    private var headerLayout: AnyLayout {
-        typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout())
-    }
-
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            headerLayout {
-                Text("Últimas transações")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button { onSelectTab(.statement) } label: {
-                    Text("Ver todas")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-            }
+        Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.statement) }) {
             if transactions.isEmpty {
-                Text("Suas movimentações vão aparecer aqui.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
+                Text("Suas movimentações vão aparecer aqui.").textRole(.detail)
             }
             ForEach(transactions) { transaction in
                 TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
             }
         }
-        .surfaceCard()
     }
 }

@@ -51,30 +51,18 @@ struct CardsView: View {
 
     private func details(of card: BankCard) -> some View {
         VStack(spacing: Spacing.medium) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Fatura atual")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-                Text(CurrencyFormatter.string(from: card.invoiceAmount))
-                    .font(.title.bold())
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-            .surfaceCard()
+            HighlightedValue(label: "Fatura atual", value: CurrencyFormatter.string(from: card.invoiceAmount))
+                .surfaceCard()
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Limite")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                ProgressView(value: card.usedLimitFraction)
-                    .tint(Color.brandPrimary)
-                    .accessibilityLabel("Limite usado")
-                DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
-                DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
+            Card("Limite") {
+                VStack(alignment: .leading, spacing: 12) {
+                    ProgressView(value: card.usedLimitFraction)
+                        .tint(Color.brandPrimary)
+                        .accessibilityLabel("Limite usado")
+                    DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
+                    DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
+                }
             }
-            .font(.subheadline)
-            .surfaceCard()
 
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Toggle("Bloquear cartão", isOn: Binding(
@@ -90,8 +78,7 @@ struct CardsView: View {
                 .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
                 Text("Você pode desbloquear quando quiser.")
-                    .font(.footnote)
-                    .foregroundStyle(Color.textSecondary)
+                    .textRole(.caption)
                 if let error = viewModel.errorMessage { InlineError(message: error) }
             }
             .surfaceCard()

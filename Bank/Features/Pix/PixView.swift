@@ -49,18 +49,11 @@ struct PixStepLayout<Content: View>: View {
         .scrollDismissesKeyboard(.interactively)
         // Antes da área do botão, para o aviso não cobri-lo.
         .notice(notice)
-        .safeAreaInset(edge: .bottom) {
-            Button(action: action) {
-                if isWorking {
-                    Loader(color: .textSecondary)
-                } else {
-                    Text(buttonTitle)
-                }
-            }
-            .buttonStyle(.primary)
-            .disabled(!isEnabled)
-            .padding(Spacing.medium)
-            .background(Color.appBackground)
+        .bottomBar {
+            Button(buttonTitle, action: action)
+                .buttonStyle(.primary)
+                .buttonLoading(isWorking)
+                .disabled(!isEnabled)
         }
     }
 }

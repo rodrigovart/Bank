@@ -30,9 +30,7 @@ final class AccessibilityUITests: UITestCase {
     func testCredit() throws { try audit(tab: "Crédito") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
-        app.terminate()
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        relaunchWithTheLargestText()
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
@@ -49,6 +47,30 @@ final class AccessibilityUITests: UITestCase {
         }
         app.swipeUp()
         capture("letra-maxima-fim")
+    }
+
+    func testSpendingFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        app.tabBars.buttons["Extrato"].tap()
+        let link = app.buttons["Gastos por categoria"]
+        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 10))
+        // Em telas baixas, o link fica abaixo da parte visível e ainda não existe.
+        // Devagar, para a lista não seguir rolando: o toque só a faria parar.
+        for _ in 0..<5 where !(link.exists && link.isHittable) { app.swipeUp(velocity: .slow) }
+        link.tap()
+
+        // No gráfico, o valor ficava fora da tela.
+        let groceries = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Mercado", "R$")
+        let row = app.descendants(matching: .any).matching(groceries).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)
+        capture("letra-maxima-gastos")
+    }
+
+    private func relaunchWithTheLargestText() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
     }
 
     private func audit(tab: String) throws {
