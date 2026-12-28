@@ -93,6 +93,8 @@ jobs:
         run: npm install --global @anthropic-ai/claude-code@2.1.352
 
       # Só escreve na pasta de exploração e só roda o script de exploração. O resto é negado.
+      # Read, Glob e Grep ficam fora de `--allowedTools`: ali, valeriam para o disco inteiro, e o
+      # segredo está no ambiente. Sem isso, eles só leem a pasta do projeto.
       - name: Testar com o agente
         if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
         timeout-minutes: 25
@@ -106,7 +108,7 @@ jobs:
           claude --print --output-format json --json-schema "$(cat .github/qa/schema.json)" \
             --max-turns 80 --permission-mode dontAsk --setting-sources user --strict-mcp-config \
             --tools "Read,Glob,Grep,Write,Edit,Bash" \
-            --allowedTools "Read,Glob,Grep,Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
+            --allowedTools "Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
             < .github/qa/prompt.md > .qa/agent.json
 
       - name: Juntar a análise
@@ -174,7 +176,7 @@ jobs:
     name: Tirar a label
     needs: [ui-tests, comment]
     if: >-
-      always() && github.event.action == 'labeled' && github.event.label.name == 'qa' &&
+      !cancelled() && github.event.action == 'labeled' && github.event.label.name == 'qa' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5

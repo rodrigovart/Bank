@@ -331,7 +331,7 @@ jobs:
   remove-label:
     name: Tirar a label
     needs: [white-box, publish]
-    if: ${{ always() && github.event.label.name == 'auditoria' && needs.white-box.result != 'skipped' }}
+    if: ${{ !cancelled() && github.event.label.name == 'auditoria' && needs.white-box.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
