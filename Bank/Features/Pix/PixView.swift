@@ -36,6 +36,7 @@ struct PixStepLayout<Content: View>: View {
     let buttonTitle: String
     let isEnabled: Bool
     let isWorking: Bool
+    var notice: Binding<Notice?> = .constant(nil)
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -46,10 +47,12 @@ struct PixStepLayout<Content: View>: View {
         }
         .appBackground()
         .scrollDismissesKeyboard(.interactively)
+        // Antes da área do botão, para o aviso não cobri-lo.
+        .notice(notice)
         .safeAreaInset(edge: .bottom) {
             Button(action: action) {
                 if isWorking {
-                    ProgressView().accessibilityLabel("Carregando")
+                    Loader(color: .textSecondary)
                 } else {
                     Text(buttonTitle)
                 }

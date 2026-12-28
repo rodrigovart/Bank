@@ -54,8 +54,7 @@ private struct PixReceiptCard: View {
 
     var body: some View {
         VStack(spacing: Spacing.medium) {
-            IconView(.success, size: 64)
-                .foregroundStyle(Color.income)
+            OutcomeMark(.success)
             Text("Pix enviado")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
