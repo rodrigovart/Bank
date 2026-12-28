@@ -16,8 +16,8 @@ runs:
         echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
         nohup xcrun simctl boot "$id" > "$RUNNER_TEMP/simulator.log" 2>&1 &
 
+    - uses: ./.github/actions/install-xcodegen
+
     - name: Gerar o projeto
       shell: bash
-      run: |
-        brew install xcodegen
-        xcodegen generate
+      run: xcodegen generate

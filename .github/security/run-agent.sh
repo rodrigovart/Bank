@@ -13,10 +13,20 @@ if [ -n "${PROBE:-}" ]; then
 fi
 
 raw=$(mktemp)
-# Com `dontAsk`, ler fora da pasta atual, escrever e rodar comandos são negados.
-claude --print --output-format json --json-schema "$(cat "$2")" \
-  --max-turns "$turns" --permission-mode dontAsk --setting-sources user --strict-mcp-config \
-  "${tools[@]}" < "$1" > "$raw" || true
-# Só números no log, que é público.
-jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' "$raw" || true
+ask() {
+  # Com `dontAsk`, ler fora da pasta atual, escrever e rodar comandos são negados.
+  claude --print --output-format json --json-schema "$(cat "$2")" \
+    --max-turns "$turns" --permission-mode dontAsk --setting-sources user --strict-mcp-config \
+    "${tools[@]}" < "$1" > "$raw" || true
+  # Só números no log, que é público.
+  jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' "$raw" || true
+}
+
+ask "$1" "$2"
+if [ -n "${PROBE:-}" ] && [ ! -f .attempts ]; then
+  echo "O agente respondeu sem atacar o app. Nova tentativa."
+  ask "$1" "$2"
+  # Uma resposta sem ataque não vale como análise: a conferência avisa que ela faltou.
+  [ -f .attempts ] || { echo "::error::O agente não atacou o app."; exit 1; }
+fi
 jq -e '.structured_output' "$raw" > "$3" || { echo "::error::O agente não terminou a análise."; rm -f "$3"; exit 1; }
