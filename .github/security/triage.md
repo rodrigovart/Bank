@@ -6,8 +6,7 @@ Você revisa os achados de duas análises de segurança do Bank antes de virarem
 - `.security/black-box.json`: análise só do app compilado.
 - `.security/codeql/`: resultados do CodeQL, em SARIF.
 - `.security/issues.json`: issues de segurança que já existem, abertas e fechadas.
-
-Um desses arquivos pode faltar. Nesse caso, siga com os outros e diga no resumo o que faltou.
+- `.security/missing.txt`: análises que falharam. Só existe se alguma falhou. Siga com as outras e diga no resumo, pelo nome, cada uma que faltou.
 
 1. Confira cada achado no código. Descarte o que não se confirma, o que não tem ataque possível e o que é só opinião, com o motivo.
 2. Junte os que tratam do mesmo problema em um só e diga de quais análises ele veio.

@@ -194,10 +194,10 @@ jobs:
           set -o pipefail
           mkdir -p .security/codeql
           for analysis in white-box black-box; do
-            [ ! -f "artifacts/$analysis/$analysis.json" ] || cp "artifacts/$analysis/$analysis.json" .security/
+            cp "artifacts/$analysis/$analysis.json" .security/ || echo "Análise $analysis" >> .security/missing.txt
           done
           for language in actions swift; do
-            [ ! -d "artifacts/codeql-$language" ] || cp -R "artifacts/codeql-$language" .security/codeql/
+            cp -R "artifacts/codeql-$language" .security/codeql/ || echo "CodeQL de $language" >> .security/missing.txt
           done
           rm -rf artifacts
           # Inclui as fechadas e deixa de fora a issue que só guarda o resultado da auditoria.
