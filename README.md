@@ -88,6 +88,10 @@ Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, s
 
 Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md). Melhorias que merecem um PR próprio viram [issues com a label `code-review`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Acode-review).
 
+O build e os testes unitários só rodam quando o PR mexe no app, nos testes ou no projeto.
+
+Quando o PR abre, o QA roda os testes de interface e comenta o resultado com capturas de tela. Ele informa, mas não trava o merge, e um push novo não o repete: ponha a label `qa` antes de mesclar se o app mudou depois do comentário. A label só tem efeito em PR que muda o app, os testes de interface ou o próprio QA. As imagens ficam na branch `qa-capturas`, que é automática.
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
