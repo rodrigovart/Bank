@@ -10,7 +10,7 @@ struct StatementView: View {
                 if viewModel.transactions.isEmpty, let error = viewModel.errorMessage {
                     ErrorStateView(message: error) { await viewModel.load() }
                 } else if viewModel.transactions.isEmpty, viewModel.isLoading {
-                    ProgressView("Carregando...")
+                    LoadingStateView()
                 } else {
                     list
                 }

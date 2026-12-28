@@ -3,12 +3,14 @@ import SwiftUI
 
 struct PixReviewStep: View {
     @ObservedObject var viewModel: PixViewModel
+    @State private var notice: Notice?
 
     var body: some View {
         PixStepLayout(
             buttonTitle: "Enviar Pix",
             isEnabled: !viewModel.isWorking,
             isWorking: viewModel.isWorking,
+            notice: $notice,
             // `Task` solta de propósito: se a tela sumir, o envio não é interrompido entre o débito e o comprovante.
             action: { Task { await viewModel.confirmTransfer() } }
         ) {
@@ -30,8 +32,9 @@ struct PixReviewStep: View {
                 }
                 .surfaceCard()
             }
-
-            if let error = viewModel.errorMessage { InlineError(message: error) }
+        }
+        .onChange(of: viewModel.errorMessage) { _, message in
+            notice = message.map { Notice(.failure, $0) }
         }
         .navigationTitle("Revisão")
         .navigationBarTitleDisplayMode(.inline)

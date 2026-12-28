@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CardsView: View {
     @StateObject var viewModel: CardsViewModel
+    @State private var notice: Notice?
 
     var body: some View {
         NavigationStack {
@@ -18,16 +19,16 @@ struct CardsView: View {
                 } else if let error = viewModel.errorMessage {
                     ErrorStateView(message: error) { await viewModel.load() }
                 } else if viewModel.isLoading {
-                    ProgressView("Carregando...")
+                    LoadingStateView()
                 } else {
                     EmptyStateView("Nenhum cartão", icon: .card)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
+            .notice($notice)
             .navigationTitle("Cartões")
             .task { await viewModel.observe() }
-            .sensoryFeedback(.selection, trigger: viewModel.selectedCard?.isBlocked)
         }
     }
 
@@ -79,7 +80,12 @@ struct CardsView: View {
                 Toggle("Bloquear cartão", isOn: Binding(
                     get: { card.isBlocked },
                     // O `Binding` é síncrono, por isso a `Task`.
-                    set: { isBlocked in Task { await viewModel.setBlocked(isBlocked, cardID: card.id) } }
+                    set: { isBlocked in
+                        Task {
+                            guard let result = await viewModel.setBlocked(isBlocked, cardID: card.id) else { return }
+                            notice = Notice(result)
+                        }
+                    }
                 ))
                 .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
@@ -91,5 +97,15 @@ struct CardsView: View {
             .surfaceCard()
         }
         .padding(.horizontal, Spacing.medium)
+    }
+}
+
+private extension Notice {
+    init(_ result: CardBlockResult) {
+        switch result {
+        case .blocked: self.init(.success, "Cartão bloqueado")
+        case .unblocked: self.init(.success, "Cartão desbloqueado")
+        case .failed(let message): self.init(.failure, message)
+        }
     }
 }

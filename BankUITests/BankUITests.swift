@@ -81,6 +81,7 @@ final class BankUITests: UITestCase {
 
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825, bloqueado"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cartão bloqueado"].waitForExistence(timeout: 5))
         capture("bloqueado")
 
         toggle.switches.firstMatch.tap()
