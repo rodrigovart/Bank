@@ -61,9 +61,7 @@ struct SpendingView: View {
             .cornerRadius(4)
             .foregroundStyle(Color.brandPrimary)
             .annotation(position: .trailing, spacing: 6) {
-                Text(CurrencyFormatter.string(from: item.amount))
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
+                BankText(CurrencyFormatter.string(from: item.amount), .note)
             }
             .accessibilityLabel(item.category.rawValue)
             .accessibilityValue(CurrencyFormatter.string(from: item.amount))

@@ -9,20 +9,15 @@ struct BalanceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             HStack {
-                Text("Saldo em conta")
-                    .foregroundStyle(.white)
-                    .textRole(.detail)
+                BankText("Saldo em conta", .detail, color: .white)
                 Spacer()
                 HideAmountsButton()
             }
 
-            Text(isHidden ? HiddenAmount.text : account.formattedBalance)
-                .textRole(.amount)
+            BankText(isHidden ? HiddenAmount.text : account.formattedBalance, .amount)
                 .accessibilityLabel(isHidden ? HiddenAmount.accessibilityLabel : "Saldo de \(account.formattedBalance)")
 
-            Text("Agência \(account.agency) · Conta \(account.number)")
-                .foregroundStyle(.white)
-                .textRole(.caption)
+            BankText("Agência \(account.agency) · Conta \(account.number)", .caption, color: .white)
                 .padding(.top, Spacing.small)
         }
         .gradientCard()

@@ -65,21 +65,25 @@ Um espaço fora da escala no desenho vai para o token mais próximo.
 
 ### Textos
 
-Arquivo: `Components/TextRole.swift`. O tamanho acompanha a letra do sistema: escolha pelo papel, não pelo número.
+Arquivos: `Components/BankText.swift` e `Components/TextRole.swift`. Todo texto simples é um `BankText("…", .papel)`, e a cor vai em `color:`. O tamanho acompanha a letra do sistema: escolha pelo papel, não pelo número.
 
-| `textRole` | Fonte | Tamanho no Figma | Para quê |
+| Papel | Fonte | Tamanho no Figma | Para quê |
 |---|---|---|---|
 | `.amount` | `largeTitle` negrito | 34 | Valor em destaque |
 | `.title` | `title2` negrito | 22 | Topo da tela |
 | `.heading` | `headline` | 17 | Seção ou card |
 | `.body` | `body` | 17 | Texto comum |
+| `.label` | `subheadline` médio | 15 | Nome de um item |
+| `.value` | `subheadline` seminegrito | 15 | Valor de uma linha |
 | `.detail` | `subheadline` | 15 | Nome acima de um valor |
 | `.caption` | `footnote` | 13 | Nota no fim de um bloco |
+| `.note` | `caption` médio | 12 | Texto curto junto de um desenho |
 
 ## Componentes
 
 | No desenho | No código |
 |---|---|
+| Texto | `BankText("…", .papel)` |
 | Card branco | `.surfaceCard()` |
 | Card com título e "Ver todas" | `Card("…", action: CardAction("Ver todas") { … })` |
 | Card em degradê | `.gradientCard()`, um por tela |

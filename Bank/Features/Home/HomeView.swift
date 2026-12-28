@@ -36,8 +36,7 @@ struct HomeView: View {
     private func content(account: Account, transactions: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             HStack {
-                Text("Olá, \(account.firstName)")
-                    .textRole(.title)
+                BankText("Olá, \(account.firstName)", .title)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink { SettingsView() } label: { TappableIcon("Ajustes", icon: .settings) }
             }
@@ -64,7 +63,7 @@ struct HomeView: View {
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
         Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.statement) }) {
             if transactions.isEmpty {
-                Text("Suas movimentações vão aparecer aqui.").textRole(.detail)
+                BankText("Suas movimentações vão aparecer aqui.", .detail)
             }
             ForEach(transactions) { transaction in
                 TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)

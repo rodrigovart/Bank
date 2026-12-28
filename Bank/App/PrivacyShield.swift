@@ -38,9 +38,7 @@ private struct PrivacyCover: View {
     var body: some View {
         ZStack {
             Color.brandPrimary.ignoresSafeArea()
-            Text("Bank")
-                .textRole(.title)
-                .foregroundStyle(Color.onBrandPrimary)
+            BankText("Bank", .title, color: .onBrandPrimary)
         }
         .themePalette(palette)
     }

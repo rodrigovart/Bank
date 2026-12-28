@@ -10,13 +10,12 @@ struct CardFace: View {
             HStack {
                 Text("Bank").font(.title3.bold())
                 Spacer()
-                Text(card.type.rawValue).font(.subheadline.weight(.medium))
+                BankText(card.type.rawValue, .label)
             }
             Spacer()
             Text("•••• \(card.lastDigits)")
                 .font(.title3.monospaced())
-            Text(card.holderName)
-                .font(.footnote)
+            BankText(card.holderName, .caption, color: .white)
                 .lineLimit(1)
         }
         .gradientCard(card.type == .physical ? .brand : .neutral)

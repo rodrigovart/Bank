@@ -51,8 +51,8 @@ private struct PixReceiptCard: View {
     var body: some View {
         VStack(spacing: Spacing.medium) {
             OutcomeMark(.success)
-            Text("Pix enviado").textRole(.heading)
-            Text(CurrencyFormatter.string(from: receipt.transaction.amount)).textRole(.amount)
+            BankText("Pix enviado", .heading)
+            BankText(CurrencyFormatter.string(from: receipt.transaction.amount), .amount)
 
             Divider()
 
@@ -64,8 +64,7 @@ private struct PixReceiptCard: View {
                 DetailRow(label: "Código", value: String(receipt.transaction.id.uuidString.prefix(8)))
             }
 
-            Text("Transação fictícia, sem valor financeiro.")
-                .textRole(.caption)
+            BankText("Transação fictícia, sem valor financeiro.", .caption)
         }
         .surfaceCard()
     }

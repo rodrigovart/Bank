@@ -13,7 +13,7 @@ struct PixKeyStep: View {
             action: submit
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Para quem você quer transferir?").textRole(.title)
+                BankText("Para quem você quer transferir?", .title)
                 Paragraph("Digite um CPF, celular, e-mail ou chave aleatória.")
                     .foregroundStyle(Color.textSecondary)
             }
