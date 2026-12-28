@@ -77,7 +77,11 @@ Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen
 
 ## Fluxo de branches
 
-`master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*`.
+`master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*` e `bugfix/*`.
+
+O título do PR começa com o tipo da branch, como em `feature: Adiciona a tela de Ajustes`, e a descrição segue o [modelo](.github/pull_request_template.md). Quando algo foge disso, o PR recebe um aviso, mas o merge continua liberado.
+
+Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, se essa versão não subiu, aumenta o último número da tag anterior.
 
 Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md).
 

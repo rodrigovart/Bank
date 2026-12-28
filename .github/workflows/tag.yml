@@ -1,0 +1,27 @@
+name: Tag
+
+# Toda entrada na master ganha uma tag em versionamento semântico.
+# Sem `concurrency`: o GitHub descartaria execuções na fila, e um commit ficaria sem tag.
+# Não espera o CI: ele depende de máquinas macOS, que às vezes faltam.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Criar tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Criar tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/create-tag.sh
