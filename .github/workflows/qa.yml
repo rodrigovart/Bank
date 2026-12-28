@@ -1,0 +1,179 @@
+name: QA
+
+# Roda os testes de interface, explora o que o PR mudou com um agente e comenta o resultado, com
+# capturas de tela. Nunca trava o merge.
+# Roda quando o PR abre. Para rodar de novo, ponha a label `qa`: ela sai sozinha no fim.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
+    paths:
+      - "Bank/**"
+      - "BankUITests/**"
+      - "Packages/**"
+      - "project.yml"
+      - ".github/actions/prepare-ios/**"
+      - ".github/qa/**"
+      - ".github/scripts/qa-*"
+      - ".github/workflows/qa.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pôr outra label também dispara o workflow. Com um grupo só dela, não cancela o QA em andamento.
+  group: qa-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'qa' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+jobs:
+  ui-tests:
+    name: Testes de interface
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa')
+    runs-on: macos-15
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare-ios
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Bank.xcodeproj -scheme Bank \
+            -destination "$DESTINATION" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify
+
+      # `-b` liga o simulador se o início em segundo plano tiver falhado.
+      - name: Esperar o simulador
+        timeout-minutes: 15
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+
+      # A segunda tentativa separa defeito de teste instável, e o relatório mostra os dois.
+      - name: Testar
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Bank.xcodeproj -scheme Bank -only-testing:BankUITests \
+            -retry-tests-on-failure -test-iterations 2 \
+            -destination "$DESTINATION" -derivedDataPath build -resultBundlePath qa.xcresult | xcbeautify
+
+      - name: Montar o relatório
+        if: ${{ !cancelled() }}
+        run: test ! -d qa.xcresult || python3 .github/scripts/qa-report.py qa.xcresult report
+
+      # Sem o segredo, como em um fork, o relatório sai só com os testes prontos. O agente é um extra:
+      # se ele falhar, o relatório avisa, e o resultado do job continua sendo o dos testes.
+      - name: Preparar o agente
+        id: agent
+        if: ${{ !cancelled() && hashFiles('report/report.md') != '' }}
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Agente não executado: falta o segredo CLAUDE_CODE_OAUTH_TOKEN."
+            exit 0
+          fi
+          mkdir -p .qa BankUITests/Exploration
+          gh pr view "$PR" --repo "$REPO" --json title,body > .qa/pr.json
+          gh pr diff "$PR" --repo "$REPO" > .qa/diff.patch
+          npm install --global @anthropic-ai/claude-code@2.1.352
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Só escreve na pasta de exploração e só roda o script de exploração. O resto é negado.
+      - name: Testar com o agente
+        if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
+        timeout-minutes: 25
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Compilar e rodar o app passa do limite padrão de 2 minutos.
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "600000"
+        run: |
+          claude --print --output-format json --json-schema "$(cat .github/qa/schema.json)" \
+            --max-turns 80 --permission-mode dontAsk --setting-sources user --strict-mcp-config \
+            --tools "Read,Glob,Grep,Write,Edit,Bash" \
+            --allowedTools "Read,Glob,Grep,Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
+            < .github/qa/prompt.md > .qa/agent.json
+
+      - name: Juntar a análise
+        if: ${{ !cancelled() && (steps.agent.outputs.ready == 'true' || steps.agent.outcome == 'failure') }}
+        continue-on-error: true
+        run: |
+          # Só números e o tipo do resultado: o log é público.
+          jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' .qa/agent.json || true
+          python3 .github/scripts/qa-agent-report.py .qa/agent.json report
+
+      - name: Guardar o relatório
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Guardar resultado dos testes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa.xcresult
+          path: qa.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
+
+  comment:
+    name: Comentar no PR
+    needs: ui-tests
+    # Em um fork, o token só lê e o comentário seria recusado.
+    if: >-
+      !cancelled() && needs.ui-tests.result != 'skipped' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Sem relatório, a compilação falhou: o comentário avisa.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: qa-report
+          path: report
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.ui-tests.result }}
+        run: .github/scripts/qa-publish.sh report
+
+  # Em um job próprio, para a label sair mesmo quando os testes são pulados ou falham. Em um fork,
+  # o token só lê, e a label precisa ser tirada à mão.
+  remove-label:
+    name: Tirar a label
+    needs: [ui-tests, comment]
+    if: ${{ always() && github.event.action == 'labeled' && github.event.label.name == 'qa' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa" --silent || true

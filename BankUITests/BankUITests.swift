@@ -1,16 +1,7 @@
 import XCTest
 
 /// Percorre o app como um usuário, com dados em memória e sem atraso artificial.
-final class BankUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUp() {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
-    }
-
+final class BankUITests: UITestCase {
     func testEveryTabOpensItsScreen() {
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
         capture("inicio")
@@ -124,12 +115,5 @@ final class BankUITests: XCTestCase {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ AND selected == true", label))
             .firstMatch
-    }
-
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
