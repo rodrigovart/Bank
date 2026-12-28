@@ -1,6 +1,7 @@
 #!/bin/bash
 # Publica o relatório do QA no PR: atualiza o comentário anterior ou cria um.
-# Uso: qa-publish.sh <pasta do relatório>. Recebe GH_TOKEN, REPO, PR e COMMIT pelo ambiente.
+# Uso: qa-publish.sh <pasta do relatório>. Recebe GH_TOKEN, REPO, PR, COMMIT e RESULT (o resultado
+# do job de testes) pelo ambiente.
 set -euo pipefail
 
 report="$1"
@@ -46,6 +47,8 @@ body=$(mktemp)
   echo "$marker"
   if [ -f "$report/report.md" ]; then
     cat "$report/report.md"
+  elif [ "${RESULT:-}" = cancelled ]; then
+    printf '## ⚠️ QA: os testes de interface não rodaram\n\nO GitHub não encontrou uma máquina macOS livre ou a execução foi interrompida. Não é um defeito do PR.\n\n'
   else
     printf '## ⚠️ QA: os testes de interface não rodaram\n\nA compilação ou a preparação falhou. O motivo está na execução.\n\n'
   fi
