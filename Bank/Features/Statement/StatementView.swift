@@ -46,7 +46,7 @@ struct StatementView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
-                    Text("Últimos 30 dias").sectionCaption()
+                    BankSectionTitle("Últimos 30 dias")
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)
@@ -68,7 +68,7 @@ struct StatementView: View {
                         TransactionRow(transaction: $0, isAmountHidden: hidesAmounts)
                     }
                 } header: {
-                    Text(section.title()).sectionCaption()
+                    BankSectionTitle(section.title())
                 }
                 .listRowBackground(Color.surface)
             }
