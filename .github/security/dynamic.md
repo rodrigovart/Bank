@@ -2,7 +2,7 @@
 
 - O app já está pronto para ser instalado em um simulador, com dados fictícios e uma digital cadastrada.
 - Escreva o ataque em `Tests/ProbeTests.swift`, com `final class ProbeTests: ProbeCase` e um método `test...` por ataque. Leia antes `Support/ProbeCase.swift`: ele abre o app, responde à biometria, manda o app para segundo plano e fotografa a tela.
-- Rode com `./probe.sh`. Os dados do app continuam de uma execução para a outra. Com `./probe.sh --fresh`, ele é reinstalado. São no máximo 8 execuções: ponha vários ataques em cada uma.
+- Rode com `./probe.sh`. Os dados do app continuam de uma execução para a outra. Com `./probe.sh --fresh`, ele é reinstalado. São no máximo 8 execuções: ponha vários ataques em cada uma, mas não mais de 5 minutos no total. Um teste que passa de 3 minutos é interrompido.
 - Se não souber o nome de um elemento, escreva um teste que faça `print(app.debugDescription)` e leia o `test.log`.
 - Os textos do app usam espaço que não quebra entre `R$` e o número (`\u{00a0}`).
 

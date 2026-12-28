@@ -51,7 +51,8 @@ done 2> /dev/null &
 watcher=$!
 start=$(date '+%Y-%m-%d %H:%M:%S')
 xcodebuild test-without-building -project Probe.xcodeproj -scheme Probe \
-  -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath "$out/result.xcresult" > "$out/test.log" 2>&1
+  -destination "id=$SIMULATOR" -derivedDataPath build \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 -resultBundlePath "$out/result.xcresult" > "$out/test.log" 2>&1
 kill "$watcher"
 wait "$watcher" 2> /dev/null
 
