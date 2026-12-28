@@ -18,8 +18,9 @@ def text(value):
     """O texto vem de um modelo que leu o PR: sem HTML, link, imagem, menção ou referência a issue."""
     value = " ".join(str(value).split()).replace("<", "&lt;")
     value = re.sub(r"([\\`*_\[\]|])", r"\\\1", value)
-    # O caractere invisível quebra "@nome", "#123" e o link automático de um endereço.
-    return re.sub(r"@(?=\w)|#(?=\d)|:(?=//)", lambda match: match.group() + "\u200b", value)
+    # O caractere invisível quebra "@nome", "#123", "GH-123" e o link automático de um endereço ou e-mail.
+    return re.sub(r"@(?=\w)|#(?=\d)|\bGH(?=-\d)|:(?=//)|\bwww(?=\.)",
+                  lambda match: match.group() + "\u200b", value, flags=re.IGNORECASE)
 
 
 def test_name(value):
