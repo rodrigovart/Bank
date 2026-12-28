@@ -14,12 +14,18 @@ if [ "$attempt" -gt "$limit" ]; then
   echo "Limite de $limit execuções atingido. Conclua com o que já viu."
   exit 1
 fi
-echo "$attempt" > .attempts
+# Erro de compilação ou código recusado não gasta uma execução, mas também tem limite.
+calls=$(($(cat .calls 2> /dev/null || echo 0) + 1))
+echo "$calls" > .calls
+if [ "$calls" -gt $((limit * 3)) ]; then
+  echo "Muitas tentativas sem rodar. Conclua com o que já viu."
+  exit 1
+fi
 out="evidence/$attempt"
 mkdir -p "$out"
 
 # Um teste de tela não precisa de processos, arquivos nem rede. Barreira a mais, não uma garantia.
-blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Darwin|Network|ObjectiveC)'
+blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|InputStream|environ|(^|[^.[:alnum:]_])(open|openat|read|pread)\(|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Darwin|Network|ObjectiveC)'
 if grep -nE "$blocked" -r Tests; then
   echo "O ataque usa algo que um teste de tela não precisa. Tire essas linhas."
   exit 1
@@ -31,6 +37,8 @@ if ! { CI=1 xcodegen generate && xcodebuild build-for-testing -project Probe.xco
   grep -E "error:" "$out/build.log" | sort -u | head -20
   exit 1
 fi
+
+echo "$attempt" > .attempts
 
 # `-b` liga o simulador se ele estiver desligado.
 xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null || exit 1
