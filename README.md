@@ -85,7 +85,7 @@ O título do PR começa com o tipo da branch, como em `feature: Adiciona a tela 
 
 Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, se essa versão não subiu, aumenta o último número da tag anterior.
 
-Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md).
+Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md). Melhorias que merecem um PR próprio viram [issues com a label `code-review`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Acode-review).
 
 ## Roadmap
 

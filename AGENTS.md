@@ -114,3 +114,20 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - O mesmo problema em vários arquivos é um comentário só, que lista os outros lugares.
 - Não comente formatação, gosto pessoal, elogios nem problemas que já existiam fora do que o PR mudou. A exceção é defeito de corretude ou segurança em um arquivo que o PR altera: comente e diga que já existia.
 - Poucos comentários bons valem mais que muitos. Se está tudo certo, diga isso em uma frase, junto com as áreas que você revisou.
+
+## Quando abrir uma issue
+
+A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não substitui comentário nem segura o merge.
+
+| O que você achou | O que fazer |
+|---|---|
+| 🔴 Defeito, risco ou quebra de arquitetura causado pelo PR | Comentário na linha. Nunca só uma issue |
+| 🟡 Ajuste pequeno, no código que o PR já muda | Comentário na linha |
+| 🟡 Melhoria que pede um PR próprio: mexe em outras telas, muda um contrato ou precisa de decisão | Issue |
+| Defeito que já existia, em arquivo que o PR não altera | Issue |
+
+- Abra só se as três respostas forem sim: você confirmou no código? Alguém perceberia a diferença, no app ou na manutenção? O PR fica correto sem isso?
+- Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
+- O mesmo assunto não vira comentário e issue.
+- O título diz a melhoria, como em `Avisar quando o Pix falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
+- Na dúvida, não abra. Uma lista cheia de issues fracas deixa de ser lida.
