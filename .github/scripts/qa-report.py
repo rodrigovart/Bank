@@ -119,7 +119,11 @@ def main(bundle, output):
     lines += ["<!-- agente -->", ""]
     lines += failure_section("Falhas", failed, failure_images)
     lines += failure_section("Instáveis: só passaram na segunda tentativa", flaky, failure_images)
-    lines += performance_section(bundle)
+    try:
+        lines += performance_section(bundle)
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
+        # Só informa: sem ela, as falhas e as capturas ainda precisam chegar ao PR.
+        print(f"::warning::O relatório saiu sem os tempos de desempenho: {error!r}")
     if screens:
         lines += [f"<details><summary>Capturas de tela ({len(screens)})</summary>", ""]
         lines += [image_tag(image, 180) for image in screens]
