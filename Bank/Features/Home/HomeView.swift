@@ -37,9 +37,19 @@ struct HomeView: View {
 
     private func content(account: Account, transactions: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
-            Text("Olá, \(account.firstName)")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text("Olá, \(account.firstName)")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                NavigationLink { SettingsView() } label: {
+                    Image(systemName: "gearshape")
+                        .font(.title3)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Ajustes")
+            }
 
             BalanceCard(account: account, isHidden: $hidesAmounts)
 
