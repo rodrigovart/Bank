@@ -1,4 +1,3 @@
-import BankDesignSystem
 import SwiftUI
 
 /// "Ocultar valores": uma escolha só, que vale em todas as telas que mostram dinheiro da pessoa.
@@ -11,29 +10,16 @@ enum HiddenAmount {
     static func text(for amount: Decimal, isHidden: Bool) -> String {
         isHidden ? text : CurrencyFormatter.string(from: amount)
     }
+
+    /// Para o VoiceOver, que leria os pontos um a um.
+    static func spokenText(for amount: Decimal, isHidden: Bool) -> String {
+        isHidden ? accessibilityLabel : CurrencyFormatter.string(from: amount)
+    }
 }
 
 extension View {
-    /// Lê o nome e o valor juntos. Com o valor oculto, o VoiceOver leria os pontos um a um.
+    /// Lê o nome e o valor juntos.
     func accessibilityAmount(_ name: String, _ amount: Decimal, isHidden: Bool) -> some View {
-        accessibilityLabel(
-            "\(name), \(isHidden ? HiddenAmount.accessibilityLabel : CurrencyFormatter.string(from: amount))"
-        )
+        accessibilityLabel("\(name), \(HiddenAmount.spokenText(for: amount, isHidden: isHidden))")
     }
-}
-
-struct HideAmountsButton: View {
-    @AppStorage(HiddenAmount.storageKey) private var isHidden = false
-
-    var body: some View {
-        Button {
-            isHidden.toggle()
-        } label: {
-            BankTappableIcon(isHidden ? "Mostrar valores" : "Ocultar valores", icon: isHidden ? .hidden : .visible)
-        }
-    }
-}
-
-#Preview {
-    HideAmountsButton()
 }

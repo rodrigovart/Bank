@@ -41,7 +41,13 @@ struct HomeView: View {
                 NavigationLink { SettingsView() } label: { BankTappableIcon("Ajustes", icon: .settings) }
             }
 
-            BalanceCard(account: account, isHidden: hidesAmounts)
+            BankBalanceCard(
+                "Saldo em conta",
+                value: HiddenAmount.text(for: account.balance, isHidden: hidesAmounts),
+                spokenValue: hidesAmounts ? HiddenAmount.accessibilityLabel : "Saldo de \(account.formattedBalance)",
+                note: "Agência \(account.agency) · Conta \(account.number)",
+                isHidden: $hidesAmounts
+            )
 
             LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
                 BankQuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }

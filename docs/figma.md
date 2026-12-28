@@ -94,12 +94,22 @@ Arquivos: `Components/BankText.swift` e `Components/TextRole.swift`. Todo texto 
 | Botão fixo embaixo | `.bottomBar { … }` |
 | Botão só com ícone | `BankTappableIcon`, com área de toque de 44 pt |
 | Atalho redondo com nome | `BankQuickAction` |
-| Campo de texto | `BankInputField`. Para dinheiro, `CurrencyField`, do app |
+| Campo de texto | `BankInputField`. Para dinheiro, `BankAmountField` |
+| Saldo em destaque | `BankBalanceCard` |
+| Cartão | `BankPaymentCard` |
+| Botão de ocultar valores | `BankVisibilityToggle` |
+| Barra de quanto foi usado | `BankProgressBar` |
+| Gráfico de barras | `BankBarChart` |
+| Chave, opções lado a lado, mais e menos | `BankToggle`, `BankSegmentedPicker` e `BankStepper` |
+| Lista com uma opção marcada | `BankOptionRow` |
+| Folha que sobe de baixo | `.bottomSheet(isPresented:) { BankBottomSheet("…") { … } }` |
+| Título de seção e linha divisória | `BankSectionTitle` e `BankDivider` |
+| Etapa com botão fixo embaixo | `BankStepLayout` |
 | Selo sobre uma imagem | `BankStatusTag` |
 | Aviso passageiro | `.notice($notice)` |
 | Carregando, vazio e erro | `skeleton()` ou `BankLoadingState`, `BankEmptyState` e `BankErrorState` |
 
-Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow`, `BalanceCard` e `CurrencyField` são do app e ficam em `Bank/Components`.
+Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow` é do app e fica em `Bank/Components`: só escolhe o que uma `BankListRow` mostra.
 
 O catálogo, em `Example/` no design system, mostra cada componente em todos os estados e paletas. É o equivalente ao Storybook.
 

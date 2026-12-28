@@ -54,7 +54,7 @@ private struct PixReceiptCard: View {
             BankText("Pix enviado", .heading)
             BankText(CurrencyFormatter.string(from: receipt.transaction.amount), .amount)
 
-            Divider()
+            BankDivider()
 
             VStack(spacing: 12) {
                 BankDetailRow(label: "Para", value: receipt.recipient.name)

@@ -19,9 +19,13 @@ struct StatementView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
             .navigationTitle("Extrato")
-            .toolbar { HideAmountsButton() }
+            .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
             .task { await viewModel.observe() }
         }
+    }
+
+    private var kindOptions: [BankPickerOption<TransactionKind?>] {
+        [BankPickerOption(nil, "Todas")] + TransactionKind.allCases.map { BankPickerOption($0, $0.rawValue) }
     }
 
     private var list: some View {
@@ -42,23 +46,17 @@ struct StatementView: View {
                     NavigationLink {
                         SpendingView(summary: viewModel.summary)
                     } label: {
-                        Text("Gastos por categoria")
+                        BankText("Gastos por categoria", .label)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
-                    Text("Últimos 30 dias").sectionCaption()
+                    BankSectionTitle("Últimos 30 dias")
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)
             }
 
-            Picker("Tipo", selection: $viewModel.selectedKind) {
-                Text("Todas").tag(TransactionKind?.none)
-                ForEach(TransactionKind.allCases) { kind in
-                    Text(kind.rawValue).tag(TransactionKind?.some(kind))
-                }
-            }
-            .pickerStyle(.segmented)
+            BankSegmentedPicker("Tipo", selection: $viewModel.selectedKind, options: kindOptions)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
 
@@ -68,7 +66,7 @@ struct StatementView: View {
                         TransactionRow(transaction: $0, isAmountHidden: hidesAmounts)
                     }
                 } header: {
-                    Text(section.title()).sectionCaption()
+                    BankSectionTitle(section.title())
                 }
                 .listRowBackground(Color.surface)
             }
@@ -79,7 +77,11 @@ struct StatementView: View {
                 if viewModel.searchText.isEmpty {
                     BankEmptyState("Nenhuma transação")
                 } else {
-                    ContentUnavailableView.search(text: viewModel.searchText)
+                    BankEmptyState(
+                        "Nenhum resultado para “\(viewModel.searchText)”",
+                        icon: .search,
+                        message: "Confira a escrita ou busque por outro nome."
+                    )
                 }
             }
         }

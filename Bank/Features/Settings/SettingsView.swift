@@ -8,31 +8,21 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Aparência", selection: $appearance) {
-                    ForEach(AppAppearance.allCases) { Text($0.title) }
+                ForEach(AppAppearance.allCases) { option in
+                    BankOptionRow(option.title, isSelected: appearance == option) { appearance = option }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             } header: {
-                Text("Aparência").sectionCaption()
+                BankSectionTitle("Aparência")
             }
 
             Section {
-                Picker("Cor do app", selection: $palette) {
-                    ForEach(ThemePalette.allCases) { option in
-                        Label {
-                            Text(option.title)
-                        } icon: {
-                            BankIconView(.swatch)
-                                .foregroundStyle(Color.brandPrimary)
-                                .themePalette(option)
-                        }
-                    }
+                ForEach(ThemePalette.allCases) { option in
+                    BankOptionRow(option.title, icon: .swatch, isSelected: palette == option) { palette = option }
+                        // Cada opção aparece na própria cor.
+                        .themePalette(option)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             } header: {
-                Text("Cor do app").sectionCaption()
+                BankSectionTitle("Cor do app")
             }
         }
         .appBackground()
