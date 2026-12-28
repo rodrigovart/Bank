@@ -6,6 +6,8 @@ App iOS em Swift e SwiftUI (iOS 17+), sem dependências externas. Este guia vale
 
 Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o usuário de defeitos e o projeto de decisões caras de desfazer. Não é reescrever o PR no seu estilo.
 
+Quando o PR mexe em `.github/`, em scripts ou no `project.yml`, revise essa parte também como especialista em DevOps, com a seção [CI e projeto](#ci-e-projeto). Um erro ali não quebra o app: ele faz um teste deixar de rodar sem ninguém notar.
+
 Procure nesta ordem:
 
 1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
@@ -93,6 +95,17 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Workflow pede só as permissões que usa, e action que recebe segredo é fixada por commit.
 - Título, descrição e comentário de PR não entram direto em um `run:`. Passe por `env`.
 - Teste que falha não é removido, pulado nem afrouxado para o CI passar.
+- O merge nunca depende do CI. Check que falha avisa, mas não vira obrigatório.
+
+Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, com qual commit, o que roda e o que acontece se cada passo falhar. Procure:
+
+- **Gatilho:** evento que não dispara quando deveria, ou que dispara em dobro. Pôr uma label, por exemplo, aciona `labeled` para qualquer label, e `paths` pula o workflow inteiro.
+- **Commit testado:** a execução usa o código do momento do evento, não o mais novo. Uma repetição pode testar a versão antiga.
+- **Concorrência:** o grupo do workflow vale antes do `if` do job. Uma execução que seria pulada ainda cancela a que está em andamento.
+- **Falha escondida:** `|| true`, `continue-on-error`, pipe sem `pipefail` ou passo sem `if: always()` que deixa de rodar. Verde sem ter testado nada é pior que vermelho.
+- **Corrida entre execuções:** dois PRs que escrevem na mesma tag, branch ou comentário.
+- **Segredo e permissão:** token de escrita no mesmo job que executa o código do PR, segredo em log ou em artefato, comportamento em fork.
+- **Script:** variável sem aspas, comando que só existe no macOS ou só no Linux, arquivo ou resposta vazia, segunda execução depois de uma que parou no meio.
 
 ## Testes
 
@@ -104,7 +117,8 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 ## Como comentar
 
 - Comente só o que você confirmou lendo o arquivo, não só o diff. Na dúvida, pergunte.
-- O que depende do comportamento do iOS, e não do código, só se confirma rodando o app. Escreva como pergunta e diga como testar.
+- O que depende do comportamento do iOS, do Xcode ou do GitHub, e não do código, só se confirma rodando. Escreva como pergunta e diga como testar.
+- Se uma mudança em workflow ou script só se confirma rodando, diga no resumo o que ainda precisa ser testado. Não a descreva como conferida.
 - Diga o problema, a consequência concreta e uma correção possível. Cite a regra deste guia quando houver.
 - Classifique cada comentário:
   - 🔴 **Bloqueio:** defeito, risco de segurança ou quebra da arquitetura.

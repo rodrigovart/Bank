@@ -74,10 +74,11 @@ jobs:
             Revise o PR #${{ github.event.pull_request.number }} do repositório ${{ github.repository }}, em português do Brasil.
 
             1. Leia o AGENTS.md na raiz. Ele define seu papel, as regras e o formato dos comentários.
-            2. Veja a descrição com `gh pr view` e as mudanças com `gh pr diff`. Leia também os arquivos em volta do que mudou antes de concluir qualquer coisa. Se o PR for grande demais para ler inteiro, comece por dinheiro, autenticação, persistência e ViewModels.
-            3. Revise em duas passadas. As duas são obrigatórias, e a segunda não substitui a primeira:
+            2. Veja a descrição com `gh pr view` e as mudanças com `gh pr diff`. Leia também os arquivos em volta do que mudou antes de concluir qualquer coisa. Se o PR for grande demais para ler inteiro, comece por dinheiro, autenticação, persistência, ViewModels e workflows.
+            3. Revise em passadas separadas. Uma não substitui a outra, e todas as que se aplicam são obrigatórias:
                - Passada geral: todas as áreas de "Procure nesta ordem", do AGENTS.md, com as seções de arquitetura, SOLID, regras que não se negociam, Swift e SwiftUI, testes, e CI e projeto.
                - Passada de concorrência e memória: race condition, reentrância de actor, cancelamento, ciclos de retenção e tarefas que nunca terminam.
+               - Passada de DevOps, se o PR mexe em `.github/`, em scripts ou no `project.yml`: a lista da seção "CI e projeto", com o caminho completo de cada gatilho.
             4. Leia `.review/este-pr.json` e `.review/recentes.json`, com os comentários deste PR e dos últimos PRs. Não repita nenhum que já esteja neste PR. Se o problema foi apontado em outro PR e continua no código, comente em uma linha, com o link do original.
             5. Antes de publicar, abra o arquivo com Read e confira cada afirmação na linha citada. O diff sozinho não basta. Descarte o que não se confirmar.
             6. Para cada problema confirmado, comente na linha exata com a ferramenta de comentário inline. No máximo 10 comentários, os mais importantes primeiro.
@@ -86,7 +87,7 @@ jobs:
                O tipo é `bug`, `enhancement`, `refactor`, `tests`, `accessibility`, `documentation` ou `ci`. Use aspas simples e não use apóstrofo no texto.
             8. Só depois disso, publique uma única revisão geral, de até 6 linhas. Ela diz quais áreas você revisou, o que ficou de fora, com o motivo, e o link das issues que você abriu:
                - se houver algum 🔴 Bloqueio: `gh pr review ${{ github.event.pull_request.number }} --request-changes --body "..."`
-               - se não houver bloqueio e você revisou tudo o que mudou, nas duas passadas: `gh pr review ${{ github.event.pull_request.number }} --approve --body "..."`. Sugestões 🟡 e issues não impedem a aprovação.
+               - se não houver bloqueio e você revisou tudo o que mudou, em todas as passadas que se aplicam: `gh pr review ${{ github.event.pull_request.number }} --approve --body "..."`. Sugestões 🟡 e issues não impedem a aprovação.
                - se não houver bloqueio, mas algo ficou sem revisar: `gh pr review ${{ github.event.pull_request.number }} --comment --body "..."`
                Se a aprovação for recusada pelo GitHub, publique o mesmo texto com `--comment`.
 
