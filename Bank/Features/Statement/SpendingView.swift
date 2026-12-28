@@ -7,6 +7,7 @@ import SwiftUI
 struct SpendingView: View {
     let summary: StatementSummary
 
+    @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 44
 
@@ -23,10 +24,11 @@ struct SpendingView: View {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
                     HighlightedValue(
                         label: "Saídas nos últimos 30 dias",
-                        value: CurrencyFormatter.string(from: summary.expense)
+                        value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
-                    // Com letras muito grandes, os valores sairiam do gráfico.
-                    if typeSize.isAccessibilitySize { rows } else { chart }
+                    .accessibilityAmount("Saídas nos últimos 30 dias", summary.expense, isHidden: hidesAmounts)
+                    // Com letras muito grandes, os valores sairiam do gráfico. Ocultos, as barras ainda mostrariam a proporção.
+                    if typeSize.isAccessibilitySize || hidesAmounts { rows } else { chart }
                 }
                 .surfaceCard()
                 .padding(Spacing.medium)
@@ -34,12 +36,18 @@ struct SpendingView: View {
         }
         .appBackground()
         .navigationTitle("Gastos por categoria")
+        .toolbar { HideAmountsButton() }
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var rows: some View {
         ForEach(summary.spending) { item in
-            ListRow(item.category.rawValue, icon: item.category.icon, value: CurrencyFormatter.string(from: item.amount))
+            ListRow(
+                item.category.rawValue,
+                icon: item.category.icon,
+                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
+            )
+            .accessibilityAmount(item.category.rawValue, item.amount, isHidden: hidesAmounts)
         }
     }
 
