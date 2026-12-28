@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Frente do cartão, na proporção de um cartão de verdade.
 struct CardFace: View {
-    let card: BankCard
+    let card: PaymentCard
 
     var body: some View {
         VStack(alignment: .leading) {

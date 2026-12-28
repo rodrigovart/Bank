@@ -12,8 +12,8 @@ enum SeedData {
     )
 
     static let cards = [
-        BankCard(id: UUID(), type: .physical, lastDigits: "4825", holderName: "RODRIGO VART", invoiceAmount: 1_284.30, availableLimit: 6_715.70, isBlocked: false),
-        BankCard(id: UUID(), type: .virtual, lastDigits: "9012", holderName: "RODRIGO VART", invoiceAmount: 0, availableLimit: 8_000, isBlocked: false),
+        PaymentCard(id: UUID(), type: .physical, lastDigits: "4825", holderName: "RODRIGO VART", invoiceAmount: 1_284.30, availableLimit: 6_715.70, isBlocked: false),
+        PaymentCard(id: UUID(), type: .virtual, lastDigits: "9012", holderName: "RODRIGO VART", invoiceAmount: 0, availableLimit: 8_000, isBlocked: false),
     ]
 
     static func transactions(now: Date = Date()) -> [Transaction] {

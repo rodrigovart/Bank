@@ -5,8 +5,8 @@ import Foundation
 protocol BankRepository: Sendable {
     func fetchAccount() async throws -> Account
     func fetchTransactions() async throws -> [Transaction]
-    func fetchCards() async throws -> [BankCard]
-    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard
+    func fetchCards() async throws -> [PaymentCard]
+    func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard
     func findRecipient(key: PixKey) async throws -> PixRecipient
     func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction
 

@@ -75,7 +75,7 @@ final class CardRecord {
     var availableLimitInCents: Int
     var isBlocked: Bool
 
-    init(_ card: BankCard) {
+    init(_ card: PaymentCard) {
         id = card.id
         typeRawValue = card.type.rawValue
         lastDigits = card.lastDigits
@@ -85,8 +85,8 @@ final class CardRecord {
         isBlocked = card.isBlocked
     }
 
-    var model: BankCard {
-        BankCard(
+    var model: PaymentCard {
+        PaymentCard(
             id: id,
             type: CardType(rawValue: typeRawValue) ?? .virtual,
             lastDigits: lastDigits,

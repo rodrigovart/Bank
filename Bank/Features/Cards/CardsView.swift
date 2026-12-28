@@ -51,7 +51,7 @@ struct CardsView: View {
         .scrollIndicators(.hidden)
     }
 
-    private func details(of card: BankCard) -> some View {
+    private func details(of card: PaymentCard) -> some View {
         VStack(spacing: Spacing.medium) {
             HighlightedValue(
                 label: "Fatura atual",
