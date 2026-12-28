@@ -41,7 +41,7 @@ final class AppContainer: ObservableObject {
     }
 
     func makeCardsViewModel() -> CardsViewModel {
-        CardsViewModel(repository: repository)
+        CardsViewModel(repository: repository, authenticator: authenticator)
     }
 
     func makeCreditViewModel() -> CreditSimulatorViewModel {

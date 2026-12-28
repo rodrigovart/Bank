@@ -13,10 +13,12 @@ final class CardsViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let repository: BankRepository
+    private let authenticator: UserAuthenticator
     private var latestLoad = 0
 
-    init(repository: BankRepository) {
+    init(repository: BankRepository, authenticator: UserAuthenticator) {
         self.repository = repository
+        self.authenticator = authenticator
     }
 
     var selectedCard: BankCard? {
@@ -50,6 +52,9 @@ final class CardsViewModel: ObservableObject {
         }
     }
 
+    /// Desbloquear pede a confirmação de quem é o dono: o aparelho pode estar aberto na mão de outra pessoa.
+    /// Bloquear não pede, porque quem perdeu o cartão tem pressa.
+    ///
     /// Recebe o cartão em vez de ler `selectedCard`: a seleção pode mudar entre o toque e a execução.
     /// Devolve `nil` quando não há o que contar: já havia uma mudança em andamento ou ela foi cancelada.
     func setBlocked(_ isBlocked: Bool, cardID: BankCard.ID) async -> CardBlockResult? {
@@ -57,9 +62,14 @@ final class CardsViewModel: ObservableObject {
         isUpdating = true
         defer { isUpdating = false }
         do {
+            if !isBlocked {
+                try await authenticator.authenticate(reason: "Confirme para desbloquear o cartão.")
+            }
             let updated = try await repository.setCard(id: cardID, isBlocked: isBlocked)
             cards = cards.map { $0.id == updated.id ? updated : $0 }
             return updated.isBlocked ? .blocked : .unblocked
+        } catch AuthenticationError.cancelled {
+            return nil
         } catch is CancellationError {
             return nil
         } catch {
