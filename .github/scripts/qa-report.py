@@ -100,6 +100,8 @@ def main(bundle, output):
     lines = [f"## {title}", ""]
     for device in results.get("devices", [])[:1]:
         lines += [f"{device['deviceName']}, iOS {device['osVersion']}", ""]
+    # O agente escreve a análise dele neste ponto.
+    lines += ["<!-- agente -->", ""]
     lines += failure_section("Falhas", failed, failure_images)
     lines += failure_section("Instáveis: só passaram na segunda tentativa", flaky, failure_images)
     if screens:

@@ -14,3 +14,8 @@ DerivedData/
 
 # Projeto gerado pelo XcodeGen (rode `xcodegen`)
 *.xcodeproj/
+
+# Agente de QA: material e teste temporários
+.qa/
+/report/
+BankUITests/Exploration/

@@ -1,6 +1,7 @@
 name: QA
 
-# Roda os testes de interface e comenta o resultado, com capturas de tela. Nunca trava o merge.
+# Roda os testes de interface, explora o que o PR mudou com um agente e comenta o resultado, com
+# capturas de tela. Nunca trava o merge.
 # Roda quando o PR abre. Para rodar de novo, ponha a label `qa`: ela sai sozinha no fim.
 on:
   pull_request:
@@ -11,6 +12,7 @@ on:
       - "Packages/**"
       - "project.yml"
       - ".github/actions/prepare-ios/**"
+      - ".github/qa/**"
       - ".github/scripts/qa-*"
       - ".github/workflows/qa.yml"
 
@@ -29,7 +31,10 @@ jobs:
       !github.event.pull_request.draft &&
       (github.event.action != 'labeled' || github.event.label.name == 'qa')
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +64,53 @@ jobs:
       - name: Montar o relatório
         if: ${{ !cancelled() }}
         run: test ! -d qa.xcresult || python3 .github/scripts/qa-report.py qa.xcresult report
+
+      # Sem o segredo, como em um fork, o relatório sai só com os testes prontos. O agente é um extra:
+      # se ele falhar, o relatório avisa, e o resultado do job continua sendo o dos testes.
+      - name: Preparar o agente
+        id: agent
+        if: ${{ !cancelled() && hashFiles('report/report.md') != '' }}
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Agente não executado: falta o segredo CLAUDE_CODE_OAUTH_TOKEN."
+            exit 0
+          fi
+          mkdir -p .qa BankUITests/Exploration
+          gh pr view "$PR" --repo "$REPO" --json title,body > .qa/pr.json
+          gh pr diff "$PR" --repo "$REPO" > .qa/diff.patch
+          npm install --global @anthropic-ai/claude-code@2.1.352
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Só escreve na pasta de exploração e só roda o script de exploração. O resto é negado.
+      - name: Testar com o agente
+        if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
+        timeout-minutes: 25
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Compilar e rodar o app passa do limite padrão de 2 minutos.
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "600000"
+        run: |
+          claude --print --output-format json --json-schema "$(cat .github/qa/schema.json)" \
+            --max-turns 80 --permission-mode dontAsk --setting-sources user --strict-mcp-config \
+            --tools "Read,Glob,Grep,Write,Edit,Bash" \
+            --allowedTools "Read,Glob,Grep,Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
+            < .github/qa/prompt.md > .qa/agent.json
+
+      - name: Juntar a análise
+        if: ${{ !cancelled() && (steps.agent.outputs.ready == 'true' || steps.agent.outcome == 'failure') }}
+        continue-on-error: true
+        run: |
+          # Só números e o tipo do resultado: o log é público.
+          jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' .qa/agent.json || true
+          python3 .github/scripts/qa-agent-report.py .qa/agent.json report
 
       - name: Guardar o relatório
         if: ${{ !cancelled() }}
