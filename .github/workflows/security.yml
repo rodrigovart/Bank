@@ -35,23 +35,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
 
       # `upload: never`: os alertas passam pela conferência e viram issue, em vez de ir para a aba Security.
-      - uses: github/codeql-action/init@v4
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           languages: actions
-      - uses: github/codeql-action/analyze@v4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           upload: never
           output: codeql
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: codeql-actions
           path: codeql
@@ -65,7 +65,7 @@ jobs:
           cat .github/security/white-box.md .github/security/top10.md > "$RUNNER_TEMP/prompt.md"
           .github/security/run-agent.sh "$RUNNER_TEMP/prompt.md" .github/security/analysis.schema.json white-box.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: white-box
           path: white-box.json
@@ -79,7 +79,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
@@ -89,7 +89,7 @@ jobs:
         run: xcodegen generate
 
       # O CodeQL acompanha a compilação. Se ele falhar, a análise do app compilado continua.
-      - uses: github/codeql-action/init@v4
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           languages: swift
@@ -106,19 +106,19 @@ jobs:
       - name: Extrair o que o app revela
         run: .github/security/inspect-app.sh build/Build/Products/Release-iphoneos/Bank.app app
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app
           path: app
           retention-days: 7
 
-      - uses: github/codeql-action/analyze@v4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           upload: never
           output: codeql
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: codeql-swift
@@ -132,7 +132,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
@@ -146,7 +146,7 @@ jobs:
           cp -R .github/security/. "$RUNNER_TEMP/tools/"
           find "$GITHUB_WORKSPACE" -mindepth 1 -delete
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: app
           path: ${{ runner.temp }}/target
@@ -160,7 +160,7 @@ jobs:
           cat "$tools/black-box.md" "$tools/top10.md" > "$RUNNER_TEMP/prompt.md"
           "$tools/run-agent.sh" "$RUNNER_TEMP/prompt.md" "$tools/analysis.schema.json" "$RUNNER_TEMP/black-box.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: black-box
           path: ${{ runner.temp }}/black-box.json
@@ -179,7 +179,7 @@ jobs:
       BASH_DEFAULT_TIMEOUT_MS: "600000"
       BASH_MAX_TIMEOUT_MS: "600000"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
@@ -233,7 +233,7 @@ jobs:
           "$GITHUB_WORKSPACE/.github/security/run-agent.sh" ../white-box.md \
             "$GITHUB_WORKSPACE/.github/security/analysis.schema.json" "$RUNNER_TEMP/dynamic-white-box.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: dynamic
@@ -254,12 +254,12 @@ jobs:
       contents: read
       issues: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
 
@@ -292,7 +292,7 @@ jobs:
           cat .github/security/triage.md .github/security/top10.md > "$RUNNER_TEMP/prompt.md"
           .github/security/run-agent.sh "$RUNNER_TEMP/prompt.md" .github/security/triage.schema.json triage.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: triage
           path: triage.json
@@ -310,12 +310,12 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.AUDITED_REF }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: triage
 
