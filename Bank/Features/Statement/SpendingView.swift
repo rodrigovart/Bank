@@ -20,16 +20,10 @@ struct SpendingView: View {
                 .containerRelativeFrame(.vertical)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Saídas nos últimos 30 dias")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.textSecondary)
-                        Text(CurrencyFormatter.string(from: summary.expense))
-                            .font(.title.bold())
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
+                    HighlightedValue(
+                        label: "Saídas nos últimos 30 dias",
+                        value: CurrencyFormatter.string(from: summary.expense)
+                    )
                     chart
                 }
                 .surfaceCard()

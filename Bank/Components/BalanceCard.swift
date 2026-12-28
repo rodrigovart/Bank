@@ -10,38 +10,26 @@ struct BalanceCard: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             HStack {
                 Text("Saldo em conta")
-                    .font(.subheadline)
+                    .foregroundStyle(.white)
+                    .textRole(.detail)
                 Spacer()
                 Button {
                     isHidden.toggle()
                 } label: {
-                    IconView(isHidden ? .hidden : .visible, size: 24)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                    TappableIcon(isHidden ? "Mostrar valores" : "Ocultar valores", icon: isHidden ? .hidden : .visible)
                 }
-                .accessibilityLabel(isHidden ? "Mostrar valores" : "Ocultar valores")
             }
 
             Text(isHidden ? HiddenAmount.text : account.formattedBalance)
-                .font(.largeTitle.bold())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+                .textRole(.amount)
                 .accessibilityLabel(isHidden ? HiddenAmount.accessibilityLabel : "Saldo de \(account.formattedBalance)")
 
             Text("Agência \(account.agency) · Conta \(account.number)")
-                .font(.footnote)
+                .foregroundStyle(.white)
+                .textRole(.caption)
                 .padding(.top, Spacing.small)
         }
-        .foregroundStyle(.white)
-        .padding(20)
-        .background(
-            LinearGradient(
-                colors: [Color.cardGradientStart, Color.cardGradientEnd],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        )
+        .gradientCard()
     }
 }
 
