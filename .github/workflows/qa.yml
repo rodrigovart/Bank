@@ -48,6 +48,11 @@ jobs:
           xcodebuild build-for-testing -project Bank.xcodeproj -scheme Bank \
             -destination "$DESTINATION" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify
 
+      # `-b` liga o simulador se o início em segundo plano tiver falhado.
+      - name: Esperar o simulador
+        timeout-minutes: 15
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+
       # A segunda tentativa separa defeito de teste instável, e o relatório mostra os dois.
       - name: Testar
         run: |
@@ -152,10 +157,20 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           COMMIT: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.ui-tests.result }}
         run: .github/scripts/qa-publish.sh report
 
-      - name: Tirar a label
-        if: ${{ !cancelled() && github.event.label.name == 'qa' }}
-        env:
+  # Em um job próprio, para a label sair mesmo quando os testes são pulados ou falham. Em um fork,
+  # o token só lê, e a label precisa ser tirada à mão.
+  remove-label:
+    name: Tirar a label
+    needs: [ui-tests, comment]
+    if: ${{ always() && github.event.action == 'labeled' && github.event.label.name == 'qa' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa" --silent || true
