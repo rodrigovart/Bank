@@ -3,7 +3,8 @@ import SwiftData
 
 /// Cria o armazenamento SwiftData do banco.
 enum BankStore {
-    private static let schema = Schema([AccountRecord.self, TransactionRecord.self, CardRecord.self])
+    /// Calculado, e não guardado: `Schema` não é `Sendable` em todos os SDKs que compilam o app.
+    private static var schema: Schema { Schema([AccountRecord.self, TransactionRecord.self, CardRecord.self]) }
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         // Em uma instalação nova a pasta ainda não existe, e o Core Data trata isso como erro.

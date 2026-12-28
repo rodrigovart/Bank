@@ -1,6 +1,6 @@
 # Guia de revisão do Bank
 
-App iOS em Swift e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
+App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
 
 ## Papel de quem revisa
 
