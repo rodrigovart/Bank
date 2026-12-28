@@ -11,7 +11,7 @@ on:
       - "BankUITests/**"
       - "Packages/**"
       - "project.yml"
-      - ".github/actions/prepare-ios/**"
+      - ".github/actions/**"
       - ".github/qa/**"
       - ".github/scripts/qa-*"
       - ".github/workflows/qa.yml"
