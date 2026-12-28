@@ -10,7 +10,7 @@ enum AuthenticationError: LocalizedError {
         switch self {
         case .cancelled: return nil
         case .failed: return "Não conseguimos confirmar que é você. Tente novamente."
-        case .unavailable: return "Ative o Face ID, o Touch ID ou o código do iPhone para enviar um Pix."
+        case .unavailable: return "Ative o Face ID, o Touch ID ou o código do iPhone para continuar."
         }
     }
 }

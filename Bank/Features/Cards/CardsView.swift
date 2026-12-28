@@ -77,7 +77,7 @@ struct CardsView: View {
                 ))
                 .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
-                Text("Você pode desbloquear quando quiser.")
+                Text("Para desbloquear, confirmamos que é você.")
                     .textRole(.caption)
                 if let error = viewModel.errorMessage { InlineError(message: error) }
             }
