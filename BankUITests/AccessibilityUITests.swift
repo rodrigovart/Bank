@@ -6,8 +6,8 @@ import XCTest
 /// Cada tela tem seu teste porque a auditoria muda o tamanho da letra
 /// durante a análise, e isso interfere nos toques seguintes.
 final class AccessibilityUITests: UITestCase {
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         // Uma auditoria aponta todos os problemas da tela de uma vez.
         continueAfterFailure = true
     }

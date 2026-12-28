@@ -92,7 +92,7 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
@@ -110,6 +110,8 @@ Quando o PR abre, o QA roda os testes de interface e comenta o resultado com cap
 
 Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10, com o código-fonte (white box) e só com o app (black box). Ela lê o código e o app compilado e também ataca o app rodando no simulador. Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
 
+Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents), e cada workflow daqui aponta para um commit de lá. Assim, as instruções de quem julga um PR não vêm do próprio PR. As regras do AGENTS.md são lidas da `develop`: uma mudança nelas só vale depois do merge.
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
@@ -117,7 +119,7 @@ Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP 
 - [x] CI com GitHub Actions
 - [x] Modo escuro e cores à escolha
 - [x] Design system em repositório próprio
-- [ ] Swift 6
+- [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
 - [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`

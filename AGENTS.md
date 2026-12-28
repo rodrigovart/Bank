@@ -1,6 +1,6 @@
 # Guia de revisão do Bank
 
-App iOS em Swift e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
+App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
 
 ## Papel de quem revisa
 
@@ -97,6 +97,7 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Workflow pede só as permissões que usa, e toda action é fixada por commit, com a versão em comentário.
 - Título, descrição e comentário de PR não entram direto em um `run:`. Passe por `env`.
 - Teste que falha não é removido, pulado nem afrouxado para o CI passar.
+- Os agentes de revisão, QA e segurança moram no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents). O projeto chama os workflows de lá por commit, e não guarda prompt nem script deles.
 - O merge nunca depende do CI. Check que falha avisa, mas não vira obrigatório.
 
 Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, com qual commit, o que roda e o que acontece se cada passo falhar. Procure:
@@ -107,6 +108,7 @@ Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, c
 - **Falha escondida:** `|| true`, `continue-on-error`, pipe sem `pipefail` ou passo sem `if: always()` que deixa de rodar. Verde sem ter testado nada é pior que vermelho.
 - **Corrida entre execuções:** dois PRs que escrevem na mesma tag, branch ou comentário.
 - **Segredo e permissão:** token de escrita ou segredo ao alcance de código vindo de fork, segredo em log ou em artefato, permissão maior que a necessária.
+- **Fiscal que vem do PR:** instrução, regra, configuração ou script que julga um PR lido do código desse mesmo PR. Quem muda o código mudaria o próprio fiscal. Vale também para o commit do Bank-Agents trocado em `uses:` sem explicação.
 - **Script:** variável sem aspas, comando que só existe no macOS ou só no Linux, arquivo ou resposta vazia, segunda execução depois de uma que parou no meio.
 
 ## Segurança
