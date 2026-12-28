@@ -34,6 +34,30 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(balance.waitForExistence(timeout: 5))
     }
 
+    func testHiddenAmountsStayHiddenInEveryScreen() {
+        app.buttons["Ocultar valores"].tap()
+        XCTAssertTrue(app.staticTexts["Valor oculto"].waitForExistence(timeout: 5))
+        assertNoAmount("Início")
+
+        app.tabBars.buttons["Cartões"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Fatura atual, Valor oculto"].waitForExistence(timeout: 10))
+        assertNoAmount("Cartões")
+
+        app.tabBars.buttons["Extrato"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Entradas, Valor oculto"].waitForExistence(timeout: 10))
+        assertNoAmount("Extrato")
+        app.buttons["Gastos por categoria"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Mercado, Valor oculto"].waitForExistence(timeout: 5))
+        assertNoAmount("Gastos")
+    }
+
+    /// Todo valor formatado tem vírgula e centavos. "R$ ••••" não tem.
+    private func assertNoAmount(_ screen: String) {
+        capture("oculto-\(screen)")
+        let amounts = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", ".*R\\$.*[0-9],[0-9]{2}.*"))
+        XCTAssertEqual(amounts.count, 0, "\(screen) ainda mostra \(amounts.firstMatch.exists ? amounts.firstMatch.label : "")")
+    }
+
     func testPixUpdatesBalanceAndStatement() {
         app.buttons["Pix"].firstMatch.tap()
         let key = app.textFields["Chave Pix"]

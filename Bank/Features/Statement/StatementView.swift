@@ -3,6 +3,7 @@ import SwiftUI
 
 struct StatementView: View {
     @StateObject var viewModel: StatementViewModel
+    @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,7 @@ struct StatementView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
             .navigationTitle("Extrato")
+            .toolbar { HideAmountsButton() }
             .task { await viewModel.observe() }
         }
     }
@@ -28,10 +30,15 @@ struct StatementView: View {
                 Section {
                     DetailRow(
                         label: "Entradas",
-                        value: CurrencyFormatter.string(from: viewModel.summary.income),
+                        value: HiddenAmount.text(for: viewModel.summary.income, isHidden: hidesAmounts),
                         valueColor: Color.income
                     )
-                    DetailRow(label: "Saídas", value: CurrencyFormatter.string(from: viewModel.summary.expense))
+                    .accessibilityAmount("Entradas", viewModel.summary.income, isHidden: hidesAmounts)
+                    DetailRow(
+                        label: "Saídas",
+                        value: HiddenAmount.text(for: viewModel.summary.expense, isHidden: hidesAmounts)
+                    )
+                    .accessibilityAmount("Saídas", viewModel.summary.expense, isHidden: hidesAmounts)
                     NavigationLink {
                         SpendingView(summary: viewModel.summary)
                     } label: {
@@ -57,7 +64,9 @@ struct StatementView: View {
 
             ForEach(viewModel.sections) { section in
                 Section {
-                    ForEach(section.transactions) { TransactionRow(transaction: $0) }
+                    ForEach(section.transactions) {
+                        TransactionRow(transaction: $0, isAmountHidden: hidesAmounts)
+                    }
                 } header: {
                     Text(section.title()).sectionCaption()
                 }

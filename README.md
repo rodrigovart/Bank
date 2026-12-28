@@ -23,11 +23,12 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 
 ## O que o app faz
 
-- **Início:** saldo com opção de ocultar, atalhos e últimas transações
+- **Início:** saldo, atalhos e últimas transações
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações por dia, busca, filtro e gastos por categoria
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
+- **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas
 - **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
