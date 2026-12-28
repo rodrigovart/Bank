@@ -1,9 +1,27 @@
 name: CI
 
+# Compila tudo e roda os testes unitários. Os de interface rodam no QA (qa.yml).
+# Mudança que não toca no app nem nos testes não usa uma máquina macOS, que é disputada.
 on:
   pull_request:
+    paths:
+      - "Bank/**"
+      - "BankTests/**"
+      - "BankUITests/**"
+      - "Packages/**"
+      - "project.yml"
+      - ".github/actions/prepare-ios/**"
+      - ".github/workflows/ci.yml"
   push:
     branches: [master, develop]
+    paths:
+      - "Bank/**"
+      - "BankTests/**"
+      - "BankUITests/**"
+      - "Packages/**"
+      - "project.yml"
+      - ".github/actions/prepare-ios/**"
+      - ".github/workflows/ci.yml"
 
 permissions:
   contents: read
@@ -16,33 +34,28 @@ jobs:
   tests:
     name: Build e testes
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - name: Gerar o projeto
-        run: |
-          brew install xcodegen
-          xcodegen generate
+      - uses: ./.github/actions/prepare-ios
 
-      # Sempre o mesmo aparelho, e o de tela menor: é onde o layout quebra primeiro.
-      - name: Escolher o simulador
-        run: |
-          id=$(xcrun simctl list devices available --json \
-            | jq -r '[.devices[][] | select(.name == "iPhone SE (3rd generation)")] | last | .udid // empty')
-          test -n "$id" || { echo "::error::iPhone SE (3rd generation) não está instalado"; exit 1; }
-          echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
-
+      # Compila também os testes de interface, para um erro neles aparecer aqui.
       - name: Compilar
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Bank.xcodeproj -scheme Bank \
             -destination "$DESTINATION" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify
 
+      # `-b` liga o simulador se o início em segundo plano tiver falhado.
+      - name: Esperar o simulador
+        timeout-minutes: 15
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+
       - name: Testar
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project Bank.xcodeproj -scheme Bank \
+          xcodebuild test-without-building -project Bank.xcodeproj -scheme Bank -skip-testing:BankUITests \
             -destination "$DESTINATION" -derivedDataPath build -resultBundlePath tests.xcresult | xcbeautify
 
       - name: Guardar resultado dos testes

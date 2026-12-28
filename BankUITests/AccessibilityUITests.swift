@@ -5,14 +5,11 @@ import XCTest
 ///
 /// Cada tela tem seu teste porque a auditoria muda o tamanho da letra
 /// durante a análise, e isso interfere nos toques seguintes.
-final class AccessibilityUITests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class AccessibilityUITests: UITestCase {
     override func setUp() {
+        super.setUp()
+        // Uma auditoria aponta todos os problemas da tela de uma vez.
         continueAfterFailure = true
-        app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
     }
 
     func testHome() throws {
@@ -52,13 +49,6 @@ final class AccessibilityUITests: XCTestCase {
         }
         app.swipeUp()
         capture("letra-maxima-fim")
-    }
-
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 
     private func audit(tab: String) throws {

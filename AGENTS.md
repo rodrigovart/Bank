@@ -129,6 +129,7 @@ Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passo
 - Regra do banco se testa no `SwiftDataBankRepository` em memória. ViewModel se testa com `BankRepositoryStub`.
 - Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testConcurrentPixNeverOverdraws`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
+- Teste de interface herda de `UITestCase` e chama `capture` nas telas que importam: o QA publica as capturas no PR.
 
 ## Como comentar
 
