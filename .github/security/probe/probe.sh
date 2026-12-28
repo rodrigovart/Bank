@@ -25,7 +25,7 @@ out="evidence/$attempt"
 mkdir -p "$out"
 
 # Um teste de tela não precisa de processos, arquivos nem rede. Barreira a mais, não uma garantia.
-blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|InputStream|environ|(^|[^.[:alnum:]_])(open|openat|read|pread)\(|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Darwin|Network|ObjectiveC)'
+blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|InputStream|environ|(^|[^.[:alnum:]_])(open|openat|read|pread)\(|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Network|ObjectiveC)|Darwin'
 if grep -nE "$blocked" -r Tests; then
   echo "O ataque usa algo que um teste de tela não precisa. Tire essas linhas."
   exit 1
