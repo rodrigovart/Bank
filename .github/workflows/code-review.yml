@@ -34,6 +34,7 @@ jobs:
         run: |
           if [ -n "$TOKEN" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Revisão não executada: falta o segredo CLAUDE_CODE_OAUTH_TOKEN."
           fi
@@ -103,6 +104,25 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr review ${{ github.event.pull_request.number }} --comment:*),Bash(gh pr review ${{ github.event.pull_request.number }} --approve:*),Bash(gh pr review ${{ github.event.pull_request.number }} --request-changes:*),Bash(gh issue create --label code-review --type:*)"
             --disallowedTools "Edit,Write,WebFetch,WebSearch"
+
+      # O agente pode terminar sem publicar nada, por exemplo quando um comando é recusado.
+      # Sem esta conferência, o job ficaria verde sem revisão.
+      - name: Conferir se a revisão saiu
+        if: steps.credential.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          STARTED: ${{ steps.credential.outputs.started }}
+        run: |
+          set -o pipefail
+          # Só as do próprio agente: uma pessoa pode ter revisado no mesmo intervalo.
+          count=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and .state != "PENDING" and .body != "" and .submitted_at >= env.STARTED) | .id' | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::A revisão terminou sem ser publicada. Rode o job de novo."
+            exit 1
+          fi
 
       - name: Explicar a falha
         if: failure() && steps.review.outputs.execution_file != ''
