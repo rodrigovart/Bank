@@ -6,6 +6,7 @@ class UITestCase: XCTestCase {
     private(set) var app: XCUIApplication!
 
     override func setUp() {
+        super.setUp()
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
@@ -17,6 +18,7 @@ class UITestCase: XCTestCase {
         if let testRun, testRun.totalFailureCount > 0 {
             capture("falha")
         }
+        super.tearDown()
     }
 
     func capture(_ name: String) {
