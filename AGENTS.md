@@ -104,7 +104,7 @@ Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, c
 - **Concorrência:** o grupo do workflow vale antes do `if` do job. Uma execução que seria pulada ainda cancela a que está em andamento.
 - **Falha escondida:** `|| true`, `continue-on-error`, pipe sem `pipefail` ou passo sem `if: always()` que deixa de rodar. Verde sem ter testado nada é pior que vermelho.
 - **Corrida entre execuções:** dois PRs que escrevem na mesma tag, branch ou comentário.
-- **Segredo e permissão:** token de escrita no mesmo job que executa o código do PR, segredo em log ou em artefato, comportamento em fork.
+- **Segredo e permissão:** token de escrita ou segredo ao alcance de código vindo de fork, segredo em log ou em artefato, permissão maior que a necessária.
 - **Script:** variável sem aspas, comando que só existe no macOS ou só no Linux, arquivo ou resposta vazia, segunda execução depois de uma que parou no meio.
 
 ## Testes
