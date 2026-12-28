@@ -33,6 +33,13 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
 
+## Novidades da 0.1.2
+
+- "Ocultar valores" vale em todas as telas, e não só no Início
+- A miniatura do app no seletor do iPhone não mostra seus dados
+- Desbloquear o cartão pede Face ID, Touch ID ou senha
+- O banco de dados do app fica cifrado com o iPhone bloqueado e não vai para o backup
+
 ## Novidades da 0.1.0
 
 - Tela de Ajustes, com modo escuro e quatro cores: verde, azul, roxo e laranja
