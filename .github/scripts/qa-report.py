@@ -31,6 +31,8 @@ def is_flaky(case):
 
 def image_tag(image, width):
     name, file = image
+    # O agente também dá nome a capturas: nada de HTML, menção ou link.
+    name = re.sub(r"[^\w ./()-]", "", name)
     return f'<img src="{{{{IMAGES}}}}/{file}" width="{width}" alt="{name}" title="{name}">'
 
 

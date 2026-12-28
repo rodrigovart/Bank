@@ -15,7 +15,7 @@ Você é QA sênior de apps iOS. Teste o que este PR muda no app Bank e diga, em
 3. Abra as capturas das telas afetadas e procure texto cortado, sobreposição, contraste ruim, cor errada ou informação que não deveria aparecer.
 4. Se o PR muda o app, explore a mudança rodando o app de verdade:
    - Escreva `BankUITests/Exploration/ExplorationTests.swift`, com `final class ExplorationTests: UITestCase`. Veja `BankUITests/Support/UITestCase.swift` e os testes que já existem.
-   - Rode com `.github/scripts/qa-explore.sh`. O comando mostra o resultado e onde ficaram as capturas. Você pode rodar no máximo 6 vezes.
+   - Rode com `.github/scripts/qa-explore.sh`, escrito assim, sem `cd`, `bash`, caminho completo, pipe ou outro comando junto: qualquer variação é negada, e não significa que você não pode explorar. Para ver arquivos, use Read, Glob e Grep. O comando mostra o resultado e onde ficaram as capturas. Você pode rodar no máximo 6 vezes.
    - Chame `capture("nome")` em cada tela que importa e abra a imagem: um teste que passa não prova que a tela está certa.
    - Não repita o que os testes prontos já cobrem. Tente o que uma pessoa faria e ninguém testou: campo vazio, valor enorme, voltar no meio, toque repetido, modo escuro, letra grande. Escolha só o que tem relação com a mudança.
 5. Se o PR não muda o app, não explore. Faça só os passos 2 e 3.
