@@ -61,7 +61,7 @@ Bank/
 │   ├── Services/         # Contratos: BankRepository, UserAuthenticator
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
-├── Components/           # Componentes que usam os modelos do banco
+├── Components/           # Traduzem os modelos do banco para componentes
 ├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
@@ -100,7 +100,7 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 6, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
