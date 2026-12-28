@@ -83,6 +83,10 @@ class IssueTests(unittest.TestCase):
         self.publish([finding("um")])
         self.assertEqual(len(self.issues), 2)
 
+    def test_every_issue_has_a_type(self):
+        self.publish([finding("Um")])
+        self.assertEqual([issue.get("type") for issue in self.issues], ["Bug", "Task"])
+
     def test_opens_at_most_five(self):
         self.publish([finding(str(number)) for number in range(8)])
         self.assertEqual(len(self.issues), publish.LIMIT + 1)
