@@ -88,6 +88,8 @@ Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, s
 
 Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md).
 
+Quando o PR abre, o QA roda os testes de interface e comenta o resultado com capturas de tela. Para repetir, basta pôr a label `qa`. As imagens ficam na branch `qa-capturas`, que é automática.
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
