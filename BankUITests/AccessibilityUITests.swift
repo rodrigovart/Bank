@@ -53,7 +53,10 @@ final class AccessibilityUITests: UITestCase {
         relaunchWithTheLargestText()
         app.tabBars.buttons["Extrato"].tap()
         let link = app.buttons["Gastos por categoria"]
-        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 10))
+        // Em telas baixas, o link fica abaixo da parte visível e ainda não existe.
+        // Devagar, para a lista não seguir rolando: o toque só a faria parar.
+        for _ in 0..<5 where !(link.exists && link.isHittable) { app.swipeUp(velocity: .slow) }
         link.tap()
 
         // No gráfico, o valor ficava fora da tela.
