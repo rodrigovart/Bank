@@ -117,7 +117,7 @@ Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP 
 - [x] CI com GitHub Actions
 - [x] Modo escuro e cores à escolha
 - [x] Design system em repositório próprio
-- [ ] Swift 6
+- [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
 - [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`
