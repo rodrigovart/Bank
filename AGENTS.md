@@ -6,6 +6,10 @@ App iOS em Swift e SwiftUI (iOS 17+), sem dependências externas. Este guia vale
 
 Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o usuário de defeitos e o projeto de decisões caras de desfazer. Não é reescrever o PR no seu estilo.
 
+Quando o PR mexe em `.github/`, em scripts ou no `project.yml`, revise essa parte também como especialista em DevOps, com a seção [CI e projeto](#ci-e-projeto). Um erro ali não quebra o app: ele faz um teste deixar de rodar sem ninguém notar.
+
+Quando o PR mexe em autenticação, Pix, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
+
 Procure nesta ordem:
 
 1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
@@ -93,6 +97,31 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Workflow pede só as permissões que usa, e action que recebe segredo é fixada por commit.
 - Título, descrição e comentário de PR não entram direto em um `run:`. Passe por `env`.
 - Teste que falha não é removido, pulado nem afrouxado para o CI passar.
+- O merge nunca depende do CI. Check que falha avisa, mas não vira obrigatório.
+
+Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, com qual commit, o que roda e o que acontece se cada passo falhar. Procure:
+
+- **Gatilho:** evento que não dispara quando deveria, ou que dispara em dobro. Pôr uma label, por exemplo, aciona `labeled` para qualquer label, e `paths` pula o workflow inteiro.
+- **Commit testado:** a execução usa o código do momento do evento, não o mais novo. Uma repetição pode testar a versão antiga.
+- **Concorrência:** o grupo do workflow vale antes do `if` do job. Uma execução que seria pulada ainda cancela a que está em andamento.
+- **Falha escondida:** `|| true`, `continue-on-error`, pipe sem `pipefail` ou passo sem `if: always()` que deixa de rodar. Verde sem ter testado nada é pior que vermelho.
+- **Corrida entre execuções:** dois PRs que escrevem na mesma tag, branch ou comentário.
+- **Segredo e permissão:** token de escrita ou segredo ao alcance de código vindo de fork, segredo em log ou em artefato, permissão maior que a necessária.
+- **Script:** variável sem aspas, comando que só existe no macOS ou só no Linux, arquivo ou resposta vazia, segunda execução depois de uma que parou no meio.
+
+## Segurança
+
+Pense como quem ataca: o que alguém consegue com o aparelho desbloqueado na mão, com o aparelho roubado, com um dado malicioso ou com um PR malicioso? As áreas seguem o OWASP MASVS.
+
+- **Autenticação:** um caminho até o Pix que pule o `UserAuthenticator`, uma confirmação reaproveitada em outra operação, um atalho de simulador ou de teste que chegue à versão publicada.
+- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme, mudar chave ou valor depois da revisão.
+- **Dados guardados:** dado pessoal, saldo ou credencial em `UserDefaults`, log, arquivo temporário ou área de transferência. Credencial fica no Keychain.
+- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps, no comprovante ou na leitura do VoiceOver quando o valor está oculto.
+- **Entrada:** chave Pix, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
+- **Rede, quando existir:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app.
+- **Cadeia de fornecimento:** dependência ou action nova, de quem é e se a versão está fixada.
+
+Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passos e o que ganha. Sem um caminho concreto, não é achado. Se encontrar um segredo exposto, diga onde está e nunca repita o valor.
 
 ## Testes
 
@@ -104,7 +133,8 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 ## Como comentar
 
 - Comente só o que você confirmou lendo o arquivo, não só o diff. Na dúvida, pergunte.
-- O que depende do comportamento do iOS, e não do código, só se confirma rodando o app. Escreva como pergunta e diga como testar.
+- O que depende do comportamento do iOS, do Xcode ou do GitHub, e não do código, só se confirma rodando. Escreva como pergunta e diga como testar.
+- Se uma mudança em workflow ou script só se confirma rodando, diga no resumo o que ainda precisa ser testado. Não a descreva como conferida.
 - Diga o problema, a consequência concreta e uma correção possível. Cite a regra deste guia quando houver.
 - Classifique cada comentário:
   - 🔴 **Bloqueio:** defeito, risco de segurança ou quebra da arquitetura.
@@ -114,3 +144,20 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - O mesmo problema em vários arquivos é um comentário só, que lista os outros lugares.
 - Não comente formatação, gosto pessoal, elogios nem problemas que já existiam fora do que o PR mudou. A exceção é defeito de corretude ou segurança em um arquivo que o PR altera: comente e diga que já existia.
 - Poucos comentários bons valem mais que muitos. Se está tudo certo, diga isso em uma frase, junto com as áreas que você revisou.
+
+## Quando abrir uma issue
+
+A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não substitui comentário nem segura o merge.
+
+| O que você achou | O que fazer |
+|---|---|
+| 🔴 Defeito, risco ou quebra de arquitetura causado pelo PR | Comentário na linha. Nunca só uma issue |
+| 🟡 Ajuste pequeno, no código que o PR já muda | Comentário na linha |
+| 🟡 Melhoria que pede um PR próprio: mexe em outras telas, muda um contrato ou precisa de decisão | Issue |
+| Defeito que já existia, em arquivo que o PR não altera | Issue |
+
+- Abra só se as três respostas forem sim: você confirmou no código? Alguém perceberia a diferença, no app ou na manutenção? O PR fica correto sem isso?
+- Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
+- O mesmo assunto não vira comentário e issue.
+- O título diz a melhoria, como em `Avisar quando o Pix falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
+- Na dúvida, não abra. Uma lista cheia de issues fracas deixa de ser lida.
