@@ -68,7 +68,7 @@ struct StatementView: View {
         .overlay {
             if viewModel.sections.isEmpty {
                 if viewModel.searchText.isEmpty {
-                    ContentUnavailableView("Nenhuma transação", systemImage: "tray")
+                    EmptyStateView("Nenhuma transação")
                 } else {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 }

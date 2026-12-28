@@ -1,6 +1,6 @@
 # Guia de revisão do Bank
 
-App iOS em Swift e SwiftUI (iOS 17+), sem dependências externas. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
+App iOS em Swift e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
 
 ## Papel de quem revisa
 
@@ -29,7 +29,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
-- **BankDesignSystem** é um pacote Swift em `Packages/` e não conhece o app. Componentes recebem dados prontos. O que usa um modelo do banco, como `TransactionRow`, fica em `Bank/Components`.
+- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que usa um modelo do banco, como `TransactionRow`, fica em `Bank/Components`.
 
 ## SOLID neste projeto
 
@@ -57,7 +57,7 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
-- Cores, espaçamentos e componentes vêm do `BankDesignSystem`.
+- Cores, ícones, espaçamentos e componentes vêm do `BankDesignSystem`. Falta um? Ele entra lá, em um PR próprio.
 - Área de toque de 44 pt, nome para o VoiceOver e layout que resiste à maior letra do sistema.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.

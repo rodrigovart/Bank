@@ -15,8 +15,8 @@ struct BalanceCard: View {
                 Button {
                     isHidden.toggle()
                 } label: {
-                    Image(systemName: isHidden ? "eye.slash" : "eye")
-                        .frame(width: 44, height: 44)
+                    IconView(isHidden ? .hidden : .visible, size: 24)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(isHidden ? "Mostrar valores" : "Ocultar valores")

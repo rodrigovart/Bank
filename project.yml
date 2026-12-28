@@ -9,7 +9,9 @@ options:
   postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
 packages:
   BankDesignSystem:
-    path: Packages/BankDesignSystem
+    url: https://github.com/rodrigovart/Bank-DesignSystem
+    # Versão exata: o projeto é gerado e não guarda um arquivo com as versões resolvidas.
+    exactVersion: 0.1.0
 targets:
   Bank:
     type: application
@@ -34,7 +36,6 @@ targets:
     scheme:
       testTargets:
         - BankTests
-        - package: BankDesignSystem/BankDesignSystemTests
         - BankUITests
     info:
       path: Bank/Info.plist
