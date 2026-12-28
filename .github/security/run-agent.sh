@@ -3,7 +3,9 @@
 # Uso: run-agent.sh <prompt> <schema> <saída.json>. Recebe CLAUDE_CODE_OAUTH_TOKEN pelo ambiente.
 # Com PROBE=1, ele também escreve ataques em Tests/ e roda o probe.sh. Nada além disso.
 set -euo pipefail
-command -v claude > /dev/null || npm install --global --silent @anthropic-ai/claude-code@2.1.352
+# Os scripts de instalação dos pacotes herdariam o segredo.
+command -v claude > /dev/null ||
+  env -u CLAUDE_CODE_OAUTH_TOKEN npm install --global --silent @anthropic-ai/claude-code@2.1.352
 
 tools=(--tools "Read,Glob,Grep")
 turns=80

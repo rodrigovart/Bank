@@ -88,5 +88,37 @@ class IssueTests(unittest.TestCase):
         self.assertEqual(len(self.issues), publish.LIMIT + 1)
 
 
+class CommentTests(unittest.TestCase):
+    """Em um PR, a auditoria mantém um comentário só e não abre issues."""
+
+    def test_updates_the_same_comment(self):
+        comments = []
+
+        def api(path, *args, body=None):
+            if "--slurp" in args:
+                return [list(comments)]
+            if "PATCH" in args:
+                self.assertEqual(path, "issues/comments/70")
+                comments[0].update(body)
+                return comments[0]
+            self.assertEqual(path, "issues/3/comments")
+            comments.append({"id": 70 + len(comments), "user": {"login": "github-actions[bot]"}, **body})
+            return comments[-1]
+
+        for title in ["Primeira", "Segunda"]:
+            triage = {"summary": "a", "top10": [], "findings": [finding(title)], "discarded": []}
+            with tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.dict(os.environ, {"RUN_URL": "https://exemplo", "PR": "3"}), \
+                    mock.patch.object(publish, "api", api):
+                os.environ.pop("GITHUB_STEP_SUMMARY", None)
+                path = Path(folder, "triage.json")
+                path.write_text(json.dumps(triage))
+                publish.main(path)
+
+        self.assertEqual(len(comments), 1)
+        self.assertIn("Segunda", comments[0]["body"])
+        self.assertNotIn("Primeira", comments[0]["body"])
+
+
 if __name__ == "__main__":
     unittest.main()

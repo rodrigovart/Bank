@@ -35,7 +35,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -83,10 +83,17 @@ jobs:
           mkdir -p .qa BankUITests/Exploration
           gh pr view "$PR" --repo "$REPO" --json title,body > .qa/pr.json
           gh pr diff "$PR" --repo "$REPO" > .qa/diff.patch
-          npm install --global @anthropic-ai/claude-code@2.1.352
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
+      # Em um passo sem segredos: os scripts de instalação dos pacotes herdariam o ambiente.
+      - name: Instalar o agente
+        if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
+        continue-on-error: true
+        run: npm install --global @anthropic-ai/claude-code@2.1.352
+
       # Só escreve na pasta de exploração e só roda o script de exploração. O resto é negado.
+      # Read, Glob e Grep ficam fora de `--allowedTools`: ali, valeriam para o disco inteiro, e o
+      # segredo está no ambiente. Sem isso, eles só leem a pasta do projeto.
       - name: Testar com o agente
         if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
         timeout-minutes: 25
@@ -100,7 +107,7 @@ jobs:
           claude --print --output-format json --json-schema "$(cat .github/qa/schema.json)" \
             --max-turns 80 --permission-mode dontAsk --setting-sources user --strict-mcp-config \
             --tools "Read,Glob,Grep,Write,Edit,Bash" \
-            --allowedTools "Read,Glob,Grep,Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
+            --allowedTools "Edit(./BankUITests/Exploration/**),Bash(.github/scripts/qa-explore.sh)" \
             < .github/qa/prompt.md > .qa/agent.json
 
       - name: Juntar a análise
@@ -113,7 +120,7 @@ jobs:
 
       - name: Guardar o relatório
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-report
           path: report
@@ -122,7 +129,7 @@ jobs:
 
       - name: Guardar resultado dos testes
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa.xcresult
           path: qa.xcresult
@@ -142,12 +149,12 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       # Sem relatório, a compilação falhou: o comentário avisa.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         continue-on-error: true
         with:
           name: qa-report
@@ -167,7 +174,9 @@ jobs:
   remove-label:
     name: Tirar a label
     needs: [ui-tests, comment]
-    if: ${{ always() && github.event.action == 'labeled' && github.event.label.name == 'qa' }}
+    if: >-
+      !cancelled() && github.event.action == 'labeled' && github.event.label.name == 'qa' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -175,4 +184,10 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa" --silent || true
+          LABEL: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa
+        # Alguém pode já ter tirado a label. Outro erro aparece: com ela no PR, não dá para rodar de novo.
+        run: |
+          error=$(gh api -X DELETE "$LABEL" 2>&1 > /dev/null) || [[ "$error" == *"HTTP 404"* ]] || {
+            echo "::error::A label continua no PR: $error"
+            exit 1
+          }
