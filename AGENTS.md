@@ -8,6 +8,8 @@ Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o
 
 Quando o PR mexe em `.github/`, em scripts ou no `project.yml`, revise essa parte também como especialista em DevOps, com a seção [CI e projeto](#ci-e-projeto). Um erro ali não quebra o app: ele faz um teste deixar de rodar sem ninguém notar.
 
+Quando o PR mexe em autenticação, Pix, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
+
 Procure nesta ordem:
 
 1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
@@ -106,6 +108,20 @@ Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, c
 - **Corrida entre execuções:** dois PRs que escrevem na mesma tag, branch ou comentário.
 - **Segredo e permissão:** token de escrita ou segredo ao alcance de código vindo de fork, segredo em log ou em artefato, permissão maior que a necessária.
 - **Script:** variável sem aspas, comando que só existe no macOS ou só no Linux, arquivo ou resposta vazia, segunda execução depois de uma que parou no meio.
+
+## Segurança
+
+Pense como quem ataca: o que alguém consegue com o aparelho desbloqueado na mão, com o aparelho roubado, com um dado malicioso ou com um PR malicioso? As áreas seguem o OWASP MASVS.
+
+- **Autenticação:** um caminho até o Pix que pule o `UserAuthenticator`, uma confirmação reaproveitada em outra operação, um atalho de simulador ou de teste que chegue à versão publicada.
+- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme, mudar chave ou valor depois da revisão.
+- **Dados guardados:** dado pessoal, saldo ou credencial em `UserDefaults`, log, arquivo temporário ou área de transferência. Credencial fica no Keychain.
+- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps, no comprovante ou na leitura do VoiceOver quando o valor está oculto.
+- **Entrada:** chave Pix, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
+- **Rede, quando existir:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app.
+- **Cadeia de fornecimento:** dependência ou action nova, de quem é e se a versão está fixada.
+
+Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passos e o que ganha. Sem um caminho concreto, não é achado. Se encontrar um segredo exposto, diga onde está e nunca repita o valor.
 
 ## Testes
 

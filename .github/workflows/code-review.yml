@@ -82,6 +82,7 @@ jobs:
                - Passada geral: todas as áreas de "Procure nesta ordem", do AGENTS.md, com as seções de arquitetura, SOLID, regras que não se negociam, Swift e SwiftUI, testes, e CI e projeto.
                - Passada de concorrência e memória: race condition, reentrância de actor, cancelamento, ciclos de retenção e tarefas que nunca terminam.
                - Passada de DevOps, se o PR mexe em `.github/`, em scripts ou no `project.yml`: a lista da seção "CI e projeto", com o caminho completo de cada gatilho.
+               - Passada de segurança, se o PR mexe em autenticação, Pix, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`: a seção "Segurança", tentando quebrar o que mudou como em um pentest.
             4. Leia `.review/este-pr.json` e `.review/recentes.json`, com os comentários deste PR e dos últimos PRs. Não repita nenhum que já esteja neste PR. Se o problema foi apontado em outro PR e continua no código, comente em uma linha, com o link do original.
             5. Antes de publicar, abra o arquivo com Read e confira cada afirmação na linha citada. O diff sozinho não basta. Descarte o que não se confirmar.
             6. Para cada problema confirmado, comente na linha exata com a ferramenta de comentário inline. No máximo 10 comentários, os mais importantes primeiro.
