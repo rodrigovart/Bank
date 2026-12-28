@@ -88,6 +88,8 @@ Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, s
 
 Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md). Melhorias que merecem um PR próprio viram [issues com a label `code-review`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Acode-review).
 
+Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10: uma parte com o código-fonte (white box) e outra só com o app compilado (black box). Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
