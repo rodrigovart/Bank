@@ -11,12 +11,16 @@ import sys
 from pathlib import Path
 
 MARKER = "<!-- agente -->"
+SECRET = re.compile(
+    r"gh[pousr]_\w{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}"
+    r"|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+)
 RESULTS = {"ok": "✅", "problema": "❌", "não testado": "⏭️ não testado"}
 
 
 def text(value):
-    """O texto vem de um modelo que leu o PR: sem HTML, link, imagem, menção ou referência a issue."""
-    value = " ".join(str(value).split()).replace("<", "&lt;")
+    """O texto vem de um modelo que leu o PR: sem segredo, HTML, link, imagem, menção ou issue."""
+    value = SECRET.sub("(segredo oculto)", " ".join(str(value).split())).replace("<", "&lt;")
     value = re.sub(r"([\\`*_\[\]|])", r"\\\1", value)
     # O caractere invisível quebra "@nome", "#123", "GH-123" e o link automático de um endereço ou e-mail.
     return re.sub(r"@(?=\w)|#(?=\d)|\bGH(?=-\d)|:(?=//)|\bwww(?=\.)",
