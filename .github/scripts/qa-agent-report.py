@@ -15,9 +15,15 @@ RESULTS = {"ok": "✅", "problema": "❌", "não testado": "⏭️ não testado"
 
 
 def text(value):
-    """O texto vem de um modelo que leu o PR: sem HTML, sem menção e em uma linha só."""
-    value = " ".join(str(value).split()).replace("<", "&lt;").replace("|", "\\|")
-    return re.sub(r"@(?=\w)", "@\u200b", value)
+    """O texto vem de um modelo que leu o PR: sem HTML, link, imagem, menção ou referência a issue."""
+    value = " ".join(str(value).split()).replace("<", "&lt;")
+    value = re.sub(r"([\\`*_\[\]|])", r"\\\1", value)
+    # O caractere invisível quebra "@nome", "#123" e o link automático de um endereço.
+    return re.sub(r"@(?=\w)|#(?=\d)|:(?=//)", lambda match: match.group() + "\u200b", value)
+
+
+def test_name(value):
+    return re.sub(r"[^\w./()-]", "", str(value))
 
 
 def problem_lines(problem, images):
@@ -36,7 +42,7 @@ def analysis(result, images):
         lines += problem_lines(problem, images)
     if result["failures"]:
         lines += ["**Por que os testes falharam**", ""]
-        lines += [f"- `{text(f['test'])}`: **{f['cause']}**. {text(f['explanation'])}" for f in result["failures"]]
+        lines += [f"- `{test_name(f['test'])}`: **{f['cause']}**. {text(f['explanation'])}" for f in result["failures"]]
         lines += [""]
     if result["checks"]:
         lines += ["**O que mais foi testado**", "", "| Verificação | Resultado |", "|---|---|"]

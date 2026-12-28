@@ -15,6 +15,15 @@ echo "$attempt" > .qa/attempts
 out=".qa/explore-$attempt"
 mkdir -p "$out" report/images
 
+# O agente lê o texto do PR, que pode tentar enganá-lo. Um teste de tela não precisa de processos,
+# arquivos nem rede, então quem usa isso não roda. É uma barreira a mais, não uma garantia: o
+# que protege de verdade é só PRs do próprio repositório receberem o segredo.
+blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Darwin|Network|ObjectiveC)'
+if grep -nE "$blocked" -r BankUITests/Exploration; then
+  echo "O teste de exploração usa algo que um teste de tela não precisa. Tire essas linhas."
+  exit 1
+fi
+
 CI=1 xcodegen generate > /dev/null || exit 1
 xcode=(-project Bank.xcodeproj -scheme Bank -destination "$DESTINATION" -derivedDataPath build)
 
