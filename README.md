@@ -110,6 +110,8 @@ Quando o PR abre, o QA roda os testes de interface e comenta o resultado com cap
 
 Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10, com o código-fonte (white box) e só com o app (black box). Ela lê o código e o app compilado e também ataca o app rodando no simulador. Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
 
+Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents), e cada workflow daqui aponta para um commit de lá. Assim, as instruções de quem julga um PR não vêm do próprio PR. As regras do AGENTS.md são lidas da `develop`: uma mudança nelas só vale depois do merge.
+
 ## Roadmap
 
 - [x] Persistência com SwiftData
