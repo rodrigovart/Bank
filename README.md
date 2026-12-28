@@ -13,6 +13,13 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
   <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
 </p>
+<p>
+  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo dos últimos 30 dias e filtro">
+  <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
+  <img src="docs/images/inicio-azul.png" width="19%" alt="Tela inicial com a paleta azul">
+  <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
+  <img src="docs/images/credito-laranja.png" width="19%" alt="Simulação de crédito com a paleta laranja">
+</p>
 
 ## O que o app faz
 
@@ -23,7 +30,16 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
 - **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
 
-Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app.
+Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
+
+## Novidades da 0.1.0
+
+- Tela de Ajustes, com modo escuro e quatro cores: verde, azul, roxo e laranja
+- Aviso de sucesso ou erro depois de cada ação, e esqueleto enquanto os dados carregam
+- Ícones do Material e telas montadas com os componentes do [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem)
+- Gastos por categoria legíveis com a maior letra do sistema
+- Testes de desempenho com anos de histórico
+- Agentes de revisão de código, QA e segurança nos PRs, e tag automática a cada entrada na `master`
 
 ## Arquitetura
 
@@ -44,7 +60,7 @@ BankTests/                # Regras, persistência, ViewModels e desempenho com a
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
 ```
 
-Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria. O `project.yml` escolhe qual usar.
+Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
 
 ### Decisões
 
@@ -99,6 +115,9 @@ Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP 
 - [x] Persistência com SwiftData
 - [x] Biometria para confirmar o Pix
 - [x] CI com GitHub Actions
+- [x] Modo escuro e cores à escolha
+- [x] Design system em repositório próprio
+- [ ] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
 - [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`
