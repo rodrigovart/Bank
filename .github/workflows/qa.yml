@@ -65,10 +65,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: test ! -d qa.xcresult || python3 .github/scripts/qa-report.py qa.xcresult report
 
-      # Sem o segredo, como em um fork, o relatório sai só com os testes prontos.
+      # Sem o segredo, como em um fork, o relatório sai só com os testes prontos. O agente é um extra:
+      # se ele falhar, o relatório avisa, e o resultado do job continua sendo o dos testes.
       - name: Preparar o agente
         id: agent
         if: ${{ !cancelled() && hashFiles('report/report.md') != '' }}
+        continue-on-error: true
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
@@ -103,7 +105,8 @@ jobs:
             < .github/qa/prompt.md > .qa/agent.json
 
       - name: Juntar a análise
-        if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
+        if: ${{ !cancelled() && (steps.agent.outputs.ready == 'true' || steps.agent.outcome == 'failure') }}
+        continue-on-error: true
         run: |
           # Só números e o tipo do resultado: o log é público.
           jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' .qa/agent.json || true
