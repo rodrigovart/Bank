@@ -1,0 +1,103 @@
+import SwiftData
+import XCTest
+@testable import Bank
+
+/// Tempo das operações com anos de histórico.
+///
+/// Vale a repetição mais rápida, porque a máquina do CI oscila. Os limites têm folga: pegam uma
+/// operação que ficou várias vezes mais lenta, não uma diferença de milissegundos.
+@MainActor
+final class PerformanceTests: XCTestCase {
+    /// Uns cinco anos de uso, com cinco transações por dia.
+    private static let history: [Transaction] = {
+        let now = Date()
+        return (0..<10_000).map { index in
+            Transaction(
+                id: UUID(),
+                title: "Compra \(index)",
+                category: TransactionCategory.allCases[index % TransactionCategory.allCases.count],
+                amount: Decimal(cents: 100 + index),
+                kind: index.isMultiple(of: 4) ? .income : .expense,
+                date: now.addingTimeInterval(-Double(index) * 86_400 / 5)
+            )
+        }
+    }()
+
+    func testLoadingYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        try await assertFast(within: .seconds(5), "Buscar o histórico") {
+            let transactions = try await repository.fetchTransactions()
+            XCTAssertGreaterThanOrEqual(transactions.count, Self.history.count)
+        }
+    }
+
+    func testSendingPixWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        try await assertFast(within: .milliseconds(100), "Enviar um Pix") {
+            _ = try await repository.sendPix(to: .ana, amount: 1)
+        }
+    }
+
+    func testStatementListWithYearsOfHistory() async throws {
+        let viewModel = try await makeStatement()
+        try await assertFast(within: .milliseconds(500), "Montar a lista") {
+            XCTAssertFalse(viewModel.sections.isEmpty)
+        }
+    }
+
+    func testSearchingYearsOfHistory() async throws {
+        let viewModel = try await makeStatement()
+        viewModel.searchText = "compra 99"
+        try await assertFast(within: .milliseconds(500), "Buscar no extrato") {
+            XCTAssertFalse(viewModel.sections.isEmpty)
+        }
+    }
+
+    func testSummaryOfYearsOfHistory() async throws {
+        let viewModel = try await makeStatement()
+        try await assertFast(within: .milliseconds(100), "Somar o mês") {
+            XCTAssertFalse(viewModel.summary.spending.isEmpty)
+        }
+    }
+
+    // MARK: - Apoio
+
+    private func makeRepository() throws -> SwiftDataBankRepository {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
+        addTeardownBlock {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(atPath: url.path + suffix)
+            }
+        }
+        let container = try BankStore.makeContainer(url: url)
+        let context = ModelContext(container)
+        context.insert(AccountRecord(SeedData.account))
+        Self.history.forEach { context.insert(TransactionRecord($0)) }
+        try context.save()
+        return SwiftDataBankRepository(modelContainer: container)
+    }
+
+    private func makeStatement() async throws -> StatementViewModel {
+        let repository = BankRepositoryStub()
+        repository.transactions = Self.history
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+        return viewModel
+    }
+
+    private func assertFast(
+        within limit: Duration,
+        _ name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ operation: () async throws -> Void
+    ) async throws {
+        let clock = ContinuousClock()
+        var fastest = Duration.seconds(3600)
+        for _ in 0..<5 {
+            fastest = min(fastest, try await clock.measure { try await operation() })
+        }
+        print("Desempenho: \(name): \(fastest.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))))")
+        XCTAssertLessThan(fastest, limit, "\(name) ficou lento", file: file, line: line)
+    }
+}

@@ -49,6 +49,21 @@ def failure_section(title, cases, failure_images):
     return lines
 
 
+def performance_section(bundle):
+    """Média de cada medida dos testes de desempenho. Só informa: a máquina do CI oscila."""
+    rows = []
+    for test in json.loads(xcresult("get", "test-results", "metrics", "--path", bundle) or "[]"):
+        for run in test["testRuns"]:
+            for metric in run["metrics"]:
+                values = metric["measurements"]
+                if values:
+                    average = f"{sum(values) / len(values):.2f} {metric['unitOfMeasurement']}".replace(".", ",")
+                    rows.append(f"| `{test['testIdentifier']}` | {metric['displayName']} | {average} |")
+    if not rows:
+        return []
+    return ["### Desempenho", "", "| Teste | Medida | Média |", "|---|---|---|", *rows, ""]
+
+
 def export_images(bundle, output):
     """Converte as capturas para JPEG pequeno.
 
@@ -106,6 +121,11 @@ def main(bundle, output):
     lines += ["<!-- agente -->", ""]
     lines += failure_section("Falhas", failed, failure_images)
     lines += failure_section("Instáveis: só passaram na segunda tentativa", flaky, failure_images)
+    try:
+        lines += performance_section(bundle)
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
+        # Só informa: sem ela, as falhas e as capturas ainda precisam chegar ao PR.
+        print(f"::warning::O relatório saiu sem os tempos de desempenho: {error!r}")
     if screens:
         lines += [f"<details><summary>Capturas de tela ({len(screens)})</summary>", ""]
         lines += [image_tag(image, 180) for image in screens]

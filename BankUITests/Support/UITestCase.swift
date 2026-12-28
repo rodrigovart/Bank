@@ -11,6 +11,8 @@ class UITestCase: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
+        // Um toque dado enquanto o app ainda abre se perde, e o teste seguiria na tela errada.
+        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 15), "O app não abriu na tela inicial")
     }
 
     override func tearDown() {
