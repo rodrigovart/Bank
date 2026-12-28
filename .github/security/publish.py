@@ -83,7 +83,7 @@ def audit_lines(triage, reported):
         lines += ["", "<details><summary>Descartados na conferência</summary>", ""]
         lines += [f"- {text(item['title'])}: {text(item['reason'])}" for item in triage["discarded"]]
         lines += ["", "</details>"]
-    lines += ["", "Análise estática, com e sem o código-fonte. O app não foi executado.",
+    lines += ["", "Com e sem o código-fonte, lendo o app e atacando ele no simulador. Se uma análise não rodou, o resumo avisa.",
               f"[Ver a execução]({os.environ['RUN_URL']})."]
     return lines
 

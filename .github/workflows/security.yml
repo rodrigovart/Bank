@@ -1,6 +1,6 @@
 name: Segurança
 
-# Auditoria estática do app inteiro pelo OWASP Mobile Top 10, com e sem o código-fonte.
+# Auditoria do app inteiro pelo OWASP Mobile Top 10, estática e com o app rodando, com e sem o código-fonte.
 # Achado confirmado vira issue com a label `security`. Nunca trava o merge.
 #
 # Roda toda segunda-feira sobre a `develop`, ou à mão em Actions. Em um PR, ponha a label
@@ -22,7 +22,8 @@ concurrency:
 
 env:
   # O agendamento usa o arquivo da `master`, mas o que importa auditar é o código em desenvolvimento.
-  AUDITED_REF: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
+  # Nos outros casos, o commit do evento: com a branch, um push no meio faria cada job ler um código.
+  AUDITED_REF: ${{ github.event_name == 'schedule' && 'develop' || github.sha }}
 
 jobs:
   white-box:
@@ -166,11 +167,88 @@ jobs:
           path: ${{ runner.temp }}/black-box.json
           retention-days: 7
 
+  # Ataca o app rodando. As duas análises dividem a mesma máquina macOS, que é disputada.
+  dynamic:
+    name: App rodando
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.label.name == 'auditoria' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      # Compilar e rodar um ataque passa do limite padrão de 2 minutos.
+      BASH_DEFAULT_TIMEOUT_MS: "600000"
+      BASH_MAX_TIMEOUT_MS: "600000"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.AUDITED_REF }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare-ios
+
+      # Versão de publicação, sem os atalhos de debug.
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build -project Bank.xcodeproj -scheme Bank -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | xcbeautify
+          echo "PROBE_APP=$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/Bank.app" >> "$GITHUB_ENV"
+
+      - name: Esperar o simulador
+        timeout-minutes: 15
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+
+      # Cada agente só lê a própria pasta. O código-fonte só vai para a pasta do white box.
+      - name: Separar as pastas
+        run: |
+          for analysis in black-box white-box; do
+            cp -R .github/security/probe "$RUNNER_TEMP/$analysis"
+            cp .github/scripts/qa-report.py "$RUNNER_TEMP/$analysis/"
+            mkdir "$RUNNER_TEMP/$analysis/Tests"
+            cat ".github/security/dynamic-$analysis.md" .github/security/dynamic.md .github/security/top10.md > "$RUNNER_TEMP/$analysis.md"
+          done
+          mkdir "$RUNNER_TEMP/white-box/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/white-box/source"
+
+      - name: Atacar sem o código
+        timeout-minutes: 35
+        working-directory: ${{ runner.temp }}/black-box
+        env:
+          PROBE: "1"
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          "$GITHUB_WORKSPACE/.github/security/run-agent.sh" ../black-box.md \
+            "$GITHUB_WORKSPACE/.github/security/analysis.schema.json" "$RUNNER_TEMP/dynamic-black-box.json"
+
+      # Roda mesmo que a anterior falhe, desde que o app tenha compilado.
+      - name: Atacar com o código
+        if: ${{ !cancelled() && env.PROBE_APP != '' }}
+        timeout-minutes: 35
+        working-directory: ${{ runner.temp }}/white-box
+        env:
+          PROBE: "1"
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          "$GITHUB_WORKSPACE/.github/security/run-agent.sh" ../white-box.md \
+            "$GITHUB_WORKSPACE/.github/security/analysis.schema.json" "$RUNNER_TEMP/dynamic-white-box.json"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: dynamic
+          path: ${{ runner.temp }}/dynamic-*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   triage:
     name: Conferir os achados
-    needs: [white-box, build-app, black-box]
+    needs: [white-box, build-app, black-box, dynamic]
     # Uma análise que falhou não derruba a outra.
-    if: ${{ !cancelled() && (needs.white-box.result == 'success' || needs.black-box.result == 'success') }}
+    if: >-
+      !cancelled() && needs.white-box.result != 'skipped' &&
+      (needs.white-box.result == 'success' || needs.black-box.result == 'success' || needs.dynamic.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -195,6 +273,9 @@ jobs:
           mkdir -p .security/codeql
           for analysis in white-box black-box; do
             cp "artifacts/$analysis/$analysis.json" .security/ || echo "Análise $analysis" >> .security/missing.txt
+          done
+          for analysis in dynamic-white-box dynamic-black-box; do
+            cp "artifacts/dynamic/$analysis.json" .security/ || echo "Análise com o app rodando: $analysis" >> .security/missing.txt
           done
           for language in actions swift; do
             cp -R "artifacts/codeql-$language" .security/codeql/ || echo "CodeQL de $language" >> .security/missing.txt
