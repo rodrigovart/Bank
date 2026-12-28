@@ -50,13 +50,16 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
+          # Sem isto, uma falha do `gh` viraria uma lista vazia, e sugestões antigas voltariam.
+          set -o pipefail
           mkdir -p .review
           fields='[.[] | {pr: (.pull_request_url | split("/") | last | tonumber), path, line: (.line // .original_line), user: .user.login, url: .html_url, body}]'
           gh api "repos/$REPO/pulls/$PR/comments?per_page=100" --jq "$fields" > .review/este-pr.json
           gh api "repos/$REPO/pulls/comments?sort=created&direction=desc&per_page=40" --jq "$fields" > .review/recentes.json
           # Inclui as fechadas: uma sugestão recusada não deve voltar.
-          gh api "repos/$REPO/issues?labels=code-review&state=all&per_page=100" \
-            --jq '[.[] | select(.pull_request == null) | {number, state, state_reason, title, url: .html_url, body}]' > .review/issues.json
+          gh api --paginate "repos/$REPO/issues?labels=code-review&state=all&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | {number, state, state_reason, title, url: .html_url, body}' \
+            | jq -s . > .review/issues.json
 
       - name: Revisar
         id: review
