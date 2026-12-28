@@ -33,6 +33,8 @@ Os tokens são código Swift, sem JSON nem etapa de conversão. Ficam em `Source
 
 Arquivo: `Colors.swift`. Cada cor tem um tom claro e um escuro, e as da marca mudam com a paleta (`ThemePalette`: verde, azul, roxo e laranja).
 
+Os valores abaixo servem para achar o token de uma cor do Figma. Se um deles não bater com o `Colors.swift`, vale o código.
+
 | Token | Verde claro | Verde escuro | Para quê |
 |---|---|---|---|
 | `brandPrimary` | `#0B5D4B` | `#3ED6A4` | Ação, ícone e destaque |
@@ -88,12 +90,12 @@ Arquivo: `Components/TextRole.swift`. O tamanho acompanha a letra do sistema: es
 | Botão fixo embaixo | `.bottomBar { … }` |
 | Botão só com ícone | `TappableIcon`, com área de toque de 44 pt |
 | Atalho redondo com nome | `QuickAction` |
-| Campo de texto | `InputField`. Para dinheiro, `CurrencyField` |
+| Campo de texto | `InputField`. Para dinheiro, `CurrencyField`, do app |
 | Selo sobre uma imagem | `StatusTag` |
 | Aviso passageiro | `.notice($notice)` |
 | Carregando, vazio e erro | `skeleton()` ou `LoadingStateView`, `EmptyStateView` e `ErrorStateView` |
 
-Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. O que usa um modelo do banco, como `TransactionRow` e `BalanceCard`, fica em `Bank/Components`.
+Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow`, `BalanceCard` e `CurrencyField` são do app e ficam em `Bank/Components`.
 
 O catálogo, em `Example/` no design system, mostra cada componente em todos os estados e paletas. É o equivalente ao Storybook.
 
@@ -142,20 +144,12 @@ A paleta e a aparência são aplicadas uma vez, em `Bank/App/RootView.swift`:
 .preferredColorScheme(appearance.colorScheme)
 ```
 
-## Onde cada coisa fica
+## Onde a tela entra
 
-```
-Bank/
-├── App/          # Abertura do app, abas e dependências
-├── Components/   # Componentes que usam modelos do banco
-├── Core/         # Modelos, contratos, SwiftData e formatação
-├── Features/     # Uma pasta por jornada: Home, Statement, Pix, Cards, Credit, Settings
-└── Resources/    # Ícone do app e cor de destaque
-```
+A organização das pastas está no [README](../README.md), e as regras de cada camada, no [AGENTS.md](../AGENTS.md).
 
-Uma tela nova ganha uma pasta em `Features/`, com `NomeView.swift` e `NomeViewModel.swift`. O `AppContainer` monta a ViewModel.
-
-O projeto usa Swift 6, SwiftUI, iOS 17+ e Swift Package Manager. O `project.yml` gera o `.xcodeproj` com o XcodeGen e fixa o design system por commit: para usar um componente novo, atualize esse commit.
+- Uma tela nova ganha uma pasta em `Bank/Features/`, com `NomeView.swift` e `NomeViewModel.swift`. O `AppContainer` monta a ViewModel.
+- O `project.yml` fixa o design system por commit. Para usar um componente novo, atualize esse commit.
 
 ## Antes de abrir o PR
 
