@@ -34,8 +34,13 @@ def text(value):
     """O texto vem de um modelo que leu o código: sem segredo, HTML, link, menção ou referência a issue."""
     value = SECRET.sub("(segredo oculto)", " ".join(str(value).split())).replace("<", "&lt;")
     value = re.sub(r"([\\`*_\[\]|])", r"\\\1", value)
-    # O caractere invisível quebra "@nome", "#123" e o link automático de um endereço.
-    return re.sub(r"@(?=\w)|#(?=\d)|:(?=//)", lambda match: match.group() + "\u200b", value)
+    # O caractere invisível quebra "@nome", "#123", "GH-123" e o link automático de um endereço ou e-mail.
+    return re.sub(r"@(?=\w)|#(?=\d)|\bGH(?=-\d)|:(?=//)|\bwww(?=\.)",
+                  lambda match: match.group() + "\u200b", value, flags=re.IGNORECASE)
+
+
+def issue_title(finding):
+    return SECRET.sub("(segredo oculto)", " ".join(finding["title"].split()))[:200]
 
 
 def api(path, *args, body=None):
@@ -104,12 +109,17 @@ def main(path):
         comments = read_all(f"issues/{os.environ['PR']}/comments?per_page=100")
         upsert(comments, f"issues/{os.environ['PR']}/comments", "issues/comments/{0[id]}", AUDIT_MARKER, {"body": body[:65000]})
     else:
+        issues = read_all("issues?labels=security&state=all&per_page=100")
+        # Uma nova execução do job recebe a mesma triagem: o que ela já abriu é reconhecido pelo título.
+        numbers = {issue["title"].casefold(): issue["number"] for issue in issues}
+        for finding in findings:
+            finding["known_issue"] = finding["known_issue"] or numbers.get(issue_title(finding).casefold())
         new = [finding for finding in findings if not finding["known_issue"]]
         reported = ["**Achados**", ""] if findings else ["Nenhum achado."]
         reported += [f"- #{f['known_issue']}: {text(f['title'])} (já registrado)" for f in findings if f["known_issue"]]
         for finding in new[:LIMIT]:
             issue = api("issues", "-X", "POST", body={
-                "title": SECRET.sub("(segredo oculto)", " ".join(finding["title"].split()))[:200],
+                "title": issue_title(finding),
                 "body": finding_body(finding) + f"\n[Execução que encontrou]({os.environ['RUN_URL']}).",
                 "labels": ["security"],
             })
@@ -117,9 +127,8 @@ def main(path):
         if len(new) > LIMIT:
             reported.append(f"- Mais {len(new) - LIMIT}, de gravidade menor, ficam para a próxima auditoria.")
         body = "\n".join([AUDIT_MARKER, *audit_lines(triage, reported)])
-        issues = read_all("issues?labels=security&state=open&per_page=100")
         payload = {"title": "Auditoria de segurança: OWASP Mobile Top 10", "body": body[:65000], "labels": ["security"]}
-        upsert(issues, "issues", "issues/{0[number]}", AUDIT_MARKER, payload)
+        upsert([issue for issue in issues if issue["state"] == "open"], "issues", "issues/{0[number]}", AUDIT_MARKER, payload)
 
     with open(summary, "a") as file:
         file.write(body + "\n")
