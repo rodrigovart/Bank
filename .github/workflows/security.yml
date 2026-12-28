@@ -28,7 +28,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: rodrigovart/Bank-Agents/.github/workflows/security.yml@5f11a4b8e8d80fdae523be3995ad328055467025 # 0.2.0
+    uses: rodrigovart/Bank-Agents/.github/workflows/security.yml@25f73d50a5a37998a55a95e0ee2478a6ae23dc1d # 0.2.1
     with:
       project: bank
       attack-app: true
