@@ -3,18 +3,30 @@ import XCTest
 @testable import Bank
 
 final class BankStoreTests: XCTestCase {
-    func testProtectsTheFolderAndKeepsAnExistingStoreReadable() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    func testCreatesAndProtectsTheFolderOfANewInstall() throws {
+        try BankStore.prepareFolder(of: folder.appending(path: "Bank.store"))
+        XCTAssertTrue(try isExcludedFromBackup(folder))
+    }
+
+    func testProtectsAnExistingStoreAndKeepsItReadable() async throws {
         let store = folder.appending(path: "Bank.store")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let before = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: store))
         let sent = try await before.sendPix(to: .ana, amount: 50)
 
-        try BankStore.protect(folder)
+        try BankStore.prepareFolder(of: store)
 
-        let isExcluded = try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
-        XCTAssertEqual(isExcluded, true)
+        XCTAssertTrue(try isExcludedFromBackup(folder))
         #if !targetEnvironment(simulator)
         // O simulador não guarda a classe de proteção: isto só se confere em um aparelho.
         for path in [folder.path, store.path] {
@@ -28,11 +40,29 @@ final class BankStoreTests: XCTestCase {
         XCTAssertEqual(transactions.first?.id, sent.id)
     }
 
-    func testTheAppStoreStaysOutOfTheBackup() throws {
-        let container = try BankStore.makeContainer()
-        let store = try XCTUnwrap(container.configurations.first?.url)
-        XCTAssertEqual(store.lastPathComponent, "Bank.store", "Outro caminho perderia os dados de quem já usa o app")
-        let folder = store.deletingLastPathComponent()
-        XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+    func testAFileThatVanishesDoesNotCountAsAFailure() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Um link para um arquivo que não existe aparece na listagem e some na hora de proteger.
+        try FileManager.default.createSymbolicLink(
+            at: folder.appending(path: "Bank.store-wal"),
+            withDestinationURL: folder.appending(path: "apagado")
+        )
+        XCTAssertTrue(BankStore.protect(folder).isEmpty)
+    }
+
+    func testReportsWhatCouldNotBeProtected() {
+        XCTAssertFalse(BankStore.protect(URL(filePath: "/System")).isEmpty)
+    }
+
+    func testTheStoreKeepsItsPath() {
+        XCTAssertEqual(
+            BankStore.configuration().url.standardizedFileURL,
+            URL.applicationSupportDirectory.appending(path: "Bank.store").standardizedFileURL,
+            "Outro caminho perderia os dados de quem já usa o app"
+        )
+    }
+
+    private func isExcludedFromBackup(_ url: URL) throws -> Bool {
+        try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
     }
 }
