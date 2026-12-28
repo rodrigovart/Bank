@@ -11,7 +11,7 @@ run="${GITHUB_RUN_ID:-0}"
 remote="${REMOTE:-https://x-access-token:${GH_TOKEN:-}@github.com/$REPO.git}"
 
 # O GitHub não aceita imagem em comentário pela API. Elas ficam em uma branch à parte, com um único
-# commit, para o repositório não crescer, e só com as capturas dos 20 PRs mais novos.
+# commit, para o repositório não crescer, e só com as capturas deste PR e dos 19 mais novos.
 publish_images() {
   local images work previous commit
   images=$(cd "$1" && pwd)
@@ -30,7 +30,8 @@ publish_images() {
     rm -rf "pr-$PR"
     mkdir -p "pr-$PR/$run"
     cp "$images"/* "pr-$PR/$run/"
-    ls -d pr-* | sort -t- -k2 -rn | tail -n +21 | while read -r old; do rm -rf "$old"; done
+    # O PR atual fica sempre, mesmo que seja antigo.
+    { ls -d pr-* | grep -vx "pr-$PR" || true; } | sort -t- -k2 -rn | tail -n +20 | while read -r old; do rm -rf "$old"; done
     git add -A
     commit=$(git commit-tree "$(git write-tree)" -m "Capturas de tela do QA")
     # Se outro PR publicou no meio, o push é recusado e a tentativa recomeça da versão nova.
