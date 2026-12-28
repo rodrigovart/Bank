@@ -29,7 +29,12 @@ def is_flaky(case):
     return case["result"] == "Passed" and any(n["result"] == "Failed" for n in nodes(case, "Repetition"))
 
 
-def failure_section(title, cases):
+def image_tag(image, width):
+    name, file = image
+    return f'<img src="{{{{IMAGES}}}}/{file}" width="{width}" alt="{name}" title="{name}">'
+
+
+def failure_section(title, cases, failure_images):
     if not cases:
         return []
     lines = [f"### {title}", ""]
@@ -37,21 +42,31 @@ def failure_section(title, cases):
         message = next((n["name"] for n in nodes(case, "Failure Message")), "Sem mensagem.")
         message = message.split("\nPossibly caused by runtime issues")[0]
         lines += [f"**`{case['nodeIdentifier']}`**", "", "```", message.replace("```", "'''")[:800], "```", ""]
+        if case["nodeIdentifier"] in failure_images:
+            lines += [image_tag(failure_images[case["nodeIdentifier"]], 260), ""]
     return lines
 
 
 def export_images(bundle, output):
-    """Converte as capturas para JPEG pequeno e devolve [(nome, arquivo)], com as falhas primeiro."""
-    images = {}
+    """Converte as capturas para JPEG pequeno.
+
+    Devolve as telas, em [(nome, arquivo)], e a tela de cada falha, em {teste: (nome, arquivo)}.
+    """
+    screens, failures = {}, {}
     with tempfile.TemporaryDirectory() as folder:
         xcresult("export", "attachments", "--path", bundle, "--output-path", folder)
-        attachments = [a for test in json.loads(Path(folder, "manifest.json").read_text()) for a in test["attachments"]]
-        for attachment in sorted(attachments, key=lambda a: a.get("timestamp", 0)):
+        tests = json.loads(Path(folder, "manifest.json").read_text())
+        attachments = [(test["testIdentifier"], a) for test in tests for a in test["attachments"]]
+        for test, attachment in sorted(attachments, key=lambda pair: pair[1].get("timestamp", 0)):
             source = Path(folder, attachment["exportedFileName"])
             if source.suffix.lower() not in {".png", ".jpg", ".jpeg", ".heic"}:
                 continue
             # O Xcode acrescenta "_0_<UUID>" ao nome dado no teste.
             name = re.sub(r"_\d+_[0-9A-F-]{36}$", "", Path(attachment["suggestedHumanReadableName"]).stem)
+            # `UITestCase` chama de "falha" a tela no momento do erro.
+            is_failure = name == "falha"
+            if is_failure:
+                name = f"falha {test}"
             ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
             file = re.sub(r"[^A-Za-z0-9]+", "-", ascii_name).strip("-").lower() + ".jpg"
             output.mkdir(parents=True, exist_ok=True)
@@ -59,8 +74,11 @@ def export_images(bundle, output):
                 ["sips", "-s", "format", "jpeg", "-Z", "900", str(source), "--out", str(output / file)],
                 check=True, capture_output=True,
             )
-            images[file] = name
-    return sorted(((name, file) for file, name in images.items()), key=lambda image: not image[1].startswith("falha"))
+            if is_failure:
+                failures[test] = (name, file)
+            else:
+                screens[file] = name
+    return [(name, file) for file, name in screens.items()], failures
 
 
 def main(bundle, output):
@@ -70,7 +88,7 @@ def main(bundle, output):
     cases = [case for node in results["testNodes"] for case in nodes(node, "Test Case")]
     failed = [case for case in cases if case["result"] == "Failed"]
     flaky = [case for case in cases if is_flaky(case)]
-    images = export_images(bundle, output / "images")
+    screens, failure_images = export_images(bundle, output / "images")
 
     if not cases:
         title = "⚠️ QA: nenhum teste de interface rodou"
@@ -82,11 +100,11 @@ def main(bundle, output):
     lines = [f"## {title}", ""]
     for device in results.get("devices", [])[:1]:
         lines += [f"{device['deviceName']}, iOS {device['osVersion']}", ""]
-    lines += failure_section("Falhas", failed)
-    lines += failure_section("Instáveis: só passaram na segunda tentativa", flaky)
-    if images:
-        lines += [f"<details><summary>Capturas de tela ({len(images)})</summary>", ""]
-        lines += [f'<img src="{{{{IMAGES}}}}/{file}" width="180" alt="{name}" title="{name}">' for name, file in images]
+    lines += failure_section("Falhas", failed, failure_images)
+    lines += failure_section("Instáveis: só passaram na segunda tentativa", flaky, failure_images)
+    if screens:
+        lines += [f"<details><summary>Capturas de tela ({len(screens)})</summary>", ""]
+        lines += [image_tag(image, 180) for image in screens]
         lines += ["", "</details>", ""]
     lines += ["<details><summary>Testes</summary>", "", "| Teste | Resultado | Tempo |", "|---|---|---|"]
     for case in cases:

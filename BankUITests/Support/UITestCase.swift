@@ -13,8 +13,9 @@ class UITestCase: XCTestCase {
     }
 
     override func tearDown() {
-        if let testRun, !testRun.hasSucceeded {
-            capture("falha-\(invocation?.selector.description ?? "teste")")
+        // Aqui `hasSucceeded` ainda é falso até em teste que passou: só a contagem vale.
+        if let testRun, testRun.totalFailureCount > 0 {
+            capture("falha")
         }
     }
 
