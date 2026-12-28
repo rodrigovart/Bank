@@ -173,7 +173,9 @@ jobs:
   remove-label:
     name: Tirar a label
     needs: [ui-tests, comment]
-    if: ${{ always() && github.event.action == 'labeled' && github.event.label.name == 'qa' }}
+    if: >-
+      always() && github.event.action == 'labeled' && github.event.label.name == 'qa' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
