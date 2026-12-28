@@ -26,7 +26,7 @@ struct CardFace: View {
         .saturation(card.isBlocked ? 0 : 1)
         .overlay {
             if card.isBlocked {
-                Label("Bloqueado", icon: .locked)
+                Label("Bloqueado", icon: .locked, size: 18, relativeTo: .subheadline)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
