@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct HomeView: View {
@@ -20,9 +21,7 @@ struct HomeView: View {
                 } else {
                     // Os dados fictícios só dão forma ao esqueleto de carregamento.
                     content(account: SeedData.account, transactions: Array(SeedData.transactions().prefix(4)))
-                        .redacted(reason: .placeholder)
-                        .disabled(true)
-                        .accessibilityHidden(true)
+                        .skeleton()
                 }
             }
             .appBackground()
@@ -36,17 +35,20 @@ struct HomeView: View {
 
     private func content(account: Account, transactions: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
-            Text("Olá, \(account.firstName)")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text("Olá, \(account.firstName)")
+                    .textRole(.title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                NavigationLink { SettingsView() } label: { TappableIcon("Ajustes", icon: .settings) }
+            }
 
             BalanceCard(account: account, isHidden: $hidesAmounts)
 
             LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
-                QuickAction(title: "Pix", systemImage: "arrow.left.arrow.right", isProminent: true) { showingPix = true }
-                QuickAction(title: "Extrato", systemImage: "list.bullet.rectangle") { onSelectTab(.statement) }
-                QuickAction(title: "Cartões", systemImage: "creditcard") { onSelectTab(.cards) }
-                QuickAction(title: "Crédito", systemImage: "percent") { onSelectTab(.credit) }
+                QuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }
+                QuickAction(title: "Extrato", icon: .statement) { onSelectTab(.statement) }
+                QuickAction(title: "Cartões", icon: .card) { onSelectTab(.cards) }
+                QuickAction(title: "Crédito", icon: .credit) { onSelectTab(.credit) }
             }
 
             recentTransactions(transactions)
@@ -59,35 +61,14 @@ struct HomeView: View {
         Array(repeating: GridItem(.flexible(), alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 4)
     }
 
-    private var headerLayout: AnyLayout {
-        typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout())
-    }
-
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            headerLayout {
-                Text("Últimas transações")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button { onSelectTab(.statement) } label: {
-                    Text("Ver todas")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-            }
+        Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.statement) }) {
             if transactions.isEmpty {
-                Text("Suas movimentações vão aparecer aqui.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                Text("Suas movimentações vão aparecer aqui.").textRole(.detail)
             }
             ForEach(transactions) { transaction in
                 TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
             }
         }
-        .surfaceCard()
     }
 }

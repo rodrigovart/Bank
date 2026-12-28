@@ -1,16 +1,7 @@
 import XCTest
 
 /// Percorre o app como um usuário, com dados em memória e sem atraso artificial.
-final class BankUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUp() {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
-    }
-
+final class BankUITests: UITestCase {
     func testEveryTabOpensItsScreen() {
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
         capture("inicio")
@@ -90,16 +81,40 @@ final class BankUITests: XCTestCase {
 
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825, bloqueado"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cartão bloqueado"].waitForExistence(timeout: 5))
         capture("bloqueado")
 
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
     }
 
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    func testAppearanceAndColorCanBeChangedInSettings() {
+        let settings = app.buttons["Ajustes"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Automático").waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Verde").exists)
+
+        option("Escuro").tap()
+        option("Azul").tap()
+        XCTAssertTrue(selectedOption("Escuro").waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Azul").waitForExistence(timeout: 5))
+        capture("ajustes-escuro-azul")
+
+        app.navigationBars["Ajustes"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 5))
+        capture("inicio-escuro-azul")
+    }
+
+    /// O tipo da linha de um `Picker` varia com o conteúdo dela: a busca é só pelo nome.
+    private func option(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any)[label].firstMatch
+    }
+
+    private func selectedOption(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND selected == true", label))
+            .firstMatch
     }
 }

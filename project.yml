@@ -7,6 +7,11 @@ options:
   developmentLanguage: pt-BR
   # Abre o Xcode depois de gerar. No CI não há quem o use.
   postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
+packages:
+  BankDesignSystem:
+    url: https://github.com/rodrigovart/Bank-DesignSystem
+    # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
+    revision: e261c8d5c9e0a1342d35fe358d59af3712b645fb # 0.2.0
 targets:
   Bank:
     type: application
@@ -15,10 +20,12 @@ targets:
       - path: Bank
         excludes:
           - "**/*.md"
+    dependencies:
+      - package: BankDesignSystem
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.Bank
-        MARKETING_VERSION: "0.0.1"
+        MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"

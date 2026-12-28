@@ -1,3 +1,4 @@
+import BankDesignSystem
 import Charts
 import SwiftUI
 
@@ -6,30 +7,26 @@ import SwiftUI
 struct SpendingView: View {
     let summary: StatementSummary
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 44
 
     var body: some View {
         ScrollView {
             if summary.spending.isEmpty {
-                ContentUnavailableView(
+                EmptyStateView(
                     "Nenhum gasto no período",
-                    systemImage: "chart.bar",
-                    description: Text("Suas saídas dos últimos 30 dias vão aparecer aqui.")
+                    icon: .chart,
+                    message: "Suas saídas dos últimos 30 dias vão aparecer aqui."
                 )
                 .containerRelativeFrame(.vertical)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Saídas nos últimos 30 dias")
-                            .font(.subheadline)
-                            .foregroundStyle(Color(.textSecondary))
-                        Text(CurrencyFormatter.string(from: summary.expense))
-                            .font(.title.bold())
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-                    chart
+                    HighlightedValue(
+                        label: "Saídas nos últimos 30 dias",
+                        value: CurrencyFormatter.string(from: summary.expense)
+                    )
+                    // Com letras muito grandes, os valores sairiam do gráfico.
+                    if typeSize.isAccessibilitySize { rows } else { chart }
                 }
                 .surfaceCard()
                 .padding(Spacing.medium)
@@ -40,6 +37,12 @@ struct SpendingView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var rows: some View {
+        ForEach(summary.spending) { item in
+            ListRow(item.category.rawValue, icon: item.category.icon, value: CurrencyFormatter.string(from: item.amount))
+        }
+    }
+
     private var chart: some View {
         Chart(summary.spending) { item in
             BarMark(
@@ -48,7 +51,7 @@ struct SpendingView: View {
                 height: .fixed(16)
             )
             .cornerRadius(4)
-            .foregroundStyle(Color(.brandPrimary))
+            .foregroundStyle(Color.brandPrimary)
             .annotation(position: .trailing, spacing: 6) {
                 Text(CurrencyFormatter.string(from: item.amount))
                     .font(.caption.weight(.medium))
@@ -63,7 +66,7 @@ struct SpendingView: View {
             AxisMarks(preset: .aligned, position: .leading) { _ in
                 AxisValueLabel()
                     .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
             }
         }
         .frame(height: rowHeight * CGFloat(summary.spending.count))

@@ -1,0 +1,23 @@
+name: Preparar o projeto iOS
+description: Escolhe e liga o simulador, em SIMULATOR e DESTINATION, e gera o projeto com o XcodeGen.
+
+runs:
+  using: composite
+  steps:
+    # Sempre o mesmo aparelho, e o de tela menor: é onde o layout quebra primeiro.
+    # Ligar o simulador leva minutos. Ele liga em segundo plano, enquanto o projeto compila.
+    - name: Escolher e ligar o simulador
+      shell: bash
+      run: |
+        id=$(xcrun simctl list devices available --json \
+          | jq -r '[.devices[][] | select(.name == "iPhone SE (3rd generation)")] | last | .udid // empty')
+        test -n "$id" || { echo "::error::iPhone SE (3rd generation) não está instalado"; exit 1; }
+        echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+        echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
+        nohup xcrun simctl boot "$id" > "$RUNNER_TEMP/simulator.log" 2>&1 &
+
+    - uses: ./.github/actions/install-xcodegen
+
+    - name: Gerar o projeto
+      shell: bash
+      run: xcodegen generate

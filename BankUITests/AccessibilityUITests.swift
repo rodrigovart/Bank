@@ -5,18 +5,23 @@ import XCTest
 ///
 /// Cada tela tem seu teste porque a auditoria muda o tamanho da letra
 /// durante a análise, e isso interfere nos toques seguintes.
-final class AccessibilityUITests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class AccessibilityUITests: UITestCase {
     override func setUp() {
+        super.setUp()
+        // Uma auditoria aponta todos os problemas da tela de uma vez.
         continueAfterFailure = true
-        app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
-        app.launch()
     }
 
     func testHome() throws {
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        try audit()
+    }
+
+    func testSettings() throws {
+        let settings = app.buttons["Ajustes"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
         try audit()
     }
 
@@ -25,13 +30,11 @@ final class AccessibilityUITests: XCTestCase {
     func testCredit() throws { try audit(tab: "Crédito") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
-        app.terminate()
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        relaunchWithTheLargestText()
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
             XCTAssertLessThanOrEqual(button.frame.maxX, screen.maxX, button.label)
         }
@@ -46,11 +49,28 @@ final class AccessibilityUITests: XCTestCase {
         capture("letra-maxima-fim")
     }
 
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    func testSpendingFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        app.tabBars.buttons["Extrato"].tap()
+        let link = app.buttons["Gastos por categoria"]
+        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 10))
+        // Em telas baixas, o link fica abaixo da parte visível e ainda não existe.
+        // Devagar, para a lista não seguir rolando: o toque só a faria parar.
+        for _ in 0..<5 where !(link.exists && link.isHittable) { app.swipeUp(velocity: .slow) }
+        link.tap()
+
+        // No gráfico, o valor ficava fora da tela.
+        let groceries = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Mercado", "R$")
+        let row = app.descendants(matching: .any).matching(groceries).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)
+        capture("letra-maxima-gastos")
+    }
+
+    private func relaunchWithTheLargestText() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
     }
 
     private func audit(tab: String) throws {

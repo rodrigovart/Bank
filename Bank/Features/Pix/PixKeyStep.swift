@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixKeyStep: View {
@@ -12,24 +13,18 @@ struct PixKeyStep: View {
             action: submit
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Para quem você quer transferir?")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("Digite um CPF, celular, e-mail ou chave aleatória.")
-                    .foregroundStyle(Color(.textSecondary))
+                Text("Para quem você quer transferir?").textRole(.title)
+                Paragraph("Digite um CPF, celular, e-mail ou chave aleatória.")
+                    .foregroundStyle(Color.textSecondary)
             }
 
-            TextField("Chave Pix", text: $viewModel.keyText)
-                .font(.title3)
+            InputField("Chave Pix", text: $viewModel.keyText, error: viewModel.errorMessage)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.emailAddress)
                 .submitLabel(.continue)
                 .focused($isFocused)
                 .onSubmit { if viewModel.canConfirmKey { submit() } }
-                .surfaceCard()
-
-            if let error = viewModel.errorMessage { InlineError(message: error) }
         }
         .navigationTitle("Pix")
         .navigationBarTitleDisplayMode(.inline)

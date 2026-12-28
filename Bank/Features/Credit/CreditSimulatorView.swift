@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct CreditSimulatorView: View {
@@ -14,17 +15,11 @@ struct CreditSimulatorView: View {
                 }
 
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Parcela mensal")
-                            .font(.subheadline)
-                            .foregroundStyle(Color(.textSecondary))
-                        Text(CurrencyFormatter.string(from: viewModel.offer.installmentValue))
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(Color(.brandPrimary))
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
+                    HighlightedValue(
+                        label: "Parcela mensal",
+                        value: CurrencyFormatter.string(from: viewModel.offer.installmentValue)
+                    )
+                    .foregroundStyle(Color.brandPrimary)
                     DetailRow(label: "Taxa", value: "1,5% ao mês")
                     DetailRow(label: "Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
                 } header: {

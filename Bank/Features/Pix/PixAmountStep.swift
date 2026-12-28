@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixAmountStep: View {
@@ -11,20 +12,17 @@ struct PixAmountStep: View {
             action: viewModel.confirmAmount
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Qual é o valor?")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
+                Text("Qual é o valor?").textRole(.title)
                 if let recipient = viewModel.recipient {
-                    Text("Para \(recipient.name)")
-                        .foregroundStyle(Color(.textSecondary))
+                    Paragraph("Para \(recipient.name)")
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: Spacing.small) {
                 CurrencyField("Valor", amount: $viewModel.amount, textStyle: .largeTitle, focusesOnAppear: true)
                 Text("Saldo disponível: \(CurrencyFormatter.string(from: viewModel.balance))")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .textRole(.detail)
             }
             .surfaceCard()
 

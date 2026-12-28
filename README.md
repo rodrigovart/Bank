@@ -13,6 +13,13 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
   <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
 </p>
+<p>
+  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo dos últimos 30 dias e filtro">
+  <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
+  <img src="docs/images/inicio-azul.png" width="19%" alt="Tela inicial com a paleta azul">
+  <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
+  <img src="docs/images/credito-laranja.png" width="19%" alt="Simulação de crédito com a paleta laranja">
+</p>
 
 ## O que o app faz
 
@@ -21,8 +28,18 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Extrato:** transações por dia, busca, filtro e gastos por categoria
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
+- **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
 
-Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app.
+Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
+
+## Novidades da 0.1.0
+
+- Tela de Ajustes, com modo escuro e quatro cores: verde, azul, roxo e laranja
+- Aviso de sucesso ou erro depois de cada ação, e esqueleto enquanto os dados carregam
+- Ícones do Material e telas montadas com os componentes do [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem)
+- Gastos por categoria legíveis com a maior letra do sistema
+- Testes de desempenho com anos de histórico
+- Agentes de revisão de código, QA e segurança nos PRs, e tag automática a cada entrada na `master`
 
 ## Arquitetura
 
@@ -36,12 +53,14 @@ Bank/
 │   ├── Services/         # Contratos: BankRepository, UserAuthenticator
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
-├── DesignSystem/         # Cores, espaçamentos e componentes
-├── Features/             # Home, Pix, Statement, Cards, Credit
-└── Resources/            # Cores claro/escuro e ícone
-BankTests/                # Regras, persistência e ViewModels
+├── Components/           # Componentes que usam os modelos do banco
+├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
+└── Resources/            # Ícone e cor de destaque
+BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
 ```
+
+Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
 
 ### Decisões
 
@@ -73,19 +92,32 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+, sem dependências externas.
+Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
-`master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*`.
+`master` guarda o que foi lançado e só recebe `release/*` e `hotfix/*`. O desenvolvimento acontece em `develop`, a partir de branches `feature/*` e `bugfix/*`.
 
-Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md).
+O título do PR começa com o tipo da branch, como em `feature: Adiciona a tela de Ajustes`, e a descrição segue o [modelo](.github/pull_request_template.md). Quando algo foge disso, o PR recebe um aviso, mas o merge continua liberado.
+
+Toda entrada na `master` ganha uma tag. Ela usa a versão do `project.yml` ou, se essa versão não subiu, aumenta o último número da tag anterior.
+
+Cada PR passa por build e testes e por uma revisão automática, que segue as regras do [AGENTS.md](AGENTS.md). Melhorias que merecem um PR próprio viram [issues com a label `code-review`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Acode-review).
+
+O build e os testes unitários só rodam quando o PR mexe no app, nos testes ou no projeto.
+
+Quando o PR abre, o QA roda os testes de interface e comenta o resultado com capturas de tela. Um agente explica as falhas, explora no simulador o que o PR mudou e mostra os problemas que encontrou, com os passos e a imagem. Ele informa, mas não trava o merge, e um push novo não o repete: ponha a label `qa` antes de mesclar se o app mudou depois do comentário. A label só tem efeito em PR que muda o app, os testes de interface ou o próprio QA. O comentário traz também o tempo de abertura do app, só como informação. As imagens ficam na branch `qa-capturas`, que é automática.
+
+Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10, com o código-fonte (white box) e só com o app (black box). Ela lê o código e o app compilado e também ataca o app rodando no simulador. Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
 
 ## Roadmap
 
 - [x] Persistência com SwiftData
 - [x] Biometria para confirmar o Pix
 - [x] CI com GitHub Actions
+- [x] Modo escuro e cores à escolha
+- [x] Design system em repositório próprio
+- [ ] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
 - [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`

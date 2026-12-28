@@ -1,5 +1,9 @@
 import Foundation
 
+enum CardBlockResult: Equatable {
+    case blocked, unblocked, failed(String)
+}
+
 @MainActor
 final class CardsViewModel: ObservableObject {
     @Published private(set) var cards: [BankCard] = []
@@ -47,18 +51,19 @@ final class CardsViewModel: ObservableObject {
     }
 
     /// Recebe o cartão em vez de ler `selectedCard`: a seleção pode mudar entre o toque e a execução.
-    func setBlocked(_ isBlocked: Bool, cardID: BankCard.ID) async {
-        guard !isUpdating else { return }
+    /// Devolve `nil` quando não há o que contar: já havia uma mudança em andamento ou ela foi cancelada.
+    func setBlocked(_ isBlocked: Bool, cardID: BankCard.ID) async -> CardBlockResult? {
+        guard !isUpdating else { return nil }
         isUpdating = true
         defer { isUpdating = false }
         do {
             let updated = try await repository.setCard(id: cardID, isBlocked: isBlocked)
             cards = cards.map { $0.id == updated.id ? updated : $0 }
-            errorMessage = nil
+            return updated.isBlocked ? .blocked : .unblocked
         } catch is CancellationError {
-            // Quem pediu desistiu: não há erro para mostrar.
+            return nil
         } catch {
-            errorMessage = error.localizedDescription
+            return .failed(error.localizedDescription)
         }
     }
 }

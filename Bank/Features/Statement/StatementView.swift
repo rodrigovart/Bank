@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct StatementView: View {
@@ -9,7 +10,7 @@ struct StatementView: View {
                 if viewModel.transactions.isEmpty, let error = viewModel.errorMessage {
                     ErrorStateView(message: error) { await viewModel.load() }
                 } else if viewModel.transactions.isEmpty, viewModel.isLoading {
-                    ProgressView("Carregando...")
+                    LoadingStateView()
                 } else {
                     list
                 }
@@ -28,7 +29,7 @@ struct StatementView: View {
                     DetailRow(
                         label: "Entradas",
                         value: CurrencyFormatter.string(from: viewModel.summary.income),
-                        valueColor: Color(.income)
+                        valueColor: Color.income
                     )
                     DetailRow(label: "Saídas", value: CurrencyFormatter.string(from: viewModel.summary.expense))
                     NavigationLink {
@@ -41,7 +42,7 @@ struct StatementView: View {
                     Text("Últimos 30 dias").sectionCaption()
                 }
                 .font(.subheadline)
-                .listRowBackground(Color(.surface))
+                .listRowBackground(Color.surface)
             }
 
             Picker("Tipo", selection: $viewModel.selectedKind) {
@@ -60,14 +61,14 @@ struct StatementView: View {
                 } header: {
                     Text(section.title()).sectionCaption()
                 }
-                .listRowBackground(Color(.surface))
+                .listRowBackground(Color.surface)
             }
         }
         .searchable(text: $viewModel.searchText, prompt: "Buscar")
         .overlay {
             if viewModel.sections.isEmpty {
                 if viewModel.searchText.isEmpty {
-                    ContentUnavailableView("Nenhuma transação", systemImage: "tray")
+                    EmptyStateView("Nenhuma transação")
                 } else {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 }

@@ -1,9 +1,11 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixReceiptView: View {
     let receipt: PixReceipt
     let onFinish: () -> Void
 
+    @Environment(\.themePalette) private var palette
     @State private var image: Image?
 
     var body: some View {
@@ -13,19 +15,15 @@ struct PixReceiptView: View {
                 .padding(.top, Spacing.large)
         }
         .appBackground()
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: Spacing.small) {
-                if let image {
-                    ShareLink(item: image, preview: SharePreview("Comprovante de Pix", image: image)) {
-                        Label("Compartilhar comprovante", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
+        .bottomBar {
+            if let image {
+                ShareLink(item: image, preview: SharePreview("Comprovante de Pix", image: image)) {
+                    Label("Compartilhar comprovante", icon: .share)
                 }
-                Button("Concluir", action: onFinish)
-                    .buttonStyle(.primary)
+                .buttonStyle(.secondary)
             }
-            .padding(Spacing.medium)
-            .background(Color(.appBackground))
+            Button("Concluir", action: onFinish)
+                .buttonStyle(.primary)
         }
         .task { image = renderImage() }
     }
@@ -37,8 +35,10 @@ struct PixReceiptView: View {
             content: PixReceiptCard(receipt: receipt)
                 .frame(width: 360)
                 .padding(Spacing.large)
-                .background(Color(.appBackground))
+                .background(Color.appBackground)
                 .environment(\.colorScheme, .light)
+                // A imagem é desenhada fora da tela e não herda a paleta.
+                .themePalette(palette)
         )
         renderer.scale = 3
         return renderer.uiImage.map(Image.init(uiImage:))
@@ -50,17 +50,9 @@ private struct PixReceiptCard: View {
 
     var body: some View {
         VStack(spacing: Spacing.medium) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 52))
-                .foregroundStyle(Color(.income))
-                .accessibilityHidden(true)
-            Text("Pix enviado")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text(CurrencyFormatter.string(from: receipt.transaction.amount))
-                .font(.largeTitle.bold())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+            OutcomeMark(.success)
+            Text("Pix enviado").textRole(.heading)
+            Text(CurrencyFormatter.string(from: receipt.transaction.amount)).textRole(.amount)
 
             Divider()
 
@@ -73,8 +65,7 @@ private struct PixReceiptCard: View {
             }
 
             Text("Transação fictícia, sem valor financeiro.")
-                .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
+                .textRole(.caption)
         }
         .surfaceCard()
     }

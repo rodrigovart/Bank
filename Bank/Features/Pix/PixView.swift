@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixView: View {
@@ -35,6 +36,7 @@ struct PixStepLayout<Content: View>: View {
     let buttonTitle: String
     let isEnabled: Bool
     let isWorking: Bool
+    var notice: Binding<Notice?> = .constant(nil)
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -45,18 +47,13 @@ struct PixStepLayout<Content: View>: View {
         }
         .appBackground()
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            Button(action: action) {
-                if isWorking {
-                    ProgressView().accessibilityLabel("Carregando")
-                } else {
-                    Text(buttonTitle)
-                }
-            }
-            .buttonStyle(.primary)
-            .disabled(!isEnabled)
-            .padding(Spacing.medium)
-            .background(Color(.appBackground))
+        // Antes da área do botão, para o aviso não cobri-lo.
+        .notice(notice)
+        .bottomBar {
+            Button(buttonTitle, action: action)
+                .buttonStyle(.primary)
+                .buttonLoading(isWorking)
+                .disabled(!isEnabled)
         }
     }
 }
