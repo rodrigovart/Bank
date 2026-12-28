@@ -5,6 +5,7 @@ struct PixReceiptView: View {
     let receipt: PixReceipt
     let onFinish: () -> Void
 
+    @Environment(\.themePalette) private var palette
     @State private var image: Image?
 
     var body: some View {
@@ -40,6 +41,8 @@ struct PixReceiptView: View {
                 .padding(Spacing.large)
                 .background(Color.appBackground)
                 .environment(\.colorScheme, .light)
+                // A imagem é desenhada fora da tela e não herda a paleta.
+                .themePalette(palette)
         )
         renderer.scale = 3
         return renderer.uiImage.map(Image.init(uiImage:))

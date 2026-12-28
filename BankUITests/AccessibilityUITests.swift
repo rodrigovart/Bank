@@ -20,6 +20,14 @@ final class AccessibilityUITests: XCTestCase {
         try audit()
     }
 
+    func testSettings() throws {
+        let settings = app.buttons["Ajustes"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+        try audit()
+    }
+
     func testStatement() throws { try audit(tab: "Extrato") }
     func testCards() throws { try audit(tab: "Cartões") }
     func testCredit() throws { try audit(tab: "Crédito") }
@@ -31,7 +39,7 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
             XCTAssertLessThanOrEqual(button.frame.maxX, screen.maxX, button.label)
         }

@@ -96,6 +96,31 @@ final class BankUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
     }
 
+    func testAppearanceAndColorCanBeChangedInSettings() {
+        let settings = app.buttons["Ajustes"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Automático").waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Verde").exists)
+
+        app.staticTexts["Escuro"].tap()
+        app.staticTexts["Azul"].tap()
+        XCTAssertTrue(selectedOption("Escuro").waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedOption("Azul").waitForExistence(timeout: 5))
+        capture("ajustes-escuro-azul")
+
+        app.navigationBars["Ajustes"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 5))
+        capture("inicio-escuro-azul")
+    }
+
+    private func selectedOption(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND selected == true", label))
+            .firstMatch
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

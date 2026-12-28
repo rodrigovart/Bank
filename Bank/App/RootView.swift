@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 enum AppTab: Hashable {
@@ -7,6 +8,8 @@ enum AppTab: Hashable {
 /// Navegação principal: uma aba por jornada do banco.
 struct RootView: View {
     @EnvironmentObject private var container: AppContainer
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
+    @AppStorage(ThemePalette.storageKey) private var palette = ThemePalette.green
     @State private var selectedTab = AppTab.home
 
     var body: some View {
@@ -27,5 +30,8 @@ struct RootView: View {
                 .tabItem { Label("Crédito", systemImage: "percent") }
                 .tag(AppTab.credit)
         }
+        .tint(Color.brandPrimary)
+        .themePalette(palette)
+        .preferredColorScheme(appearance.colorScheme)
     }
 }

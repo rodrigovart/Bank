@@ -17,6 +17,10 @@ final class AppContainer: ObservableObject {
     convenience init() {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+            // Cada teste começa com as preferências de fábrica, sem herdar as do anterior.
+            if let domain = Bundle.main.bundleIdentifier {
+                UserDefaults.standard.removePersistentDomain(forName: domain)
+            }
             self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero), authenticator: AutomaticApproval())
             return
         }

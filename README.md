@@ -21,6 +21,7 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Extrato:** transações por dia, busca, filtro e gastos por categoria
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
+- **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app.
 
@@ -37,7 +38,7 @@ Bank/
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
 ├── Components/           # Componentes que usam os modelos do banco
-├── Features/             # Home, Pix, Statement, Cards, Credit
+├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
 └── Resources/            # Ícone e cor de destaque
 Packages/
 └── BankDesignSystem/     # Cores, espaçamentos e componentes, em um pacote Swift
