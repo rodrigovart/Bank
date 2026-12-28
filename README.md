@@ -76,7 +76,7 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
