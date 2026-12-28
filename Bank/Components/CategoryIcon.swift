@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 extension TransactionCategory {
@@ -25,9 +26,9 @@ struct CategoryIcon: View {
     var body: some View {
         Image(systemName: category.systemImage)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color(.brandPrimary))
+            .foregroundStyle(Color.brandPrimary)
             .frame(width: size, height: size)
-            .background(Color(.brandPrimary).opacity(0.12), in: Circle())
+            .background(Color.brandPrimary.opacity(0.12), in: Circle())
             .accessibilityHidden(true)
     }
 }

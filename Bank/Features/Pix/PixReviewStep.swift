@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixReviewStep: View {
@@ -13,7 +14,7 @@ struct PixReviewStep: View {
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text("Você vai enviar")
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
                 Text(CurrencyFormatter.string(from: viewModel.amount))
                     .font(.largeTitle.bold())
                     .minimumScaleFactor(0.6)

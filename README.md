@@ -36,9 +36,11 @@ Bank/
 │   ├── Services/         # Contratos: BankRepository, UserAuthenticator
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
-├── DesignSystem/         # Cores, espaçamentos e componentes
+├── Components/           # Componentes que usam os modelos do banco
 ├── Features/             # Home, Pix, Statement, Cards, Credit
-└── Resources/            # Cores claro/escuro e ícone
+└── Resources/            # Ícone e cor de destaque
+Packages/
+└── BankDesignSystem/     # Cores, espaçamentos e componentes, em um pacote Swift
 BankTests/                # Regras, persistência e ViewModels
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
 ```

@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixView: View {
@@ -56,7 +57,7 @@ struct PixStepLayout<Content: View>: View {
             .buttonStyle(.primary)
             .disabled(!isEnabled)
             .padding(Spacing.medium)
-            .background(Color(.appBackground))
+            .background(Color.appBackground)
         }
     }
 }

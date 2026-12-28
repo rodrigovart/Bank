@@ -7,6 +7,9 @@ options:
   developmentLanguage: pt-BR
   # Abre o Xcode depois de gerar. No CI não há quem o use.
   postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
+packages:
+  BankDesignSystem:
+    path: Packages/BankDesignSystem
 targets:
   Bank:
     type: application
@@ -15,6 +18,8 @@ targets:
       - path: Bank
         excludes:
           - "**/*.md"
+    dependencies:
+      - package: BankDesignSystem
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.Bank
@@ -29,6 +34,7 @@ targets:
     scheme:
       testTargets:
         - BankTests
+        - package: BankDesignSystem/BankDesignSystemTests
         - BankUITests
     info:
       path: Bank/Info.plist

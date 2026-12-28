@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 /// Frente do cartão, na proporção de um cartão de verdade.
@@ -40,8 +41,8 @@ struct CardFace: View {
 
     private var background: LinearGradient {
         let colors: [Color] = card.type == .physical
-            ? [Color(.cardGradientStart), Color(.cardGradientEnd)]
-            : [Color(.virtualCardStart), Color(.virtualCardEnd)]
+            ? [Color.cardGradientStart, Color.cardGradientEnd]
+            : [Color.virtualCardStart, Color.virtualCardEnd]
         return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }

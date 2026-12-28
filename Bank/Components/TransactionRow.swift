@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 /// Linha de transação usada na Home e no Extrato.
@@ -34,7 +35,7 @@ struct TransactionRow: View {
                 .font(.subheadline.weight(.medium))
             Text(transaction.category.rawValue)
                 .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
+                .foregroundStyle(Color.textSecondary)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -43,7 +44,7 @@ struct TransactionRow: View {
         Text(isAmountHidden ? HiddenAmount.text : transaction.formattedAmount)
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
-            .foregroundStyle(transaction.kind == .income ? Color(.income) : .primary)
+            .foregroundStyle(transaction.kind == .income ? Color.income : .primary)
     }
 
     private var accessibilityText: String {
