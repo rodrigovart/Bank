@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct CardsView: View {
@@ -52,7 +53,7 @@ struct CardsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Fatura atual")
                     .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
                 Text(CurrencyFormatter.string(from: card.invoiceAmount))
                     .font(.title.bold())
                     .minimumScaleFactor(0.6)
@@ -66,7 +67,7 @@ struct CardsView: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 ProgressView(value: card.usedLimitFraction)
-                    .tint(Color(.brandPrimary))
+                    .tint(Color.brandPrimary)
                     .accessibilityLabel("Limite usado")
                 DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
                 DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
@@ -80,11 +81,11 @@ struct CardsView: View {
                     // O `Binding` é síncrono, por isso a `Task`.
                     set: { isBlocked in Task { await viewModel.setBlocked(isBlocked, cardID: card.id) } }
                 ))
-                .tint(Color(.brandPrimary))
+                .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
                 Text("Você pode desbloquear quando quiser.")
                     .font(.footnote)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
                 if let error = viewModel.errorMessage { InlineError(message: error) }
             }
             .surfaceCard()

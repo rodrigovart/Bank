@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct CreditSimulatorView: View {
@@ -17,10 +18,10 @@ struct CreditSimulatorView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Parcela mensal")
                             .font(.subheadline)
-                            .foregroundStyle(Color(.textSecondary))
+                            .foregroundStyle(Color.textSecondary)
                         Text(CurrencyFormatter.string(from: viewModel.offer.installmentValue))
                             .font(.largeTitle.bold())
-                            .foregroundStyle(Color(.brandPrimary))
+                            .foregroundStyle(Color.brandPrimary)
                             .minimumScaleFactor(0.6)
                             .lineLimit(1)
                     }

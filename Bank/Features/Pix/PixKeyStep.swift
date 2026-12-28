@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixKeyStep: View {
@@ -16,7 +17,7 @@ struct PixKeyStep: View {
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                 Text("Digite um CPF, celular, e-mail ou chave aleatória.")
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
             }
 
             TextField("Chave Pix", text: $viewModel.keyText)

@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 /// Saldo da conta em destaque, com opção de ocultar o valor.
@@ -35,7 +36,7 @@ struct BalanceCard: View {
         .padding(20)
         .background(
             LinearGradient(
-                colors: [Color(.cardGradientStart), Color(.cardGradientEnd)],
+                colors: [Color.cardGradientStart, Color.cardGradientEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),

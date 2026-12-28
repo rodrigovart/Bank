@@ -1,3 +1,4 @@
+import BankDesignSystem
 import Charts
 import SwiftUI
 
@@ -22,7 +23,7 @@ struct SpendingView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Saídas nos últimos 30 dias")
                             .font(.subheadline)
-                            .foregroundStyle(Color(.textSecondary))
+                            .foregroundStyle(Color.textSecondary)
                         Text(CurrencyFormatter.string(from: summary.expense))
                             .font(.title.bold())
                             .minimumScaleFactor(0.6)
@@ -48,7 +49,7 @@ struct SpendingView: View {
                 height: .fixed(16)
             )
             .cornerRadius(4)
-            .foregroundStyle(Color(.brandPrimary))
+            .foregroundStyle(Color.brandPrimary)
             .annotation(position: .trailing, spacing: 6) {
                 Text(CurrencyFormatter.string(from: item.amount))
                     .font(.caption.weight(.medium))
@@ -63,7 +64,7 @@ struct SpendingView: View {
             AxisMarks(preset: .aligned, position: .leading) { _ in
                 AxisValueLabel()
                     .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
             }
         }
         .frame(height: rowHeight * CGFloat(summary.spending.count))

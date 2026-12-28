@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct HomeView: View {
@@ -82,7 +83,7 @@ struct HomeView: View {
             if transactions.isEmpty {
                 Text("Suas movimentações vão aparecer aqui.")
                     .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
             }
             ForEach(transactions) { transaction in
                 TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)

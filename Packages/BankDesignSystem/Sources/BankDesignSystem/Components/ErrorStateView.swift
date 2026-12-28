@@ -1,11 +1,16 @@
 import SwiftUI
 
 /// Falha ao carregar, sempre com uma forma de tentar de novo.
-struct ErrorStateView: View {
+public struct ErrorStateView: View {
     let message: String
     let retry: () async -> Void
 
-    var body: some View {
+    public init(message: String, retry: @escaping () async -> Void) {
+        self.message = message
+        self.retry = retry
+    }
+
+    public var body: some View {
         ContentUnavailableView {
             Label("Algo deu errado", systemImage: "wifi.exclamationmark")
         } description: {

@@ -25,7 +25,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
-- **DesignSystem** não conhece Features. Componentes recebem dados prontos.
+- **BankDesignSystem** é um pacote Swift em `Packages/` e não conhece o app. Componentes recebem dados prontos. O que usa um modelo do banco, como `TransactionRow`, fica em `Bank/Components`.
 
 ## SOLID neste projeto
 
@@ -53,7 +53,7 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
-- Cores, espaçamentos e componentes vêm do `DesignSystem`.
+- Cores, espaçamentos e componentes vêm do `BankDesignSystem`.
 - Área de toque de 44 pt, nome para o VoiceOver e layout que resiste à maior letra do sistema.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.

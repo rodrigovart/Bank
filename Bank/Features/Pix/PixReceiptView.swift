@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixReceiptView: View {
@@ -25,7 +26,7 @@ struct PixReceiptView: View {
                     .buttonStyle(.primary)
             }
             .padding(Spacing.medium)
-            .background(Color(.appBackground))
+            .background(Color.appBackground)
         }
         .task { image = renderImage() }
     }
@@ -37,7 +38,7 @@ struct PixReceiptView: View {
             content: PixReceiptCard(receipt: receipt)
                 .frame(width: 360)
                 .padding(Spacing.large)
-                .background(Color(.appBackground))
+                .background(Color.appBackground)
                 .environment(\.colorScheme, .light)
         )
         renderer.scale = 3
@@ -52,7 +53,7 @@ private struct PixReceiptCard: View {
         VStack(spacing: Spacing.medium) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 52))
-                .foregroundStyle(Color(.income))
+                .foregroundStyle(Color.income)
                 .accessibilityHidden(true)
             Text("Pix enviado")
                 .font(.headline)
@@ -74,7 +75,7 @@ private struct PixReceiptCard: View {
 
             Text("Transação fictícia, sem valor financeiro.")
                 .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
+                .foregroundStyle(Color.textSecondary)
         }
         .surfaceCard()
     }

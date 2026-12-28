@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct StatementView: View {
@@ -28,7 +29,7 @@ struct StatementView: View {
                     DetailRow(
                         label: "Entradas",
                         value: CurrencyFormatter.string(from: viewModel.summary.income),
-                        valueColor: Color(.income)
+                        valueColor: Color.income
                     )
                     DetailRow(label: "Saídas", value: CurrencyFormatter.string(from: viewModel.summary.expense))
                     NavigationLink {
@@ -41,7 +42,7 @@ struct StatementView: View {
                     Text("Últimos 30 dias").sectionCaption()
                 }
                 .font(.subheadline)
-                .listRowBackground(Color(.surface))
+                .listRowBackground(Color.surface)
             }
 
             Picker("Tipo", selection: $viewModel.selectedKind) {
@@ -60,7 +61,7 @@ struct StatementView: View {
                 } header: {
                     Text(section.title()).sectionCaption()
                 }
-                .listRowBackground(Color(.surface))
+                .listRowBackground(Color.surface)
             }
         }
         .searchable(text: $viewModel.searchText, prompt: "Buscar")

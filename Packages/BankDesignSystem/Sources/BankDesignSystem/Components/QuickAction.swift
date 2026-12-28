@@ -1,22 +1,29 @@
 import SwiftUI
 
 /// Atalho redondo para uma jornada do banco.
-struct QuickAction: View {
+public struct QuickAction: View {
     let title: String
     let systemImage: String
-    var isProminent = false
+    let isProminent: Bool
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .title3) private var diameter = 56
 
-    var body: some View {
+    public init(title: String, systemImage: String, isProminent: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.isProminent = isProminent
+        self.action = action
+    }
+
+    public var body: some View {
         Button(action: action) {
             VStack(spacing: Spacing.small) {
                 Image(systemName: systemImage)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(isProminent ? Color(.onBrandPrimary) : Color(.brandPrimary))
+                    .foregroundStyle(isProminent ? Color.onBrandPrimary : Color.brandPrimary)
                     .frame(width: diameter, height: diameter)
-                    .background(isProminent ? Color(.brandPrimary) : Color(.surface), in: Circle())
+                    .background(isProminent ? Color.brandPrimary : Color.surface, in: Circle())
                 Text(title)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.primary)
@@ -33,5 +40,5 @@ struct QuickAction: View {
         QuickAction(title: "Cartões", systemImage: "creditcard") {}
     }
     .padding()
-    .background(Color(.appBackground))
+    .background(Color.appBackground)
 }

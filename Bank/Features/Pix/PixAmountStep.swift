@@ -1,3 +1,4 @@
+import BankDesignSystem
 import SwiftUI
 
 struct PixAmountStep: View {
@@ -16,7 +17,7 @@ struct PixAmountStep: View {
                     .accessibilityAddTraits(.isHeader)
                 if let recipient = viewModel.recipient {
                     Text("Para \(recipient.name)")
-                        .foregroundStyle(Color(.textSecondary))
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
 
@@ -24,7 +25,7 @@ struct PixAmountStep: View {
                 CurrencyField("Valor", amount: $viewModel.amount, textStyle: .largeTitle, focusesOnAppear: true)
                 Text("Saldo disponível: \(CurrencyFormatter.string(from: viewModel.balance))")
                     .font(.subheadline)
-                    .foregroundStyle(Color(.textSecondary))
+                    .foregroundStyle(Color.textSecondary)
             }
             .surfaceCard()
 

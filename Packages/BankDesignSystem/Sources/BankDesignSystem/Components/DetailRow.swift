@@ -1,14 +1,20 @@
 import SwiftUI
 
 /// Par de nome e valor. Com letras muito grandes, o valor vai para a linha de baixo.
-struct DetailRow: View {
+public struct DetailRow: View {
     let label: String
     let value: String
-    var valueColor: Color = .primary
+    let valueColor: Color
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    var body: some View {
+    public init(label: String, value: String, valueColor: Color = .primary) {
+        self.label = label
+        self.value = value
+        self.valueColor = valueColor
+    }
+
+    public var body: some View {
         let isStacked = typeSize.isAccessibilitySize
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
@@ -16,7 +22,7 @@ struct DetailRow: View {
 
         layout {
             Text(label)
-                .foregroundStyle(Color(.textSecondary))
+                .foregroundStyle(Color.textSecondary)
             Text(value)
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
