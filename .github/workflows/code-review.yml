@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: code-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Um push depois de voltar para rascunho não roda a revisão, então também não cancela a anterior.
+  cancel-in-progress: ${{ !github.event.pull_request.draft }}
 
 jobs:
   review:

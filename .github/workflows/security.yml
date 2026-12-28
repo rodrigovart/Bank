@@ -339,4 +339,10 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/auditoria" --silent || true
+          LABEL: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/auditoria
+        # Alguém pode já ter tirado a label. Outro erro aparece: com ela no PR, não dá para rodar de novo.
+        run: |
+          error=$(gh api -X DELETE "$LABEL" 2>&1 > /dev/null) || [[ "$error" == *"HTTP 404"* ]] || {
+            echo "::error::A label continua no PR: $error"
+            exit 1
+          }

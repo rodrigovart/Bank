@@ -84,8 +84,13 @@ jobs:
           mkdir -p .qa BankUITests/Exploration
           gh pr view "$PR" --repo "$REPO" --json title,body > .qa/pr.json
           gh pr diff "$PR" --repo "$REPO" > .qa/diff.patch
-          npm install --global @anthropic-ai/claude-code@2.1.352
           echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Em um passo sem segredos: os scripts de instalação dos pacotes herdariam o ambiente.
+      - name: Instalar o agente
+        if: ${{ !cancelled() && steps.agent.outputs.ready == 'true' }}
+        continue-on-error: true
+        run: npm install --global @anthropic-ai/claude-code@2.1.352
 
       # Só escreve na pasta de exploração e só roda o script de exploração. O resto é negado.
       - name: Testar com o agente
@@ -176,4 +181,10 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa" --silent || true
+          LABEL: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/qa
+        # Alguém pode já ter tirado a label. Outro erro aparece: com ela no PR, não dá para rodar de novo.
+        run: |
+          error=$(gh api -X DELETE "$LABEL" 2>&1 > /dev/null) || [[ "$error" == *"HTTP 404"* ]] || {
+            echo "::error::A label continua no PR: $error"
+            exit 1
+          }
