@@ -4,7 +4,7 @@ import SwiftUI
 struct CardsView: View {
     @StateObject var viewModel: CardsViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
-    @State private var notice: Notice?
+    @State private var notice: BankNotice?
 
     var body: some View {
         NavigationStack {
@@ -18,11 +18,11 @@ struct CardsView: View {
                         .padding(.vertical, Spacing.medium)
                     }
                 } else if let error = viewModel.errorMessage {
-                    ErrorStateView(message: error) { await viewModel.load() }
+                    BankErrorState(message: error) { await viewModel.load() }
                 } else if viewModel.isLoading {
-                    LoadingStateView()
+                    BankLoadingState()
                 } else {
-                    EmptyStateView("Nenhum cartão", icon: .card)
+                    BankEmptyState("Nenhum cartão", icon: .card)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,14 +53,14 @@ struct CardsView: View {
 
     private func details(of card: PaymentCard) -> some View {
         VStack(spacing: Spacing.medium) {
-            HighlightedValue(
+            BankHighlightedValue(
                 label: "Fatura atual",
                 value: HiddenAmount.text(for: card.invoiceAmount, isHidden: hidesAmounts)
             )
             .accessibilityAmount("Fatura atual", card.invoiceAmount, isHidden: hidesAmounts)
             .surfaceCard()
 
-            Card("Limite") {
+            BankCard("Limite") {
                 VStack(alignment: .leading, spacing: 12) {
                     // A barra mostraria quanto do limite já foi usado.
                     if !hidesAmounts {
@@ -68,12 +68,12 @@ struct CardsView: View {
                             .tint(Color.brandPrimary)
                             .accessibilityLabel("Limite usado")
                     }
-                    DetailRow(
+                    BankDetailRow(
                         label: "Disponível",
                         value: HiddenAmount.text(for: card.availableLimit, isHidden: hidesAmounts)
                     )
                     .accessibilityAmount("Disponível", card.availableLimit, isHidden: hidesAmounts)
-                    DetailRow(label: "Total", value: HiddenAmount.text(for: card.totalLimit, isHidden: hidesAmounts))
+                    BankDetailRow(label: "Total", value: HiddenAmount.text(for: card.totalLimit, isHidden: hidesAmounts))
                         .accessibilityAmount("Total", card.totalLimit, isHidden: hidesAmounts)
                 }
             }
@@ -85,14 +85,14 @@ struct CardsView: View {
                     set: { isBlocked in
                         Task {
                             guard let result = await viewModel.setBlocked(isBlocked, cardID: card.id) else { return }
-                            notice = Notice(result)
+                            notice = BankNotice(result)
                         }
                     }
                 ))
                 .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
                 BankText("Para desbloquear, confirmamos que é você.", .caption)
-                if let error = viewModel.errorMessage { InlineError(message: error) }
+                if let error = viewModel.errorMessage { BankInlineError(message: error) }
             }
             .surfaceCard()
         }
@@ -100,7 +100,7 @@ struct CardsView: View {
     }
 }
 
-private extension Notice {
+private extension BankNotice {
     init(_ result: CardBlockResult) {
         switch result {
         case .blocked: self.init(.success, "Cartão bloqueado")

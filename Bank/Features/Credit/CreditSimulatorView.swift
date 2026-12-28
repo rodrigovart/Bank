@@ -15,13 +15,13 @@ struct CreditSimulatorView: View {
                 }
 
                 Section {
-                    HighlightedValue(
+                    BankHighlightedValue(
                         label: "Parcela mensal",
                         value: CurrencyFormatter.string(from: viewModel.offer.installmentValue)
                     )
                     .foregroundStyle(Color.brandPrimary)
-                    DetailRow(label: "Taxa", value: "1,5% ao mês")
-                    DetailRow(label: "Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
+                    BankDetailRow(label: "Taxa", value: "1,5% ao mês")
+                    BankDetailRow(label: "Total a pagar", value: CurrencyFormatter.string(from: viewModel.offer.totalAmount))
                 } header: {
                     Text("Sua simulação").sectionCaption()
                 } footer: {

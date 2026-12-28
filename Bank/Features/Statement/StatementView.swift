@@ -9,9 +9,9 @@ struct StatementView: View {
         NavigationStack {
             Group {
                 if viewModel.transactions.isEmpty, let error = viewModel.errorMessage {
-                    ErrorStateView(message: error) { await viewModel.load() }
+                    BankErrorState(message: error) { await viewModel.load() }
                 } else if viewModel.transactions.isEmpty, viewModel.isLoading {
-                    LoadingStateView()
+                    BankLoadingState()
                 } else {
                     list
                 }
@@ -28,13 +28,13 @@ struct StatementView: View {
         List {
             if viewModel.searchText.isEmpty {
                 Section {
-                    DetailRow(
+                    BankDetailRow(
                         label: "Entradas",
                         value: HiddenAmount.text(for: viewModel.summary.income, isHidden: hidesAmounts),
                         valueColor: Color.income
                     )
                     .accessibilityAmount("Entradas", viewModel.summary.income, isHidden: hidesAmounts)
-                    DetailRow(
+                    BankDetailRow(
                         label: "Saídas",
                         value: HiddenAmount.text(for: viewModel.summary.expense, isHidden: hidesAmounts)
                     )
@@ -77,7 +77,7 @@ struct StatementView: View {
         .overlay {
             if viewModel.sections.isEmpty {
                 if viewModel.searchText.isEmpty {
-                    EmptyStateView("Nenhuma transação")
+                    BankEmptyState("Nenhuma transação")
                 } else {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 }

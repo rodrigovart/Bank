@@ -36,7 +36,7 @@ struct PixStepLayout<Content: View>: View {
     let buttonTitle: String
     let isEnabled: Bool
     let isWorking: Bool
-    var notice: Binding<Notice?> = .constant(nil)
+    var notice: Binding<BankNotice?> = .constant(nil)
     let action: () -> Void
     @ViewBuilder let content: Content
 

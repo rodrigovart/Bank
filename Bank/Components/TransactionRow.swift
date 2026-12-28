@@ -7,7 +7,7 @@ struct TransactionRow: View {
     var isAmountHidden = false
 
     var body: some View {
-        ListRow(
+        BankListRow(
             transaction.title,
             subtitle: transaction.category.rawValue,
             icon: transaction.category.icon,

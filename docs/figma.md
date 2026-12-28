@@ -13,7 +13,7 @@ Regras para levar uma tela do Figma para o Bank, e do Bank para o Figma. Vale pa
 ## Do Figma para o código
 
 1. Peça o contexto do quadro com `clientLanguages: "swift"` e `clientFrameworks: "swiftui"`, e veja também a imagem dele. Se os dois discordarem, vale a imagem.
-2. Reconheça o padrão do iOS: título grande com botão é `NavigationStack` com `toolbar`, barra de baixo é `TabView`, linhas repetidas são `List` ou `ListRow`.
+2. Reconheça o padrão do iOS: título grande com botão é `NavigationStack` com `toolbar`, barra de baixo é `TabView`, linhas repetidas são `List` ou `BankListRow`.
 3. Troque cada valor pelo token das tabelas abaixo.
 4. Liste o que não tem correspondência e resolva isso no design system primeiro.
 5. Escreva a View sem regra de negócio. O que calcula vai para a ViewModel.
@@ -85,26 +85,26 @@ Arquivos: `Components/BankText.swift` e `Components/TextRole.swift`. Todo texto 
 |---|---|
 | Texto | `BankText("…", .papel)` |
 | Card branco | `.surfaceCard()` |
-| Card com título e "Ver todas" | `Card("…", action: CardAction("Ver todas") { … })` |
+| Card com título e "Ver todas" | `BankCard("…", action: BankCardAction("Ver todas") { … })` |
 | Card em degradê | `.gradientCard()`, um por tela |
-| Linha com ícone redondo e valor | `ListRow`. Para uma transação, `TransactionRow` |
-| Nome à esquerda, valor à direita | `DetailRow` |
-| Nome em cima, valor grande embaixo | `HighlightedValue` |
+| Linha com ícone redondo e valor | `BankListRow`. Para uma transação, `TransactionRow` |
+| Nome à esquerda, valor à direita | `BankDetailRow` |
+| Nome em cima, valor grande embaixo | `BankHighlightedValue` |
 | Botão cheio, com contorno ou só texto | `.buttonStyle(.primary)`, `.secondary` ou `.text` |
 | Botão fixo embaixo | `.bottomBar { … }` |
-| Botão só com ícone | `TappableIcon`, com área de toque de 44 pt |
-| Atalho redondo com nome | `QuickAction` |
-| Campo de texto | `InputField`. Para dinheiro, `CurrencyField`, do app |
-| Selo sobre uma imagem | `StatusTag` |
+| Botão só com ícone | `BankTappableIcon`, com área de toque de 44 pt |
+| Atalho redondo com nome | `BankQuickAction` |
+| Campo de texto | `BankInputField`. Para dinheiro, `CurrencyField`, do app |
+| Selo sobre uma imagem | `BankStatusTag` |
 | Aviso passageiro | `.notice($notice)` |
-| Carregando, vazio e erro | `skeleton()` ou `LoadingStateView`, `EmptyStateView` e `ErrorStateView` |
+| Carregando, vazio e erro | `skeleton()` ou `BankLoadingState`, `BankEmptyState` e `BankErrorState` |
 
 Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow`, `BalanceCard` e `CurrencyField` são do app e ficam em `Bank/Components`.
 
 O catálogo, em `Example/` no design system, mostra cada componente em todos os estados e paletas. É o equivalente ao Storybook.
 
 ```swift
-Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.statement) }) {
+BankCard("Últimas transações", action: BankCardAction("Ver todas") { onSelectTab(.statement) }) {
     ForEach(transactions) { transaction in
         TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
     }
@@ -116,14 +116,14 @@ Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.sta
 São os Material Symbols, do Google, e não os SF Symbols. O app escolhe pelo significado em `BankIcon` (`Icons.swift`), e só esse arquivo conhece a biblioteca que os desenha.
 
 ```swift
-IconView(.success, size: 48)
+BankIconView(.success, size: 48)
 Label("Compartilhar", icon: .share)
 Image(icon: .home) // Só onde o sistema exige `Image`, como na barra de abas.
 ```
 
 - O nome diz para que serve: `.statement`, e não `receiptLong`.
 - Ícone novo entra como `case` em `BankIcon`. Não importe o SVG do Figma para o app.
-- O ícone é decorativo para o VoiceOver. Botão só com ícone usa `TappableIcon`, que tem nome.
+- O ícone é decorativo para o VoiceOver. Botão só com ícone usa `BankTappableIcon`, que tem nome.
 
 O protótipo de finanças usa ícones que ainda não existem em `BankIcon`: `account_balance`, `add`, `bolt`, `calendar_month`, `category`, `check`, `checkroom`, `chevron_left`, `chevron_right`, `confirmation_number`, `devices`, `donut_small`, `event_repeat`, `house`, `inventory_2`, `payments`, `radio_button_unchecked`, `redeem`, `school`, `search` e `spa`. Os de voltar, buscar e abrir uma linha já vêm prontos do iOS.
 
@@ -136,7 +136,7 @@ O protótipo de finanças usa ícones que ainda não existem em `BankIcon`: `acc
 ## Layout
 
 - O app é só para iPhone, em pé. Largura fixa não entra no código: use `maxWidth: .infinity` e `containerRelativeFrame`.
-- Com `typeSize.isAccessibilitySize`, o que está lado a lado passa a ficar empilhado. `ListRow`, `DetailRow` e `Card` já fazem isso.
+- Com `typeSize.isAccessibilitySize`, o que está lado a lado passa a ficar empilhado. `BankListRow`, `BankDetailRow` e `BankCard` já fazem isso.
 - Medida que acompanha a letra usa `@ScaledMetric`.
 - A tela usa `.appBackground()` e respeita "Reduzir movimento".
 

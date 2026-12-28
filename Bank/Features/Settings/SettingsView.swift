@@ -23,7 +23,7 @@ struct SettingsView: View {
                         Label {
                             Text(option.title)
                         } icon: {
-                            IconView(.swatch)
+                            BankIconView(.swatch)
                                 .foregroundStyle(Color.brandPrimary)
                                 .themePalette(option)
                         }

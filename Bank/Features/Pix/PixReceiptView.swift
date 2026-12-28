@@ -50,18 +50,18 @@ private struct PixReceiptCard: View {
 
     var body: some View {
         VStack(spacing: Spacing.medium) {
-            OutcomeMark(.success)
+            BankOutcomeMark(.success)
             BankText("Pix enviado", .heading)
             BankText(CurrencyFormatter.string(from: receipt.transaction.amount), .amount)
 
             Divider()
 
             VStack(spacing: 12) {
-                DetailRow(label: "Para", value: receipt.recipient.name)
-                DetailRow(label: "Instituição", value: receipt.recipient.institution)
-                DetailRow(label: receipt.recipient.key.typeName, value: receipt.recipient.key.displayText)
-                DetailRow(label: "Data", value: receipt.transaction.date.formatted(date: .abbreviated, time: .shortened))
-                DetailRow(label: "Código", value: String(receipt.transaction.id.uuidString.prefix(8)))
+                BankDetailRow(label: "Para", value: receipt.recipient.name)
+                BankDetailRow(label: "Instituição", value: receipt.recipient.institution)
+                BankDetailRow(label: receipt.recipient.key.typeName, value: receipt.recipient.key.displayText)
+                BankDetailRow(label: "Data", value: receipt.transaction.date.formatted(date: .abbreviated, time: .shortened))
+                BankDetailRow(label: "Código", value: String(receipt.transaction.id.uuidString.prefix(8)))
             }
 
             BankText("Transação fictícia, sem valor financeiro.", .caption)

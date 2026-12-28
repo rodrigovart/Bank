@@ -23,7 +23,7 @@ struct CardFace: View {
         .saturation(card.isBlocked ? 0 : 1)
         .overlay {
             if card.isBlocked {
-                StatusTag("Bloqueado", icon: .locked)
+                BankStatusTag("Bloqueado", icon: .locked)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
