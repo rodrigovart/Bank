@@ -162,4 +162,5 @@ A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não s
 - Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
 - O mesmo assunto não vira comentário e issue.
 - O título diz a melhoria, como em `Avisar quando o Pix falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
+- Toda issue tem o campo Type do GitHub preenchido, além das labels: `Bug` para defeito, `Feature` para melhoria que o usuário percebe e `Task` para o resto, como refatoração, testes, documentação e CI.
 - Na dúvida, não abra. Uma lista cheia de issues fracas deixa de ser lida.

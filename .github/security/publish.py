@@ -122,12 +122,14 @@ def main(path):
                 "title": issue_title(finding),
                 "body": finding_body(finding) + f"\n[Execução que encontrou]({os.environ['RUN_URL']}).",
                 "labels": ["security"],
+                "type": "Bug",
             })
             reported.append(f"- #{issue['number']}: {text(finding['title'])} (nova)")
         if len(new) > LIMIT:
             reported.append(f"- Mais {len(new) - LIMIT}, de gravidade menor, ficam para a próxima auditoria.")
         body = "\n".join([AUDIT_MARKER, *audit_lines(triage, reported)])
-        payload = {"title": "Auditoria de segurança: OWASP Mobile Top 10", "body": body[:65000], "labels": ["security"]}
+        payload = {"title": "Auditoria de segurança: OWASP Mobile Top 10", "body": body[:65000],
+                   "labels": ["security"], "type": "Task"}
         upsert([issue for issue in issues if issue["state"] == "open"], "issues", "issues/{0[number]}", AUDIT_MARKER, payload)
 
     with open(summary, "a") as file:
