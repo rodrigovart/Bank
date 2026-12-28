@@ -19,7 +19,7 @@ struct PixReceiptView: View {
             VStack(spacing: Spacing.small) {
                 if let image {
                     ShareLink(item: image, preview: SharePreview("Comprovante de Pix", image: image)) {
-                        Label("Compartilhar comprovante", systemImage: "square.and.arrow.up")
+                        Label("Compartilhar comprovante", icon: .share)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
@@ -54,10 +54,8 @@ private struct PixReceiptCard: View {
 
     var body: some View {
         VStack(spacing: Spacing.medium) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 52))
+            IconView(.success, size: 64)
                 .foregroundStyle(Color.income)
-                .accessibilityHidden(true)
             Text("Pix enviado")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)

@@ -12,10 +12,10 @@ struct SpendingView: View {
     var body: some View {
         ScrollView {
             if summary.spending.isEmpty {
-                ContentUnavailableView(
+                EmptyStateView(
                     "Nenhum gasto no período",
-                    systemImage: "chart.bar",
-                    description: Text("Suas saídas dos últimos 30 dias vão aparecer aqui.")
+                    icon: .chart,
+                    message: "Suas saídas dos últimos 30 dias vão aparecer aqui."
                 )
                 .containerRelativeFrame(.vertical)
             } else {

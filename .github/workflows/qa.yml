@@ -9,7 +9,6 @@ on:
     paths:
       - "Bank/**"
       - "BankUITests/**"
-      - "Packages/**"
       - "project.yml"
       - ".github/actions/**"
       - ".github/qa/**"

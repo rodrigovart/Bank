@@ -43,8 +43,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink { SettingsView() } label: {
-                    Image(systemName: "gearshape")
-                        .font(.title3)
+                    IconView(.settings, size: 24, relativeTo: .title3)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -54,10 +53,10 @@ struct HomeView: View {
             BalanceCard(account: account, isHidden: $hidesAmounts)
 
             LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
-                QuickAction(title: "Pix", systemImage: "arrow.left.arrow.right", isProminent: true) { showingPix = true }
-                QuickAction(title: "Extrato", systemImage: "list.bullet.rectangle") { onSelectTab(.statement) }
-                QuickAction(title: "Cartões", systemImage: "creditcard") { onSelectTab(.cards) }
-                QuickAction(title: "Crédito", systemImage: "percent") { onSelectTab(.credit) }
+                QuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }
+                QuickAction(title: "Extrato", icon: .statement) { onSelectTab(.statement) }
+                QuickAction(title: "Cartões", icon: .card) { onSelectTab(.cards) }
+                QuickAction(title: "Crédito", icon: .credit) { onSelectTab(.credit) }
             }
 
             recentTransactions(transactions)

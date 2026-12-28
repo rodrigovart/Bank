@@ -23,7 +23,7 @@ struct SettingsView: View {
                         Label {
                             Text(option.title)
                         } icon: {
-                            Image(systemName: "circle.fill")
+                            IconView(.swatch)
                                 .foregroundStyle(Color.brandPrimary)
                                 .themePalette(option)
                         }

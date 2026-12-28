@@ -40,11 +40,11 @@ Bank/
 ├── Components/           # Componentes que usam os modelos do banco
 ├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
 └── Resources/            # Ícone e cor de destaque
-Packages/
-└── BankDesignSystem/     # Cores, espaçamentos e componentes, em um pacote Swift
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
 ```
+
+Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria. O `project.yml` escolhe qual usar.
 
 ### Decisões
 
@@ -76,7 +76,7 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+, sem dependências externas.
+Swift 5, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 

@@ -20,7 +20,7 @@ struct CardsView: View {
                 } else if viewModel.isLoading {
                     ProgressView("Carregando...")
                 } else {
-                    ContentUnavailableView("Nenhum cartão", systemImage: "creditcard")
+                    EmptyStateView("Nenhum cartão", icon: .card)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
