@@ -104,8 +104,8 @@ final class BankUITests: XCTestCase {
         XCTAssertTrue(selectedOption("Automático").waitForExistence(timeout: 5))
         XCTAssertTrue(selectedOption("Verde").exists)
 
-        app.staticTexts["Escuro"].tap()
-        app.staticTexts["Azul"].tap()
+        option("Escuro").tap()
+        option("Azul").tap()
         XCTAssertTrue(selectedOption("Escuro").waitForExistence(timeout: 5))
         XCTAssertTrue(selectedOption("Azul").waitForExistence(timeout: 5))
         capture("ajustes-escuro-azul")
@@ -113,6 +113,11 @@ final class BankUITests: XCTestCase {
         app.navigationBars["Ajustes"].buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 5))
         capture("inicio-escuro-azul")
+    }
+
+    /// O tipo da linha de um `Picker` varia com o conteúdo dela: a busca é só pelo nome.
+    private func option(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any)[label].firstMatch
     }
 
     private func selectedOption(_ label: String) -> XCUIElement {
