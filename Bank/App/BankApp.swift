@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct BankApp: App {
     @StateObject private var container = AppContainer()
+    private let privacyShield = PrivacyShield()
 
     var body: some Scene {
         WindowGroup {

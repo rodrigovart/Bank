@@ -7,7 +7,7 @@ struct HomeView: View {
     let onSelectTab: (AppTab) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AppStorage("hidesAmounts") private var hidesAmounts = false
+    @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var showingPix = false
 
     var body: some View {
@@ -42,7 +42,7 @@ struct HomeView: View {
                 NavigationLink { SettingsView() } label: { TappableIcon("Ajustes", icon: .settings) }
             }
 
-            BalanceCard(account: account, isHidden: $hidesAmounts)
+            BalanceCard(account: account, isHidden: hidesAmounts)
 
             LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
                 QuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }

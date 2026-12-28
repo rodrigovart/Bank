@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CardsView: View {
     @StateObject var viewModel: CardsViewModel
+    @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var notice: Notice?
 
     var body: some View {
@@ -28,6 +29,7 @@ struct CardsView: View {
             .appBackground()
             .notice($notice)
             .navigationTitle("Cartões")
+            .toolbar { HideAmountsButton() }
             .task { await viewModel.observe() }
         }
     }
@@ -51,16 +53,28 @@ struct CardsView: View {
 
     private func details(of card: BankCard) -> some View {
         VStack(spacing: Spacing.medium) {
-            HighlightedValue(label: "Fatura atual", value: CurrencyFormatter.string(from: card.invoiceAmount))
-                .surfaceCard()
+            HighlightedValue(
+                label: "Fatura atual",
+                value: HiddenAmount.text(for: card.invoiceAmount, isHidden: hidesAmounts)
+            )
+            .accessibilityAmount("Fatura atual", card.invoiceAmount, isHidden: hidesAmounts)
+            .surfaceCard()
 
             Card("Limite") {
                 VStack(alignment: .leading, spacing: 12) {
-                    ProgressView(value: card.usedLimitFraction)
-                        .tint(Color.brandPrimary)
-                        .accessibilityLabel("Limite usado")
-                    DetailRow(label: "Disponível", value: CurrencyFormatter.string(from: card.availableLimit))
-                    DetailRow(label: "Total", value: CurrencyFormatter.string(from: card.totalLimit))
+                    // A barra mostraria quanto do limite já foi usado.
+                    if !hidesAmounts {
+                        ProgressView(value: card.usedLimitFraction)
+                            .tint(Color.brandPrimary)
+                            .accessibilityLabel("Limite usado")
+                    }
+                    DetailRow(
+                        label: "Disponível",
+                        value: HiddenAmount.text(for: card.availableLimit, isHidden: hidesAmounts)
+                    )
+                    .accessibilityAmount("Disponível", card.availableLimit, isHidden: hidesAmounts)
+                    DetailRow(label: "Total", value: HiddenAmount.text(for: card.totalLimit, isHidden: hidesAmounts))
+                        .accessibilityAmount("Total", card.totalLimit, isHidden: hidesAmounts)
                 }
             }
 
@@ -77,7 +91,7 @@ struct CardsView: View {
                 ))
                 .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
-                Text("Você pode desbloquear quando quiser.")
+                Text("Para desbloquear, confirmamos que é você.")
                     .textRole(.caption)
                 if let error = viewModel.errorMessage { InlineError(message: error) }
             }

@@ -4,7 +4,7 @@ import SwiftUI
 /// Saldo da conta em destaque, com opção de ocultar o valor.
 struct BalanceCard: View {
     let account: Account
-    @Binding var isHidden: Bool
+    let isHidden: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
@@ -13,11 +13,7 @@ struct BalanceCard: View {
                     .foregroundStyle(.white)
                     .textRole(.detail)
                 Spacer()
-                Button {
-                    isHidden.toggle()
-                } label: {
-                    TappableIcon(isHidden ? "Mostrar valores" : "Ocultar valores", icon: isHidden ? .hidden : .visible)
-                }
+                HideAmountsButton()
             }
 
             Text(isHidden ? HiddenAmount.text : account.formattedBalance)
@@ -33,11 +29,6 @@ struct BalanceCard: View {
     }
 }
 
-enum HiddenAmount {
-    static let text = "R$ ••••"
-    static let accessibilityLabel = "Valor oculto"
-}
-
 #Preview {
-    BalanceCard(account: SeedData.account, isHidden: .constant(false)).padding()
+    BalanceCard(account: SeedData.account, isHidden: false).padding()
 }

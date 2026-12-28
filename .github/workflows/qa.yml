@@ -1,7 +1,7 @@
 name: QA
 
 # Roda os testes de interface, explora o que o PR mudou com um agente e comenta o resultado, com
-# capturas de tela. Nunca trava o merge.
+# capturas de tela. Se está tudo certo, aprova. Nunca trava o merge.
 # O agente e as instruções dele vêm do Bank-Agents, no commit fixado abaixo, e não do código do PR.
 # Roda quando o PR abre. Para rodar de novo, ponha a label `qa`: ela sai sozinha no fim.
 on:
@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: rodrigovart/Bank-Agents/.github/workflows/qa.yml@4b71fc3600e8aa097933f4063b873f4414eb06f8 # 0.1.0
+    uses: rodrigovart/Bank-Agents/.github/workflows/qa.yml@25f73d50a5a37998a55a95e0ee2478a6ae23dc1d # 0.2.1
     with:
       project: bank
     secrets:

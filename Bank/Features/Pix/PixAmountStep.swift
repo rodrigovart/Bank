@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PixAmountStep: View {
     @ObservedObject var viewModel: PixViewModel
+    @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
 
     var body: some View {
         PixStepLayout(
@@ -21,8 +22,9 @@ struct PixAmountStep: View {
 
             VStack(alignment: .leading, spacing: Spacing.small) {
                 CurrencyField("Valor", amount: $viewModel.amount, textStyle: .largeTitle, focusesOnAppear: true)
-                Text("Saldo disponível: \(CurrencyFormatter.string(from: viewModel.balance))")
+                Text("Saldo disponível: \(HiddenAmount.text(for: viewModel.balance, isHidden: hidesAmounts))")
                     .textRole(.detail)
+                    .accessibilityAmount("Saldo disponível", viewModel.balance, isHidden: hidesAmounts)
             }
             .surfaceCard()
 

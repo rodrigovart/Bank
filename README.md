@@ -23,14 +23,22 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 
 ## O que o app faz
 
-- **Início:** saldo com opção de ocultar, atalhos e últimas transações
+- **Início:** saldo, atalhos e últimas transações
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações por dia, busca, filtro e gastos por categoria
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
+- **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas
 - **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
+
+## Novidades da 0.1.2
+
+- "Ocultar valores" vale em todas as telas, e não só no Início
+- A miniatura do app no seletor do iPhone não mostra seus dados
+- Desbloquear o cartão pede Face ID, Touch ID ou senha
+- O banco de dados do app fica cifrado com o iPhone bloqueado e não vai para o backup
 
 ## Novidades da 0.1.0
 
@@ -106,7 +114,7 @@ Cada PR passa por build e testes e por uma revisão automática, que segue as re
 
 O build e os testes unitários só rodam quando o PR mexe no app, nos testes ou no projeto.
 
-Quando o PR abre, o QA roda os testes de interface e comenta o resultado com capturas de tela. Um agente explica as falhas, explora no simulador o que o PR mudou e mostra os problemas que encontrou, com os passos e a imagem. Ele informa, mas não trava o merge, e um push novo não o repete: ponha a label `qa` antes de mesclar se o app mudou depois do comentário. A label só tem efeito em PR que muda o app, os testes de interface ou o próprio QA. O comentário traz também o tempo de abertura do app, só como informação. As imagens ficam na branch `qa-capturas`, que é automática.
+Quando o PR abre, o QA roda os testes de interface e comenta o resultado com capturas de tela. Um agente explica as falhas, explora no simulador o que o PR mudou e mostra os problemas que encontrou, com os passos e a imagem. Se os testes passaram e não há problema novo, o QA aprova o PR. Ele não trava o merge, e um push novo não o repete: ponha a label `qa` antes de mesclar se o app mudou depois do comentário. A label só tem efeito em PR que muda o app, os testes de interface ou o próprio QA. O comentário traz também o tempo de abertura do app, só como informação. As imagens ficam na branch `qa-capturas`, que é automática.
 
 Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10, com o código-fonte (white box) e só com o app (black box). Ela lê o código e o app compilado e também ataca o app rodando no simulador. Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
 

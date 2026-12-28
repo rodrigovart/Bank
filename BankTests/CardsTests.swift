@@ -16,7 +16,7 @@ final class CardsTests: XCTestCase {
     func testBlockingChangesTheGivenCardEvenIfTheSelectionMoved() async {
         let repository = BankRepositoryStub()
         repository.cards = [card("1"), card("2")]
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         await viewModel.load()
         let tappedID = repository.cards[1].id
         viewModel.selectedID = repository.cards[0].id
@@ -30,11 +30,67 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(viewModel.cards.map(\.isBlocked), [false, false])
     }
 
+    func testUnblockingNeedsAuthentication() async {
+        let repository = BankRepositoryStub()
+        repository.cards = [card("1")]
+        repository.cards[0].isBlocked = true
+        let authenticator = AuthenticatorStub()
+        authenticator.error = AuthenticationError.failed
+        let viewModel = CardsViewModel(repository: repository, authenticator: authenticator)
+        await viewModel.load()
+        let id = repository.cards[0].id
+
+        let refused = await viewModel.setBlocked(false, cardID: id)
+        XCTAssertEqual(refused, .failed("Não conseguimos confirmar que é você. Tente novamente."))
+
+        authenticator.error = AuthenticationError.cancelled
+        let cancelled = await viewModel.setBlocked(false, cardID: id)
+        XCTAssertNil(cancelled, "Quem cancelou não precisa de aviso")
+
+        XCTAssertEqual(repository.setCardCount, 0)
+        XCTAssertEqual(viewModel.cards.map(\.isBlocked), [true])
+        XCTAssertFalse(viewModel.isUpdating)
+    }
+
+    func testBlockingDoesNotNeedAuthentication() async {
+        let repository = BankRepositoryStub()
+        repository.cards = [card("1")]
+        let authenticator = AuthenticatorStub()
+        authenticator.error = AuthenticationError.failed
+        let viewModel = CardsViewModel(repository: repository, authenticator: authenticator)
+        await viewModel.load()
+
+        let result = await viewModel.setBlocked(true, cardID: repository.cards[0].id)
+
+        XCTAssertEqual(result, .blocked)
+    }
+
+    func testRepeatedUnblockAuthenticatesAndUpdatesOnlyOnce() async {
+        let repository = BankRepositoryStub()
+        repository.cards = [card("1")]
+        repository.cards[0].isBlocked = true
+        let authenticator = AuthenticatorStub()
+        authenticator.delay = .milliseconds(50)
+        var authentications = 0
+        authenticator.onAuthenticate = { authentications += 1 }
+        let viewModel = CardsViewModel(repository: repository, authenticator: authenticator)
+        await viewModel.load()
+        let id = repository.cards[0].id
+
+        async let first = viewModel.setBlocked(false, cardID: id)
+        async let second = viewModel.setBlocked(false, cardID: id)
+        let results = await [first, second]
+
+        XCTAssertEqual(results.compactMap { $0 }, [.unblocked])
+        XCTAssertEqual(authentications, 1)
+        XCTAssertEqual(repository.setCardCount, 1)
+    }
+
     func testRepeatedActionUpdatesTheCardOnlyOnce() async {
         let repository = BankRepositoryStub()
         repository.cards = [card("1")]
         repository.setCardDelay = .milliseconds(50)
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         await viewModel.load()
         let id = repository.cards[0].id
 
@@ -52,7 +108,7 @@ final class CardsTests: XCTestCase {
         let repository = BankRepositoryStub()
         repository.cards = [card("1")]
         repository.setCardDelay = .seconds(5)
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         await viewModel.load()
         let id = repository.cards[0].id
 
@@ -69,7 +125,7 @@ final class CardsTests: XCTestCase {
     func testFailureKeepsTheCardAsItWas() async {
         let repository = BankRepositoryStub()
         repository.cards = [card("1")]
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         await viewModel.load()
         repository.error = BankError.unavailable
 
@@ -81,7 +137,7 @@ final class CardsTests: XCTestCase {
 
     func testLateResponseDoesNotReplaceANewerOne() async throws {
         let repository = BankRepositoryStub()
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         repository.cards = [card("1")]
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }
@@ -98,7 +154,7 @@ final class CardsTests: XCTestCase {
 
     func testLoadingStaysOnUntilTheNewestResponse() async throws {
         let repository = BankRepositoryStub()
-        let viewModel = CardsViewModel(repository: repository)
+        let viewModel = CardsViewModel(repository: repository, authenticator: AuthenticatorStub())
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }
         try await waitUntil { repository.heldFetchCount == 1 }

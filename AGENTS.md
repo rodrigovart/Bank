@@ -30,6 +30,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
 - **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que usa um modelo do banco, como `TransactionRow`, fica em `Bank/Components`.
+- Tela que vem do Figma segue o [guia do Figma](docs/figma.md): quais tokens, componentes e ícones usar.
 
 ## SOLID neste projeto
 
