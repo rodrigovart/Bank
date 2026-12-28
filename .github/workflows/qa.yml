@@ -43,6 +43,11 @@ jobs:
           xcodebuild build-for-testing -project Bank.xcodeproj -scheme Bank \
             -destination "$DESTINATION" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify
 
+      # `-b` liga o simulador se o início em segundo plano tiver falhado.
+      - name: Esperar o simulador
+        timeout-minutes: 15
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+
       # A segunda tentativa separa defeito de teste instável, e o relatório mostra os dois.
       - name: Testar
         run: |
