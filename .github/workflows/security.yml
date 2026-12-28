@@ -174,7 +174,7 @@ jobs:
       github.event_name != 'pull_request' ||
       (github.event.label.name == 'auditoria' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: macos-15
-    timeout-minutes: 100
+    timeout-minutes: 130
     env:
       # Compilar e rodar um ataque passa do limite padrão de 2 minutos.
       BASH_DEFAULT_TIMEOUT_MS: "600000"
@@ -213,7 +213,7 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/white-box/source"
 
       - name: Atacar sem o código
-        timeout-minutes: 35
+        timeout-minutes: 50
         working-directory: ${{ runner.temp }}/black-box
         env:
           PROBE: "1"
@@ -225,7 +225,7 @@ jobs:
       # Roda mesmo que a anterior falhe, desde que o app tenha compilado.
       - name: Atacar com o código
         if: ${{ !cancelled() && env.PROBE_APP != '' }}
-        timeout-minutes: 35
+        timeout-minutes: 50
         working-directory: ${{ runner.temp }}/white-box
         env:
           PROBE: "1"

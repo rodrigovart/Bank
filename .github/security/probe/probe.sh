@@ -8,7 +8,7 @@ cd "$(dirname "$0")" || exit 1
 unset CLAUDE_CODE_OAUTH_TOKEN GH_TOKEN
 app_id=com.rodrigovart.Bank
 
-limit=8
+limit=6
 attempt=$(($(cat .attempts 2> /dev/null || echo 0) + 1))
 if [ "$attempt" -gt "$limit" ]; then
   echo "Limite de $limit execuções atingido. Conclua com o que já viu."

@@ -6,14 +6,16 @@ set -euo pipefail
 command -v claude > /dev/null || npm install --global --silent @anthropic-ai/claude-code@2.1.352
 
 tools=(--tools "Read,Glob,Grep")
+turns=80
 if [ -n "${PROBE:-}" ]; then
   tools=(--tools "Read,Glob,Grep,Write,Edit,Bash" --allowedTools "Edit(./Tests/**),Bash(./probe.sh),Bash(./probe.sh --fresh)")
+  turns=120
 fi
 
 raw=$(mktemp)
 # Com `dontAsk`, ler fora da pasta atual, escrever e rodar comandos são negados.
 claude --print --output-format json --json-schema "$(cat "$2")" \
-  --max-turns 80 --permission-mode dontAsk --setting-sources user --strict-mcp-config \
+  --max-turns "$turns" --permission-mode dontAsk --setting-sources user --strict-mcp-config \
   "${tools[@]}" < "$1" > "$raw" || true
 # Só números no log, que é público.
 jq -c '{subtype, is_error, num_turns, duration_ms, denied: [.permission_denials[]?.tool_name]}' "$raw" || true
