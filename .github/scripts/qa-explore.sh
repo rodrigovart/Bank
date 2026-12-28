@@ -11,14 +11,20 @@ if [ "$attempt" -gt "$limit" ]; then
   echo "Limite de $limit execuções atingido. Conclua com o que já viu."
   exit 1
 fi
-echo "$attempt" > .qa/attempts
+# Erro de compilação ou código recusado não gasta uma execução, mas também tem limite.
+calls=$(($(cat .qa/calls 2> /dev/null || echo 0) + 1))
+echo "$calls" > .qa/calls
+if [ "$calls" -gt $((limit * 3)) ]; then
+  echo "Muitas tentativas sem rodar. Conclua com o que já viu."
+  exit 1
+fi
 out=".qa/explore-$attempt"
 mkdir -p "$out" report/images
 
 # O agente lê o texto do PR, que pode tentar enganá-lo. Um teste de tela não precisa de processos,
 # arquivos nem rede, então quem usa isso não roda. É uma barreira a mais, não uma garantia: o
 # que protege de verdade é só PRs do próprio repositório receberem o segredo.
-blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Darwin|Network|ObjectiveC)'
+blocked='posix_spawn|popen|system\(|dlopen|dlsym|sysctl|proc_|getenv|ProcessInfo|FileManager|FileHandle|fopen|contentsOf|InputStream|environ|(^|[^.[:alnum:]_])(open|openat|read|pread)\(|URLSession|URLRequest|NWConnection|CFStream|socket\(|NSClassFromString|NSSelectorFromString|@_silgen_name|import +(Network|ObjectiveC)|Darwin'
 if grep -nE "$blocked" -r BankUITests/Exploration; then
   echo "O teste de exploração usa algo que um teste de tela não precisa. Tire essas linhas."
   exit 1
@@ -33,6 +39,7 @@ if ! xcodebuild build-for-testing "${xcode[@]}" CODE_SIGNING_ALLOWED=NO > "$out/
   exit 1
 fi
 
+echo "$attempt" > .qa/attempts
 xcodebuild test-without-building "${xcode[@]}" -only-testing:BankUITests/ExplorationTests \
   -resultBundlePath "$out/result.xcresult" > "$out/test.log" 2>&1
 python3 .github/scripts/qa-report.py "$out/result.xcresult" "$out" || { tail -20 "$out/test.log"; exit 1; }

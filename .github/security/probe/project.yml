@@ -1,0 +1,22 @@
+# Projeto só com testes de tela. Ele ataca o app já instalado e não conhece o código dele.
+name: Probe
+options:
+  bundleIdPrefix: com.rodrigovart
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  Probe:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Support, Tests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  Probe:
+    build:
+      targets:
+        Probe: [test]
+    test:
+      targets: [Probe]

@@ -9,7 +9,7 @@ on:
       - "BankTests/**"
       - "BankUITests/**"
       - "project.yml"
-      - ".github/actions/prepare-ios/**"
+      - ".github/actions/**"
       - ".github/workflows/ci.yml"
   push:
     branches: [master, develop]
@@ -18,7 +18,7 @@ on:
       - "BankTests/**"
       - "BankUITests/**"
       - "project.yml"
-      - ".github/actions/prepare-ios/**"
+      - ".github/actions/**"
       - ".github/workflows/ci.yml"
 
 permissions:

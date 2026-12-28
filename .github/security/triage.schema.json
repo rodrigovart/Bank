@@ -138,6 +138,8 @@
               "enum": [
                 "white box",
                 "black box",
+                "white box com o app rodando",
+                "black box com o app rodando",
                 "CodeQL"
               ]
             }
