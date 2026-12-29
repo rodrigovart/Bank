@@ -12,4 +12,9 @@ extension Date {
             .day().month(.wide)
         return formatted(isSameYear ? style : style.year())
     }
+
+    /// Para o meio de uma frase: "31 de dezembro".
+    var dayAndMonth: String { formatted(Date.FormatStyle(locale: Locale(identifier: "pt_BR")).day().month(.wide)) }
+
+    var dayNumber: Int { Calendar.current.component(.day, from: self) }
 }

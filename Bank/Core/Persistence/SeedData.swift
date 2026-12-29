@@ -28,6 +28,23 @@ enum SeedData {
         PaymentCard(id: UUID(), institution: "Bank", type: .virtual, lastDigits: "9012", holderName: "RODRIGO VART", invoiceAmount: 0, availableLimit: 8_000, isBlocked: false),
     ]
 
+    static let bills = [
+        bill("Aluguel", .rent, 1_800, dueDay: 5, account.source),
+        bill("Academia", .health, 109.90, dueDay: 8, secondAccount.source),
+        bill("Conta de luz", .utilities, 187.22, varies: true, dueDay: 10, account.source),
+        bill("Internet", .utilities, 119.90, dueDay: 15, secondAccount.source),
+        bill("Curso de inglês", .education, 180, dueDay: 22, account.source),
+        bill("Assinatura de streaming", .subscriptions, 54.90, dueDay: 28, cards[0].source),
+    ]
+
+    private static func bill(
+        _ name: String, _ category: TransactionCategory, _ amount: Decimal, varies: Bool = false, dueDay: Int, _ source: TransactionSource
+    ) -> RecurringBill {
+        RecurringBill(
+            id: UUID(), name: name, amount: amount, amountVaries: varies, dueDay: dueDay, category: category, source: source
+        )
+    }
+
     /// Como o banco mandaria: sem dizer o que é fatura ou transferência. O app reconhece.
     static func transactions(now: Date = Date()) -> [ImportedTransaction] {
         let main = account.source
@@ -47,7 +64,14 @@ enum SeedData {
             )
         }
 
-        return [
+        // No mesmo dia de três meses seguidos, para o app perguntar se é uma conta fixa.
+        let storage = (0..<3).compactMap { months -> ImportedTransaction? in
+            let latest = now.addingTimeInterval(-3600 * 80)
+            guard let date = Calendar.current.date(byAdding: .month, value: -months, to: latest) else { return nil }
+            return make("Armazenamento na nuvem", .subscriptions, 9.90, .expense, card, hoursAgo: now.timeIntervalSince(date) / 3600)
+        }
+
+        return storage + [
             make("Padaria", .restaurants, 38.40, .expense, card, isPending: true, hoursAgo: 1),
             make("Assinatura de streaming", .subscriptions, 54.90, .expense, card, hoursAgo: 2),
             make("Pix recebido — Ana", .other, 250, .income, main, hoursAgo: 5),

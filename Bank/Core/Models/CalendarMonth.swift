@@ -16,6 +16,25 @@ struct CalendarMonth: Hashable, Comparable, Identifiable {
         self.calendar = calendar
     }
 
+    /// O mês anterior.
+    var previous: CalendarMonth {
+        CalendarMonth(containing: calendar.date(byAdding: .month, value: -1, to: start) ?? start, calendar: calendar)
+    }
+
+    var lastDay: Date { date(ofDay: 31) }
+
+    /// O começo do dia pedido ou, se o mês não chega até ele, do último.
+    func date(ofDay day: Int) -> Date {
+        let last = calendar.range(of: .day, in: .month, for: start)?.count ?? 28
+        return calendar.date(byAdding: .day, value: min(max(day, 1), last) - 1, to: start) ?? start
+    }
+
+    /// Quantos dias faltam para o mês acabar, contando o de `date`.
+    func daysLeft(from date: Date) -> Int {
+        guard contains(date) else { return 0 }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: end).day ?? 0
+    }
+
     func contains(_ date: Date) -> Bool {
         date >= start && date < end
     }

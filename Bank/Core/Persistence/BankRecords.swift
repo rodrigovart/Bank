@@ -62,6 +62,10 @@ final class TransactionRecord {
     /// O identificador no banco, que só vale junto com `sourceID`. `nil` no que nasceu no app, como um Pix ou um lançamento à mão.
     var externalID: String?
     var isManual: Bool = false
+    /// A conta fixa que este lançamento pagou.
+    var billID: UUID?
+    /// Nasceu de um toque em "paga": some quando a pessoa desmarca ou quando chega o lançamento de verdade.
+    var isBillPlaceholder: Bool = false
 
     init(_ transaction: Transaction, externalID: String? = nil) {
         self.externalID = externalID
@@ -78,6 +82,7 @@ final class TransactionRecord {
         isPending = transaction.isPending
         countsInTotalsChoice = transaction.countsInTotalsChoice
         isManual = transaction.isManual
+        billID = transaction.billID
     }
 
     var importedKey: ImportedTransaction.Key? {
@@ -109,7 +114,8 @@ final class TransactionRecord {
             installment: installment,
             isPending: isPending,
             countsInTotalsChoice: countsInTotalsChoice,
-            isManual: isManual
+            isManual: isManual,
+            billID: billID
         )
     }
 
@@ -175,6 +181,63 @@ final class PlaceRuleRecord {
     init(place: String, categoryID: String) {
         self.place = place
         self.categoryID = categoryID
+    }
+}
+
+@Model
+final class BillRecord {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var amountInCents: Int
+    var amountVaries: Bool
+    var dueDay: Int
+    var categoryID: String
+    /// `nil` só se a conta fixa foi gravada sem origem, o que o repositório recusa.
+    var sourceID: UUID?
+
+    init(_ bill: RecurringBill) {
+        id = bill.id
+        name = bill.name
+        amountInCents = bill.amount.cents
+        amountVaries = bill.amountVaries
+        dueDay = bill.dueDay
+        categoryID = bill.category.id
+        sourceID = bill.source?.id
+    }
+
+    func update(with bill: RecurringBill) {
+        name = bill.name
+        amountInCents = bill.amount.cents
+        amountVaries = bill.amountVaries
+        dueDay = bill.dueDay
+        categoryID = bill.category.id
+        sourceID = bill.source?.id
+    }
+
+    /// Para reconhecer o lançamento que a pagou.
+    var place: String { TransactionPlace.key(for: name) }
+
+    func model(source: TransactionSource?, category: TransactionCategory) -> RecurringBill {
+        RecurringBill(
+            id: id,
+            name: name,
+            amount: Decimal(cents: amountInCents),
+            amountVaries: amountVaries,
+            dueDay: dueDay,
+            category: category,
+            source: source
+        )
+    }
+}
+
+/// Um gasto repetido que a pessoa disse não ser conta fixa.
+@Model
+final class DismissedBillRecord {
+    /// Vem de `TransactionPlace.key(for:)`.
+    @Attribute(.unique) var place: String
+
+    init(place: String) {
+        self.place = place
     }
 }
 

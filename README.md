@@ -20,11 +20,17 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
   <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
   <img src="docs/images/credito-laranja.png" width="19%" alt="Simulação de crédito com a paleta laranja">
 </p>
+<p>
+  <img src="docs/images/contas-fixas.png" width="19%" alt="Contas fixas do mês, com o que falta pagar e uma sugestão">
+  <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
+</p>
 
 ## O que o app faz
 
 - **Mês:** quanto entrou, quanto saiu e o que sobrou, com o saldo de cada banco, as faturas abertas e um gráfico de para onde o dinheiro foi
 - **Lançar à mão:** registre um gasto ou uma entrada em dinheiro, ou o que o banco não traz. O que você lançou também pode ser apagado, e o saldo do banco não muda
+- **Contas fixas:** o que falta pagar no mês e quando vence. O app marca sozinho a que aparece no Extrato com o mesmo nome e pergunta sobre um gasto que se repete
+- **Orçamento:** quanto ainda dá para gastar no mês e por dia, já separando as contas fixas a pagar, e como está cada categoria
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e gastos por categoria
 - **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
@@ -68,7 +74,7 @@ Bank/
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Pix, Statement, TransactionDetail, NewTransaction, Cards, Credit, Settings, Categories
+├── Features/             # Home, Pix, Statement, TransactionDetail, NewTransaction, Bills, Budget, Cards, Credit, Settings, Categories
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade

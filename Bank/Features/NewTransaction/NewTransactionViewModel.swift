@@ -22,6 +22,7 @@ final class NewTransactionViewModel: ObservableObject {
     @Published var title = "" { didSet { titleError = nil } }
     /// Zero é hoje, e -1 é ontem.
     @Published var dayOffset = 0
+    @Published var repeatsMonthly = false
     @Published private var chosenCategoryID: String?
     @Published private var chosenSourceID: UUID?
 
@@ -76,7 +77,11 @@ final class NewTransactionViewModel: ObservableObject {
         guard isValid() else { return .invalid }
         isSaving = true
         defer { isSaving = false }
-        let new = NewTransaction(title: title, amount: amount, kind: kind, categoryID: categoryID, sourceID: sourceID, date: date)
+        let new = NewTransaction(
+            title: title, amount: amount, kind: kind, categoryID: categoryID, sourceID: sourceID, date: date,
+            // Escondido em uma entrada, não vale.
+            repeatsMonthly: kind == .expense && repeatsMonthly
+        )
         do {
             try await repository.addTransaction(new)
             return .saved

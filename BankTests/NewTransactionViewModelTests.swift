@@ -61,6 +61,18 @@ final class NewTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.sourceID, TransactionSource.cash.id)
     }
 
+    func testOnlyAnExpenseRepeatsEveryMonth() async {
+        let viewModel = NewTransactionViewModel(repository: repository)
+        await viewModel.load()
+        viewModel.title = "Condomínio"
+        viewModel.amount = 420
+        viewModel.repeatsMonthly = true
+        _ = await viewModel.save()
+        viewModel.kind = .income
+        _ = await viewModel.save()
+        XCTAssertEqual(repository.added.map(\.repeatsMonthly), [true, false], "Em uma entrada, a escolha está escondida")
+    }
+
     func testAnotherDayKeepsTheOrderOfTheStatement() async throws {
         let viewModel = await makeLoaded()
         viewModel.dayOffset = -1

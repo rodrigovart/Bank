@@ -45,6 +45,14 @@ final class OldStoreTests: XCTestCase {
         let manual = try await repository.fetchTransactions().first { $0.isManual }
         XCTAssertEqual(manual?.source, .cash)
 
+        let noBills = try await repository.fetchBills()
+        XCTAssertEqual(noBills, [], "Quem já usa o app não recebe contas de exemplo")
+        let bill = RecurringBill.sample()
+        try await repository.addBill(bill)
+        try await repository.setBill(id: bill.id, isPaid: true)
+        let paid = try await repository.fetchTransactions().first { $0.billID == bill.id }
+        XCTAssertEqual(paid?.title, bill.name)
+
         let sent = try await repository.sendPix(to: .ana, amount: 23)
         let after = try await repository.fetchAccount()
         XCTAssertEqual(sent.source, account.source)

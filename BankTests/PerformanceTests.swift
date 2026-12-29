@@ -59,6 +59,34 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testPayingABillWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        let bill = RecurringBill.sample()
+        try await repository.addBill(bill)
+        var isPaid = false
+        try await assertFast(within: .milliseconds(300), "Marcar uma conta fixa") {
+            isPaid.toggle()
+            try await repository.setBill(id: bill.id, isPaid: isPaid)
+        }
+    }
+
+    func testSuggestingABillWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        try await assertFast(within: .seconds(2), "Procurar um gasto que se repete") {
+            _ = try await repository.fetchBillSuggestion()
+        }
+    }
+
+    func testBudgetWithYearsOfHistory() async throws {
+        let now = Date()
+        let month = CalendarMonth(containing: now)
+        try await assertFast(within: .milliseconds(200), "Montar o orçamento") {
+            let bills = MonthBills(bills: SeedData.bills, transactions: Self.history, month: month)
+            let budget = MonthBudget(categories: TransactionCategory.defaults, transactions: Self.history, bills: bills, now: now)
+            XCTAssertGreaterThan(budget.spent + (budget.withoutLimit.first?.spent ?? 0), 0)
+        }
+    }
+
     /// A busca diária relê um ano inteiro e quase tudo já existe.
     func testImportingAYearIntoYearsOfHistory() async throws {
         let repository = try makeRepository()

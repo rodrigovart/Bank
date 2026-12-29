@@ -32,7 +32,7 @@ final class AccessibilityUITests: UITestCase {
 
     func testCategoryEditor() throws {
         openCategories()
-        app.buttons["Restaurante, Sem limite por mês"].tap()
+        app.buttons[restaurants].tap()
         XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
         try audit()
     }
@@ -43,6 +43,21 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         try audit(above: save)
     }
+
+    func testBills() throws {
+        openBills()
+        try audit()
+    }
+
+    func testBillEditor() throws {
+        openBills()
+        app.buttons["Nova conta fixa"].tap()
+        let save = app.buttons["Salvar"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        try audit(above: save)
+    }
+
+    func testBudget() throws { try audit(tab: "Orçamento") }
 
     func testTransactionDetail() throws {
         openStatement()
@@ -76,7 +91,7 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(spending.isHittable)
         app.swipeUp()
         capture("letra-maxima-Mês-gráfico")
-        for tab in ["Extrato", "Cartões", "Crédito"] {
+        for tab in ["Extrato", "Orçamento", "Cartões", "Crédito"] {
             app.tabBars.buttons[tab].tap()
             capture("letra-maxima-\(tab)")
         }
@@ -113,6 +128,26 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertGreaterThanOrEqual(category.frame.minX, 0)
         for _ in 0..<6 { app.swipeUp() }
         capture("letra-maxima-novo-lancamento-fim")
+    }
+
+    func testPlanningFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        openBills()
+        let screen = app.windows.firstMatch.frame
+        let paid = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' paga'")).firstMatch
+        for part in 0..<8 where !(paid.exists && paid.isHittable) {
+            capture("letra-maxima-contas-fixas-\(part)")
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertLessThanOrEqual(paid.frame.maxX, screen.maxX)
+        capture("letra-maxima-contas-fixas")
+
+        open(tab: "Orçamento")
+        capture("letra-maxima-orçamento")
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'por mês' OR label CONTAINS 'restam'")).firstMatch
+        for _ in 0..<8 where !(line.exists && line.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(line.frame.maxX, screen.maxX)
+        capture("letra-maxima-orçamento-fim")
     }
 
     func testTransactionDetailFitsTheScreenWithTheLargestText() {

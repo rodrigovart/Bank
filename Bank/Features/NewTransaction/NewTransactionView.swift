@@ -48,6 +48,12 @@ struct NewTransactionView: View {
                             viewModel.dayTitle, badge: .icon(.calendar), value: $viewModel.dayOffset, in: NewTransactionViewModel.days
                         )
                     }
+                    if viewModel.kind == .expense {
+                        BankToggle(
+                            "Repete todo mês", note: "Entra também nas contas fixas", isOn: $viewModel.repeatsMonthly
+                        )
+                        .surfaceCard()
+                    }
                     BankText(
                         "Use para dinheiro vivo ou para o que o banco não traz. O saldo do banco não muda.", .caption
                     )
@@ -104,16 +110,6 @@ struct NewTransactionView: View {
             case .failed(let message): notice = BankNotice(.failure, message)
             case nil: break
             }
-        }
-    }
-}
-
-private extension TransactionSource {
-    var icon: BankIcon {
-        switch kind {
-        case .account: .bank
-        case .card: .card
-        case .cash: .cash
         }
     }
 }

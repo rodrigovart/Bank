@@ -11,6 +11,8 @@ struct NewTransaction: Equatable {
     let categoryID: String
     let sourceID: UUID
     let date: Date
+    /// Vira também uma conta fixa. Só vale para gasto.
+    var repeatsMonthly = false
 
     /// O nome sem espaços sobrando. Recusa o vazio e o comprido demais para as listas.
     static func validTitle(_ title: String) throws -> String {
