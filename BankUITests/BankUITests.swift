@@ -47,7 +47,8 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Entradas, Valor oculto"].waitForExistence(timeout: 10))
         assertNoAmount("Extrato")
         app.buttons["Gastos por categoria"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Mercado, Valor oculto"].waitForExistence(timeout: 5))
+        // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
+        XCTAssertTrue(app.descendants(matching: .any)["Alimentação, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Gastos")
     }
 
