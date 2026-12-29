@@ -58,11 +58,11 @@ struct TransactionDetailView: View {
             BankText(transaction.title, .heading)
                 .multilineTextAlignment(.center)
             BankText(
-                hidesAmounts ? HiddenAmount.text : transaction.formattedAmount,
+                hidesAmounts ? BankHiddenAmount.text : transaction.formattedAmount,
                 .amount,
-                color: transaction.kind == .income ? .income : .primary
+                color: transaction.kind == .income ? .income : .primary,
+                spokenText: hidesAmounts ? nil : transaction.spokenAmount
             )
-            .accessibilityAmount(transaction.kind.rawValue, transaction.amount, isHidden: hidesAmounts)
         }
         .frame(maxWidth: .infinity)
     }

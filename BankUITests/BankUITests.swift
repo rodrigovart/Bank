@@ -3,7 +3,7 @@ import XCTest
 /// Percorre o app como um usuário, com dados em memória e sem atraso artificial.
 final class BankUITests: UITestCase {
     func testEveryTabOpensItsScreen() {
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 10))
         capture("inicio")
 
         for (tab, title) in [("Extrato", "Extrato"), ("Cartões", "Cartões"), ("Crédito", "Crédito")] {
@@ -22,11 +22,11 @@ final class BankUITests: UITestCase {
     }
 
     func testBalanceCanBeHiddenAndShown() {
-        let balance = app.staticTexts["Saldo de R$\u{00a0}12.480,90"]
+        let balance = app.staticTexts["Saldo em conta, R$\u{00a0}12.480,90"]
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         app.buttons["Ocultar valores"].tap()
-        XCTAssertTrue(app.staticTexts["Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Saldo em conta, Valor oculto"].waitForExistence(timeout: 5))
         XCTAssertFalse(balance.exists)
         capture("oculto")
 
@@ -36,7 +36,7 @@ final class BankUITests: UITestCase {
 
     func testHiddenAmountsStayHiddenInEveryScreen() {
         app.buttons["Ocultar valores"].tap()
-        XCTAssertTrue(app.staticTexts["Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Saldo em conta, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Início")
 
         app.tabBars.buttons["Cartões"].tap()
@@ -48,7 +48,7 @@ final class BankUITests: UITestCase {
         assertNoAmount("Extrato")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Lançamento"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Saída, Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Lançamento")
         app.navigationBars["Lançamento"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
@@ -90,7 +90,7 @@ final class BankUITests: UITestCase {
         capture("pix-comprovante")
         app.buttons["Concluir"].tap()
 
-        XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
+        XCTAssertTrue(app.staticTexts["Saldo em conta, R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
         XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
@@ -308,7 +308,7 @@ final class BankUITests: UITestCase {
         capture("ajustes-escuro-azul")
 
         app.navigationBars["Ajustes"].buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 5))
+        XCTAssertTrue(balance.waitForExistence(timeout: 5))
         capture("inicio-escuro-azul")
     }
 

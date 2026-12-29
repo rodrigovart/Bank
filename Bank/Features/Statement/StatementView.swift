@@ -42,16 +42,9 @@ struct StatementView: View {
     }
 
     private var monthButton: some View {
-        Button { isChoosingMonth = true } label: {
-            HStack(spacing: Spacing.xSmall) {
-                BankIconView(.calendar)
-                Text(viewModel.month.title())
-            }
-            .padding(.horizontal, Spacing.small)
-        }
-        .buttonStyle(.text)
-        .accessibilityLabel("Mês: \(viewModel.month.name())")
-        .accessibilityHint("Toque para trocar")
+        BankPickerButton(
+            "Mês", value: viewModel.month.title(), icon: .calendar, spokenValue: viewModel.month.name()
+        ) { isChoosingMonth = true }
     }
 
     private var monthChoice: BankBottomSheet<some View> {
@@ -83,12 +76,10 @@ struct StatementView: View {
                         value: HiddenAmount.text(for: summary.income, isHidden: hidesAmounts),
                         valueColor: Color.income
                     )
-                    .accessibilityAmount("Entradas", summary.income, isHidden: hidesAmounts)
                     BankDetailRow(
                         label: "Saídas",
                         value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
-                    .accessibilityAmount("Saídas", summary.expense, isHidden: hidesAmounts)
                     NavigationLink {
                         SpendingView(summary: summary)
                     } label: {

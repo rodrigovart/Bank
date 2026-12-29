@@ -35,14 +35,12 @@ struct CategoriesView: View {
     }
 
     private func row(_ category: TransactionCategory) -> some View {
-        BankListRow(category.name, subtitle: limitText(category, HiddenAmount.text), icon: category.icon)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(category.name), \(limitText(category, HiddenAmount.spokenText))")
+        BankListRow(category.name, subtitle: limitText(category), icon: category.icon)
     }
 
-    private func limitText(_ category: TransactionCategory, _ format: (Decimal, Bool) -> String) -> String {
+    private func limitText(_ category: TransactionCategory) -> String {
         guard let limit = category.monthlyLimit else { return "Sem limite por mês" }
-        return "Limite por mês: \(format(limit, hidesAmounts))"
+        return "Limite por mês: \(HiddenAmount.text(for: limit, isHidden: hidesAmounts))"
     }
 }
 

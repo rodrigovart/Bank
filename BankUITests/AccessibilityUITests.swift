@@ -13,7 +13,7 @@ final class AccessibilityUITests: UITestCase {
     }
 
     func testHome() throws {
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 10))
         try audit()
     }
 
@@ -49,7 +49,7 @@ final class AccessibilityUITests: UITestCase {
 
     func testHomeFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
         for button in ["Ajustes", "Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {

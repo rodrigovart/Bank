@@ -6,7 +6,6 @@ struct HomeView: View {
     @StateObject var viewModel: HomeViewModel
     let onSelectTab: (AppTab) -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var showingPix = false
     @State private var notice: BankNotice?
@@ -47,12 +46,11 @@ struct HomeView: View {
             BankBalanceCard(
                 "Saldo em conta",
                 value: HiddenAmount.text(for: account.balance, isHidden: hidesAmounts),
-                spokenValue: hidesAmounts ? HiddenAmount.accessibilityLabel : "Saldo de \(account.formattedBalance)",
                 note: "Agência \(account.agency) · Conta \(account.number)",
                 isHidden: $hidesAmounts
             )
 
-            LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
+            BankQuickActionGrid {
                 BankQuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }
                 BankQuickAction(title: "Extrato", icon: .statement) { onSelectTab(.statement) }
                 BankQuickAction(title: "Cartões", icon: .card) { onSelectTab(.cards) }
@@ -64,11 +62,6 @@ struct HomeView: View {
         .padding(Spacing.medium)
     }
 
-    /// Quatro atalhos lado a lado não cabem na tela com letras muito grandes.
-    private var actionColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 4)
-    }
-
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
         BankCard("Últimas transações", action: BankCardAction("Ver todas") { onSelectTab(.statement) }) {
             if transactions.isEmpty {
@@ -77,8 +70,6 @@ struct HomeView: View {
             ForEach(transactions) { transaction in
                 NavigationLink(value: transaction.id) {
                     TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
-                        // Sem isto, o vazio entre o título e o valor não responde ao toque.
-                        .contentShape(Rectangle())
                 }
                 // Dentro do card, o texto continua na cor dele, e não na de um link.
                 .buttonStyle(.plain)

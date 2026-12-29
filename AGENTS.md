@@ -59,7 +59,7 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
 - O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` é bloqueio. `Text`, `Label` ou `Image` no lugar do componente equivalente, ou `Button` sem um estilo do pacote, é sugestão. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
-- Área de toque de 44 pt, nome para o VoiceOver e layout que resiste à maior letra do sistema.
+- **Acessibilidade é obrigação do `BankDesignSystem`:** área de toque de 44 pt, nome e leitura do VoiceOver, layout que resiste à maior letra do sistema, vibração e valor oculto vêm prontos nos componentes. `accessibilityLabel`, `accessibilityElement`, `dynamicTypeSize`, `sensoryFeedback` ou parecido em `Bank/` é bloqueio, a não ser que só o app saiba aquilo e um comentário diga por quê. Antes, procure um parâmetro do componente, como `spokenValue`. Se não existe, a correção entra no pacote.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.
 

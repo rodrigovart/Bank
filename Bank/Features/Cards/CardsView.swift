@@ -64,7 +64,6 @@ struct CardsView: View {
                 label: "Fatura atual",
                 value: HiddenAmount.text(for: card.invoiceAmount, isHidden: hidesAmounts)
             )
-            .accessibilityAmount("Fatura atual", card.invoiceAmount, isHidden: hidesAmounts)
             .surfaceCard()
 
             BankCard("Limite") {
@@ -77,9 +76,7 @@ struct CardsView: View {
                         label: "Disponível",
                         value: HiddenAmount.text(for: card.availableLimit, isHidden: hidesAmounts)
                     )
-                    .accessibilityAmount("Disponível", card.availableLimit, isHidden: hidesAmounts)
                     BankDetailRow(label: "Total", value: HiddenAmount.text(for: card.totalLimit, isHidden: hidesAmounts))
-                        .accessibilityAmount("Total", card.totalLimit, isHidden: hidesAmounts)
                 }
             }
 

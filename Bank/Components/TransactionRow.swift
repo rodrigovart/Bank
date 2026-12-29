@@ -11,12 +11,12 @@ struct TransactionRow: View {
             transaction.title,
             // Com o espaço fixo antes do ponto, a segunda linha nunca começa por ele.
             subtitle: details(installment: transaction.installment?.text).joined(separator: "\u{00a0}· "),
-            icon: transaction.icon,
-            value: isAmountHidden ? HiddenAmount.text : transaction.formattedAmount,
-            valueColor: transaction.kind == .income ? Color.income : .primary
+            badge: .icon(transaction.icon),
+            value: isAmountHidden ? BankHiddenAmount.text : transaction.formattedAmount,
+            valueColor: transaction.kind == .income ? Color.income : .primary,
+            spokenSubtitle: details(installment: transaction.installment?.spokenText).joined(separator: ", "),
+            spokenValue: isAmountHidden ? nil : transaction.spokenAmount
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
     }
 
     private func details(installment: String?) -> [String] {
@@ -29,16 +29,12 @@ struct TransactionRow: View {
             transaction.purpose == .regular && !transaction.countsInTotals ? "Fora das somas" : nil,
         ].compactMap { $0 }
     }
-
-    private var accessibilityText: String {
-        let amount = isAmountHidden
-            ? HiddenAmount.accessibilityLabel
-            : "\(transaction.kind.rawValue) de \(CurrencyFormatter.string(from: transaction.amount))"
-        return ([transaction.title] + details(installment: transaction.installment?.spokenText) + [amount]).joined(separator: ", ")
-    }
 }
 
 extension Transaction {
+    /// Para o VoiceOver: diz se entrou ou saiu, em vez de depender do sinal.
+    var spokenAmount: String { "\(kind.rawValue) de \(CurrencyFormatter.string(from: amount))" }
+
     var icon: BankIcon {
         switch visiblePurpose {
         case .regular: return kind == .income ? .incoming : category.icon
