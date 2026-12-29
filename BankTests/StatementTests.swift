@@ -18,9 +18,10 @@ final class StatementTests: XCTestCase {
         _ category: TransactionCategory = .other,
         _ amount: Decimal = 10,
         _ kind: TransactionKind = .expense,
+        from source: TransactionSource? = nil,
         at date: Date
     ) -> Transaction {
-        Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date)
+        Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date, source: source)
     }
 
     func testGroupsByLocalDayNewestFirst() {
@@ -149,6 +150,37 @@ final class StatementTests: XCTestCase {
         viewModel.selectedKind = .income
         XCTAssertEqual(viewModel.sections.flatMap(\.transactions).map(\.title), ["Pix"])
         XCTAssertEqual(viewModel.summary.expense, 30)
+    }
+
+    func testChoosingABankFiltersTheListAndTheSummary() async {
+        let account = TransactionSource(id: UUID(), kind: .account, institution: "Banco Azul")
+        let card = TransactionSource(id: UUID(), kind: .card, institution: "Banco Azul")
+        let other = TransactionSource(id: UUID(), kind: .account, institution: "Água Clara")
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction("Conta", .home, 30, from: account, at: Date()),
+            transaction("Cartão", .food, 20, from: card, at: Date()),
+            transaction("Outro", .health, 80, from: other, at: Date()),
+            transaction("Sem conta", .other, 5, at: Date()),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+        XCTAssertEqual(viewModel.institutions, ["Água Clara", "Banco Azul"])
+        XCTAssertEqual(viewModel.summary.expense, 135)
+
+        viewModel.institution = "Banco Azul"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Conta", "Cartão"])
+        XCTAssertEqual(viewModel.summary.expense, 50)
+
+        viewModel.searchText = "cartao banco"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Cartão"])
+
+        // O banco saiu do app: sem o botão dele, a lista não pode ficar presa ao filtro.
+        viewModel.searchText = ""
+        repository.transactions.removeAll { $0.source?.institution == "Banco Azul" }
+        await viewModel.load()
+        XCTAssertNil(viewModel.institution)
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Outro", "Sem conta"])
     }
 
     func testLateFailureDoesNotReplaceANewerResponse() async throws {

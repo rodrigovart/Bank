@@ -26,7 +26,7 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Início:** saldo, atalhos e últimas transações
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e gastos por categoria
-- **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu
+- **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
 - **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas

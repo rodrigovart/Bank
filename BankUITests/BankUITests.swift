@@ -119,6 +119,23 @@ final class BankUITests: UITestCase {
         capture("outro-mes")
     }
 
+    func testStatementCanBeFilteredByBank() {
+        app.tabBars.buttons["Extrato"].tap()
+        let bank = app.buttons["Banco Horizonte"]
+        XCTAssertTrue(bank.waitForExistence(timeout: 10))
+        let bakery = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Padaria")).firstMatch
+        XCTAssertTrue(bakery.exists)
+
+        bank.tap()
+        XCTAssertTrue(bank.isSelected)
+        // A compra na padaria foi no cartão do Bank.
+        XCTAssertTrue(bakery.waitForNonExistence(timeout: 5))
+        capture("extrato-por-banco")
+
+        app.buttons["Todos"].tap()
+        XCTAssertTrue(bakery.waitForExistence(timeout: 5))
+    }
+
     func testCardCanBeBlockedAndUnblocked() {
         app.tabBars.buttons["Cartões"].tap()
         let toggle = app.switches["Bloquear cartão"].firstMatch
