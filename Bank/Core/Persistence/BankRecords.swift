@@ -4,6 +4,8 @@ import SwiftData
 // Registros do SwiftData. Ficam restritos à camada de persistência:
 // o resto do app só conhece as structs de `Core/Models`.
 // Valores são guardados em centavos para não perder precisão no SQLite.
+//
+// Uma propriedade nova precisa de valor padrão ou ser opcional: sem isso, o banco de quem já usa o app não abre.
 
 @Model
 final class AccountRecord {
@@ -13,9 +15,14 @@ final class AccountRecord {
     var number: String
     var balanceInCents: Int
     var creditLimitInCents: Int
+    var institution: String = "Bank"
+    /// A conta do próprio Bank, de onde sai o Pix. Antes das várias contas, só ela existia.
+    var isMain: Bool = true
 
-    init(_ account: Account) {
+    init(_ account: Account, isMain: Bool) {
         id = account.id
+        institution = account.institution
+        self.isMain = isMain
         holderName = account.holderName
         agency = account.agency
         number = account.number
@@ -26,6 +33,7 @@ final class AccountRecord {
     var model: Account {
         Account(
             id: id,
+            institution: institution,
             holderName: holderName,
             agency: agency,
             number: number,
@@ -43,6 +51,8 @@ final class TransactionRecord {
     var amountInCents: Int
     var kindRawValue: String
     var date: Date
+    /// A conta ou o cartão. `nil` nas transações gravadas antes das várias contas: todas eram da conta principal.
+    var sourceID: UUID?
 
     init(_ transaction: Transaction) {
         id = transaction.id
@@ -51,16 +61,18 @@ final class TransactionRecord {
         amountInCents = transaction.amount.cents
         kindRawValue = transaction.kind.rawValue
         date = transaction.date
+        sourceID = transaction.source?.id
     }
 
-    var model: Transaction {
+    func model(source: TransactionSource?) -> Transaction {
         Transaction(
             id: id,
             title: title,
             category: TransactionCategory(rawValue: category) ?? .other,
             amount: Decimal(cents: amountInCents),
             kind: TransactionKind(rawValue: kindRawValue) ?? .expense,
-            date: date
+            date: date,
+            source: source
         )
     }
 }
@@ -74,9 +86,11 @@ final class CardRecord {
     var invoiceInCents: Int
     var availableLimitInCents: Int
     var isBlocked: Bool
+    var institution: String = "Bank"
 
     init(_ card: PaymentCard) {
         id = card.id
+        institution = card.institution
         typeRawValue = card.type.rawValue
         lastDigits = card.lastDigits
         holderName = card.holderName
@@ -88,6 +102,7 @@ final class CardRecord {
     var model: PaymentCard {
         PaymentCard(
             id: id,
+            institution: institution,
             type: CardType(rawValue: typeRawValue) ?? .virtual,
             lastDigits: lastDigits,
             holderName: holderName,

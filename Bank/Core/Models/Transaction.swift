@@ -14,6 +14,8 @@ struct Transaction: Identifiable, Equatable {
     let amount: Decimal
     let kind: TransactionKind
     let date: Date
+    /// `nil` quando a conta ou o cartão não está mais no app.
+    var source: TransactionSource?
 
     /// Valor com sinal: positivo para entrada, negativo para saída.
     var signedAmount: Decimal {

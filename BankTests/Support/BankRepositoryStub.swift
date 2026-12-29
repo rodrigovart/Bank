@@ -6,7 +6,7 @@ import Foundation
 @MainActor
 final class BankRepositoryStub: BankRepository {
     var error: Error?
-    var account = Account(id: UUID(), holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
+    var account = Account(id: UUID(), institution: "Teste", holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
     var transactions: [Transaction] = []
     var cards: [PaymentCard] = []
     var setCardDelay: Duration = .zero

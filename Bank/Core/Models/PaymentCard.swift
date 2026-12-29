@@ -7,12 +7,17 @@ enum CardType: String {
 
 struct PaymentCard: Identifiable, Equatable {
     let id: UUID
+    let institution: String
     let type: CardType
     let lastDigits: String
     let holderName: String
     var invoiceAmount: Decimal
     var availableLimit: Decimal
     var isBlocked: Bool
+
+    var source: TransactionSource {
+        TransactionSource(id: id, kind: .card, institution: institution)
+    }
 
     var totalLimit: Decimal {
         invoiceAmount + availableLimit

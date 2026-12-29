@@ -19,7 +19,8 @@ final class PerformanceTests: XCTestCase {
                 amount: Decimal(cents: 100 + index),
                 // A primeira, de agora, é uma saída: o mês atual tem gasto até na primeira hora do dia 1.
                 kind: index % 4 == 3 ? .income : .expense,
-                date: now.addingTimeInterval(-Double(index) * 86_400 / 5)
+                date: now.addingTimeInterval(-Double(index) * 86_400 / 5),
+                source: SeedData.account.source
             )
         }
     }()
@@ -79,7 +80,7 @@ final class PerformanceTests: XCTestCase {
         }
         let container = try BankStore.makeContainer(url: url)
         let context = ModelContext(container)
-        context.insert(AccountRecord(SeedData.account))
+        context.insert(AccountRecord(SeedData.account, isMain: true))
         Self.history.forEach { context.insert(TransactionRecord($0)) }
         try context.save()
         return SwiftDataBankRepository(modelContainer: container)

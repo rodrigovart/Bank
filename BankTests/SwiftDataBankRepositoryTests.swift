@@ -35,6 +35,37 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertEqual(transactions.first, sent)
     }
 
+    func testTransactionsSayWhereTheyCameFrom() async throws {
+        let container = try BankStore.makeContainer(inMemory: true)
+        let repository = SwiftDataBankRepository(modelContainer: container)
+        let names = Set(try await repository.fetchTransactions().map { $0.source?.name })
+        XCTAssertEqual(names, ["Bank", "Cartão Bank", "Banco Horizonte"])
+
+        let context = ModelContext(container)
+        let lost = Transaction(
+            id: UUID(), title: "Conta desconectada", category: .other, amount: 1, kind: .expense, date: Date(),
+            source: TransactionSource(id: UUID(), kind: .account, institution: "Outro")
+        )
+        context.insert(TransactionRecord(lost))
+        try context.save()
+
+        let found = try await repository.fetchTransactions().first { $0.id == lost.id }
+        XCTAssertNil(try XCTUnwrap(found).source, "A transação de uma conta que saiu do app não é da principal")
+    }
+
+    func testPixLeavesOtherAccountsAlone() async throws {
+        let container = try BankStore.makeContainer(inMemory: true)
+        let repository = SwiftDataBankRepository(modelContainer: container)
+        let account = try await repository.fetchAccount()
+        XCTAssertEqual(account.institution, "Bank")
+
+        let sent = try await repository.sendPix(to: .ana, amount: account.balance)
+
+        XCTAssertEqual(sent.source, account.source)
+        let others = try ModelContext(container).fetch(FetchDescriptor<AccountRecord>(predicate: #Predicate { !$0.isMain }))
+        XCTAssertEqual(others.map(\.model.balance), [SeedData.secondAccount.balance])
+    }
+
     func testPixCanUseTheWholeBalance() async throws {
         let repository = try makeRepository()
         let balance = try await repository.fetchAccount().balance
