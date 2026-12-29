@@ -60,6 +60,35 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertEqual(transactions.filter { $0.purpose == .ownTransfer }.reduce(0) { $0 + $1.signedAmount }, 0)
     }
 
+    func testCategoriesAreStoredAndRenamedWithoutLosingTransactions() async throws {
+        let container = try BankStore.makeContainer(inMemory: true)
+        let repository = SwiftDataBankRepository(modelContainer: container)
+        let before = try await repository.fetchTransactions().filter { $0.category == .groceries }
+        XCTAssertFalse(before.isEmpty)
+
+        let context = ModelContext(container)
+        let records = try context.fetch(FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.position)]))
+        XCTAssertEqual(records.map(\.model), TransactionCategory.defaults)
+        records[0].name = "Compras da casa"
+        try context.save()
+
+        let after = try await repository.fetchTransactions().filter { $0.category.id == TransactionCategory.groceries.id }
+        XCTAssertEqual(after.map(\.id), before.map(\.id))
+        XCTAssertEqual(Set(after.map(\.label)), ["Compras da casa"])
+    }
+
+    /// Outro valor deixaria as transações já gravadas sem categoria e sem ícone.
+    func testStoredCategoriesKeepTheirNames() {
+        XCTAssertEqual(TransactionCategory.defaults.map(\.id), [
+            "groceries", "restaurants", "transport", "utilities", "health", "supplies", "entertainment", "subscriptions",
+            "clothing", "beauty", "gifts", "electronics", "rent", "education", "other",
+        ])
+        XCTAssertEqual(CategorySymbol.allCases.map(\.rawValue), [
+            "groceries", "food", "transport", "utilities", "health", "supplies", "entertainment", "subscriptions",
+            "clothing", "beauty", "gifts", "electronics", "housing", "education", "other",
+        ])
+    }
+
     func testInstallmentAndPendingAreStored() async throws {
         let transactions = try await makeRepository().fetchTransactions()
         XCTAssertEqual(

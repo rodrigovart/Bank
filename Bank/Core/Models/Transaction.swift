@@ -10,6 +10,7 @@ enum TransactionKind: String, CaseIterable, Identifiable {
 struct Transaction: Identifiable, Equatable {
     let id: UUID
     let title: String
+    /// Só vale para gasto. Uma entrada fica com a de reserva, que não aparece.
     let category: TransactionCategory
     let amount: Decimal
     let kind: TransactionKind
@@ -22,9 +23,13 @@ struct Transaction: Identifiable, Equatable {
     /// O banco ainda não confirmou. Já conta nas somas: o dinheiro está comprometido.
     var isPending = false
 
-    /// O que a transação é, em uma palavra: a categoria só faz sentido em gasto e entrada de verdade.
+    /// O que a transação é, em uma palavra: a categoria só faz sentido em gasto de verdade.
     var label: String {
-        purpose.title ?? category.rawValue
+        if let title = purpose.title { return title }
+        switch kind {
+        case .income: return kind.rawValue
+        case .expense: return category.name
+        }
     }
 
     /// Valor com sinal: positivo para entrada, negativo para saída.

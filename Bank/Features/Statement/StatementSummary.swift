@@ -4,7 +4,7 @@ struct CategorySpending: Identifiable, Equatable {
     let category: TransactionCategory
     let amount: Decimal
 
-    var id: TransactionCategory { category }
+    var id: String { category.id }
 }
 
 /// Entradas, saídas e gastos por categoria de um mês. Fatura paga e transferência entre contas da pessoa não contam.
@@ -24,7 +24,7 @@ struct StatementSummary: Equatable {
         expense = expenses.reduce(0) { $0 + $1.amount }
         spending = Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { ($0.amount, $1.category.rawValue) > ($1.amount, $0.category.rawValue) }
+            .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) }
     }
 }
 

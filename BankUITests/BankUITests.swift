@@ -48,7 +48,7 @@ final class BankUITests: UITestCase {
         assertNoAmount("Extrato")
         app.buttons["Gastos por categoria"].tap()
         // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
-        XCTAssertTrue(app.descendants(matching: .any)["Alimentação, Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Restaurante, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Gastos")
     }
 
@@ -148,12 +148,12 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("padaria")
-        let pending = app.descendants(matching: .any)["Padaria, Alimentação, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
+        let pending = app.descendants(matching: .any)["Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
         XCTAssertTrue(pending.waitForExistence(timeout: 5))
         capture("compra-pendente")
 
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "padaria".count) + "calçados")
-        let installment = app.descendants(matching: .any)["Loja de calçados, Outros, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
+        let installment = app.descendants(matching: .any)["Loja de calçados, Roupa, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
         XCTAssertTrue(installment.waitForExistence(timeout: 5))
         capture("parcelas")
     }

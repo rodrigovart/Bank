@@ -5,14 +5,9 @@ import XCTest
 /// Abre, com o app de hoje, um banco gravado pela versão 0.0.1.
 final class OldStoreTests: XCTestCase {
     func testAStoreFromBeforeSeveralAccountsStillOpens() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
-        defer {
-            for suffix in ["", "-shm", "-wal"] {
-                try? FileManager.default.removeItem(atPath: url.path + suffix)
-            }
-        }
+        let url = makeStoreURL()
         let purchase = UUID()
-        try writeOldStore(at: url, purchase: purchase)
+        try writeOldStore(at: url, transactions: [Old.TransactionRecord(id: purchase)])
 
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
         let account = try await repository.fetchAccount()
@@ -23,6 +18,7 @@ final class OldStoreTests: XCTestCase {
         XCTAssertEqual(account.institution, "Bank")
         XCTAssertEqual(transactions.map(\.id), [purchase], "Os dados de quem já usa o app não podem ser trocados pelos fictícios")
         XCTAssertEqual(transactions.first?.source, account.source)
+        XCTAssertEqual(transactions.first?.category, .groceries)
         XCTAssertEqual(transactions.first?.purpose, .regular)
         XCTAssertNil(transactions.first?.installment)
         XCTAssertEqual(transactions.first?.isPending, false)
@@ -34,12 +30,39 @@ final class OldStoreTests: XCTestCase {
         XCTAssertEqual(after.balance, Decimal(string: "100.45"))
     }
 
-    private func writeOldStore(at url: URL, purchase: UUID) throws {
+    /// Até a 0.0.1, a transação guardava o nome da categoria mostrado na tela.
+    func testOldCategoryNamesBecomeTheNewCategories() async throws {
+        let expected: [String: TransactionCategory] = [
+            "Mercado": .groceries, "Alimentação": .restaurants, "Casa": .utilities, "Transporte": .transport,
+            "Saúde": .health, "Assinaturas": .subscriptions, "Pix": .other, "Salário": .other, "Outros": .other,
+        ]
+        let url = makeStoreURL()
+        try writeOldStore(at: url, transactions: expected.keys.map { Old.TransactionRecord(id: UUID(), title: $0, category: $0) })
+
+        // Na segunda abertura, as categorias já existem e nada é trocado de novo.
+        for _ in 0..<2 {
+            let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
+            let transactions = try await repository.fetchTransactions()
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: transactions.map { ($0.title, $0.category) }), expected)
+        }
+    }
+
+    private func makeStoreURL() -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
+        addTeardownBlock {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(atPath: url.path + suffix)
+            }
+        }
+        return url
+    }
+
+    private func writeOldStore(at url: URL, transactions: [Old.TransactionRecord]) throws {
         let schema = Schema([Old.AccountRecord.self, Old.TransactionRecord.self, Old.CardRecord.self])
         let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))
         let context = ModelContext(container)
         context.insert(Old.AccountRecord())
-        context.insert(Old.TransactionRecord(id: purchase))
+        transactions.forEach { context.insert($0) }
         context.insert(Old.CardRecord())
         try context.save()
     }
@@ -68,8 +91,10 @@ private enum Old {
         var kindRawValue = "Saída"
         var date = Date()
 
-        init(id: UUID) {
+        init(id: UUID, title: String = "Compra", category: String = "Mercado") {
             self.id = id
+            self.title = title
+            self.category = category
         }
     }
 

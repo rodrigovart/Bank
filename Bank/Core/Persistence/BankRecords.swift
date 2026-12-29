@@ -47,6 +47,7 @@ final class AccountRecord {
 final class TransactionRecord {
     @Attribute(.unique) var id: UUID
     var title: String
+    /// O `id` da categoria. Até a 0.0.1 era o nome mostrado na tela: `CategoryRecord.idsByOldName` faz a troca.
     var category: String
     var amountInCents: Int
     var kindRawValue: String
@@ -61,7 +62,7 @@ final class TransactionRecord {
     init(_ transaction: Transaction) {
         id = transaction.id
         title = transaction.title
-        category = transaction.category.rawValue
+        category = transaction.category.id
         amountInCents = transaction.amount.cents
         kindRawValue = transaction.kind.rawValue
         date = transaction.date
@@ -72,11 +73,11 @@ final class TransactionRecord {
         isPending = transaction.isPending
     }
 
-    func model(source: TransactionSource?) -> Transaction {
+    func model(source: TransactionSource?, category: TransactionCategory) -> Transaction {
         Transaction(
             id: id,
             title: title,
-            category: TransactionCategory(rawValue: category) ?? .other,
+            category: category,
             amount: Decimal(cents: amountInCents),
             kind: TransactionKind(rawValue: kindRawValue) ?? .expense,
             date: date,
@@ -91,6 +92,39 @@ final class TransactionRecord {
         guard let installmentNumber, let installmentTotal else { return nil }
         return Installment(number: installmentNumber, total: installmentTotal)
     }
+}
+
+@Model
+final class CategoryRecord {
+    @Attribute(.unique) var id: String
+    var name: String
+    var symbolRawValue: String
+    /// A ordem em que aparece nas listas.
+    var position: Int
+
+    init(_ category: TransactionCategory, position: Int) {
+        id = category.id
+        name = category.name
+        symbolRawValue = category.symbol.rawValue
+        self.position = position
+    }
+
+    var model: TransactionCategory {
+        TransactionCategory(id: id, name: name, symbol: CategorySymbol(rawValue: symbolRawValue) ?? .other)
+    }
+
+    /// O que cada nome gravado até a 0.0.1 virou. "Pix" e "Salário" não diziam para onde o dinheiro foi.
+    static let idsByOldName = [
+        "Mercado": TransactionCategory.groceries.id,
+        "Alimentação": TransactionCategory.restaurants.id,
+        "Casa": TransactionCategory.utilities.id,
+        "Transporte": TransactionCategory.transport.id,
+        "Saúde": TransactionCategory.health.id,
+        "Assinaturas": TransactionCategory.subscriptions.id,
+        "Pix": TransactionCategory.other.id,
+        "Salário": TransactionCategory.other.id,
+        "Outros": TransactionCategory.other.id,
+    ]
 }
 
 @Model

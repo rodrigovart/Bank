@@ -21,7 +21,7 @@ struct TransactionRow: View {
 
     private var icon: BankIcon {
         switch transaction.purpose {
-        case .regular: return transaction.category.icon
+        case .regular: return transaction.kind == .income ? .incoming : transaction.category.icon
         case .cardBill: return .card
         case .ownTransfer: return .bank
         }
