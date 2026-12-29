@@ -48,8 +48,9 @@ final class CategoryRepositoryTests: XCTestCase {
 
     func testBadNamesAreRefused() async throws {
         let repository = try makeRepository()
-        for name in ["", "  \n", String(repeating: "a", count: TransactionCategory.maximumNameLength + 1)] {
-            await assertThrows(.invalidCategoryName) {
+        let long = String(repeating: "a", count: TransactionCategory.maximumNameLength + 1)
+        for (name, error) in [("", BankError.emptyCategoryName), ("  \n", .emptyCategoryName), (long, .longCategoryName)] {
+            await assertThrows(error) {
                 try await repository.addCategory(TransactionCategory(id: "x", name: name, symbol: .pets))
             }
         }

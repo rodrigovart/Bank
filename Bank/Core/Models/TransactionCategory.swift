@@ -11,10 +11,12 @@ struct TransactionCategory: Identifiable, Hashable {
 
     static let maximumNameLength = 40
 
-    /// O nome sem espaços sobrando, ou `nil` se estiver vazio ou comprido demais para as listas.
-    static func validName(_ name: String) -> String? {
+    /// O nome sem espaços sobrando. Recusa o vazio e o comprido demais para as listas.
+    static func validName(_ name: String) throws -> String {
         let name = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return name.isEmpty || name.count > maximumNameLength ? nil : name
+        if name.isEmpty { throw BankError.emptyCategoryName }
+        if name.count > maximumNameLength { throw BankError.longCategoryName }
+        return name
     }
 
     /// "Saúde" e "saude" são o mesmo nome para quem lê.

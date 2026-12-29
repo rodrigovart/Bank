@@ -7,7 +7,8 @@ enum BankError: LocalizedError {
     case unavailable
     case cardNotFound
     case categoryNotFound
-    case invalidCategoryName
+    case emptyCategoryName
+    case longCategoryName
     case duplicateCategoryName
     case requiredCategory
 
@@ -19,7 +20,8 @@ enum BankError: LocalizedError {
         case .unavailable: return "Não foi possível carregar seus dados. Tente novamente."
         case .cardNotFound: return "Não encontramos esse cartão."
         case .categoryNotFound: return "Essa categoria não existe mais."
-        case .invalidCategoryName: return "Dê um nome com até \(TransactionCategory.maximumNameLength) letras."
+        case .emptyCategoryName: return "Dê um nome para a categoria."
+        case .longCategoryName: return "Use um nome com até \(TransactionCategory.maximumNameLength) letras."
         case .duplicateCategoryName: return "Já existe uma categoria com esse nome."
         case .requiredCategory: return "Essa categoria não pode ser apagada."
         }

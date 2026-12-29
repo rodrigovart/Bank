@@ -88,7 +88,7 @@ final class CategoryEditorViewModel: ObservableObject {
         defer { isWorking = false }
         do {
             return try await action()
-        } catch let error as BankError where error == .invalidCategoryName || error == .duplicateCategoryName {
+        } catch let error as BankError where [.emptyCategoryName, .longCategoryName, .duplicateCategoryName].contains(error) {
             nameError = error.localizedDescription
             return nil
         } catch is CancellationError {

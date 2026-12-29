@@ -133,9 +133,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
     }
 
     private func validated(_ category: TransactionCategory, among records: [CategoryRecord]) throws -> TransactionCategory {
-        guard let name = TransactionCategory.validName(category.name) else { throw BankError.invalidCategoryName }
         var category = category
-        category.name = name
+        category.name = try TransactionCategory.validName(category.name)
         if let limit = category.monthlyLimit, limit.cents <= 0 { category.monthlyLimit = nil }
         let isDuplicate = records.contains { $0.id != category.id && $0.model.hasSameName(as: category) }
         if isDuplicate { throw BankError.duplicateCategoryName }

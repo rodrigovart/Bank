@@ -180,7 +180,7 @@ final class BankUITests: UITestCase {
         app.buttons["Nova categoria"].tap()
         XCTAssertTrue(app.navigationBars["Nova categoria"].waitForExistence(timeout: 5))
         app.buttons["Salvar"].tap()
-        XCTAssertTrue(app.staticTexts["Dê um nome com até 40 letras."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Dê um nome para a categoria."].waitForExistence(timeout: 5))
         let name = app.textFields["Nome"]
         name.tap()
         // A quebra de linha fecha o teclado, que cobriria o próximo campo em um iPhone pequeno.
@@ -224,8 +224,8 @@ final class BankUITests: UITestCase {
         let spending = app.buttons["Gastos por categoria"]
         XCTAssertTrue(spending.waitForExistence(timeout: 10))
         spending.tap()
-        let moved = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Mercado, '")).firstMatch
-        XCTAssertTrue(moved.waitForExistence(timeout: 5))
+        // No gráfico, o nome é o rótulo da barra, e a soma é o valor dela.
+        XCTAssertTrue(app.descendants(matching: .any)["Mercado"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Restaurante'")).firstMatch.exists)
     }
 
