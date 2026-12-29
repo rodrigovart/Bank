@@ -105,7 +105,7 @@ final class AccessibilityUITests: UITestCase {
 
     func testNewTransactionFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
-        app.buttons["Lançar"].tap()
+        tap(app.buttons["Lançar"], toOpen: app.navigationBars["Novo lançamento"])
         let category = app.buttons["Despesas eventuais"]
         XCTAssertTrue(category.waitForExistence(timeout: 10))
         capture("letra-maxima-novo-lancamento")
