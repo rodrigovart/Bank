@@ -174,6 +174,69 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
     }
 
+    func testCategoriesCanBeCreatedEditedAndDeleted() {
+        openCategories()
+        XCTAssertTrue(app.buttons["Mercado, Sem limite por mês"].waitForExistence(timeout: 5))
+        capture("categorias")
+
+        app.buttons["Nova categoria"].tap()
+        XCTAssertTrue(app.navigationBars["Nova categoria"].waitForExistence(timeout: 5))
+        app.buttons["Salvar"].tap()
+        XCTAssertTrue(app.staticTexts["Dê um nome para a categoria."].waitForExistence(timeout: 5))
+        let name = app.textFields["Nome"]
+        name.tap()
+        // A quebra de linha fecha o teclado, que cobriria o próximo campo em um iPhone pequeno.
+        name.typeText("Bichos\n")
+        let limit = app.textFields["Limite por mês"]
+        limit.tap()
+        limit.typeText("15000")
+        capture("nova-categoria")
+        app.buttons["Salvar"].tap()
+
+        let created = app.buttons["Bichos, Limite por mês: R$\u{00a0}150,00"]
+        XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
+        scroll(to: created)
+        created.tap()
+        XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
+        scroll(to: app.buttons["Animal"])
+        XCTAssertTrue(app.buttons["Animal"].isSelected)
+        scroll(to: app.buttons["Apagar categoria"])
+        app.buttons["Apagar categoria"].tap()
+        XCTAssertTrue(app.staticTexts["Nenhum lançamento usa esta categoria."].waitForExistence(timeout: 5))
+        app.buttons["Apagar"].tap()
+        XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
+        XCTAssertTrue(created.waitForNonExistence(timeout: 5))
+    }
+
+    func testDeletingACategoryMovesItsTransactions() {
+        openCategories()
+        app.buttons["Restaurante, Sem limite por mês"].tap()
+        XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
+        capture("editar-categoria")
+        scroll(to: app.buttons["Apagar categoria"])
+        app.buttons["Apagar categoria"].tap()
+        let destination = app.buttons["Mercado"]
+        XCTAssertTrue(destination.waitForExistence(timeout: 5))
+        capture("apagar-categoria")
+        destination.tap()
+
+        XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Restaurante, Sem limite por mês"].waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Extrato"].tap()
+        let spending = app.buttons["Gastos por categoria"]
+        XCTAssertTrue(spending.waitForExistence(timeout: 10))
+        spending.tap()
+        // No gráfico, o nome é o rótulo da barra, e a soma é o valor dela.
+        XCTAssertTrue(app.descendants(matching: .any)["Mercado"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Restaurante'")).firstMatch.exists)
+    }
+
+    /// A lista só cria as linhas que estão perto da tela.
+    private func scroll(to element: XCUIElement) {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+        XCTAssertTrue(element.exists, "Não apareceu ao rolar: \(element)")
+    }
+
     func testAppearanceAndColorCanBeChangedInSettings() {
         let settings = app.buttons["Ajustes"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))

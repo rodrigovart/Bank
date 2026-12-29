@@ -23,6 +23,14 @@ class UITestCase: XCTestCase {
         }
     }
 
+    func openCategories() {
+        app.buttons["Ajustes"].tap()
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Categorias'")).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        link.tap()
+        XCTAssertTrue(app.buttons["Restaurante, Sem limite por mês"].waitForExistence(timeout: 5))
+    }
+
     func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

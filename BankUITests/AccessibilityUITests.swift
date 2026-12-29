@@ -25,6 +25,18 @@ final class AccessibilityUITests: UITestCase {
         try audit()
     }
 
+    func testCategories() throws {
+        openCategories()
+        try audit()
+    }
+
+    func testCategoryEditor() throws {
+        openCategories()
+        app.buttons["Restaurante, Sem limite por mês"].tap()
+        XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
+        try audit()
+    }
+
     func testStatement() throws { try audit(tab: "Extrato") }
     func testCards() throws { try audit(tab: "Cartões") }
     func testCredit() throws { try audit(tab: "Crédito") }
