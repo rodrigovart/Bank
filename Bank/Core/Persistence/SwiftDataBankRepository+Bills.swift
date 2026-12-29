@@ -82,7 +82,8 @@ extension SwiftDataBankRepository {
 
     /// Liga cada conta fixa ao gasto que a pagou, nos meses destas datas. Repetir não muda nada.
     ///
-    /// O nome igual basta. O que a pessoa marcou à mão dá lugar ao lançamento de verdade: contar os dois dobraria o gasto.
+    /// O nome igual basta, mesmo no que está fora das somas, como uma fatura cadastrada como conta fixa.
+    /// O que a pessoa marcou à mão dá lugar ao lançamento de verdade: contar os dois dobraria o gasto.
     /// Não grava: quem chama grava tudo de uma vez.
     func linkBillPayments(on dates: [Date]) throws {
         let bills = try billRecords()
@@ -98,12 +99,13 @@ extension SwiftDataBankRepository {
     private func link(_ bill: BillRecord, expenses: [TransactionRecord], named: [TransactionRecord]) throws {
         let linked = expenses.filter { $0.billID == bill.id }
         let placeholder = linked.first(where: \.isBillPlaceholder)
-        let isFree = { (record: TransactionRecord) in record.billID == nil }
-        let payment = linked.first { !$0.isBillPlaceholder }
-            ?? named.first(where: isFree)
-            ?? placeholder.flatMap { placeholder in
-                expenses.first { isSamePayment($0, amountInCents: placeholder.amountInCents, sourceID: placeholder.sourceID) }
-            }
+        // Em passos, e não com `??`: o Swift do CI recusa os registros dentro de closures aninhadas do actor.
+        var payment = linked.first { !$0.isBillPlaceholder }
+        if payment == nil { payment = named.first { $0.billID == nil } }
+        if payment == nil, let placeholder {
+            let (amount, source) = (placeholder.amountInCents, placeholder.sourceID)
+            payment = expenses.first { $0.couldPayBill(amountInCents: amount, sourceID: source) }
+        }
         guard let payment else { return }
         // Quando o banco muda a data, dois pagamentos podem cair no mesmo mês.
         for other in linked where other !== payment && other !== placeholder { other.billID = nil }
@@ -122,9 +124,9 @@ extension SwiftDataBankRepository {
 
     private func pay(_ bill: BillRecord) throws {
         // O banco pode usar outro nome, como "DEB AUT 0231" para a internet.
-        if let payment = try expenses(in: currentMonth).first(where: {
-            isSamePayment($0, amountInCents: bill.amountInCents, sourceID: bill.sourceID)
-        }) {
+        let (amount, sourceID) = (bill.amountInCents, bill.sourceID)
+        let expenses = try expenses(in: currentMonth)
+        if let payment = expenses.first(where: { $0.couldPayBill(amountInCents: amount, sourceID: sourceID) }) {
             return try setPayment(payment, of: bill)
         }
         let now = Date()
@@ -154,11 +156,6 @@ extension SwiftDataBankRepository {
                 payment.billID = nil
             }
         }
-    }
-
-    private func isSamePayment(_ record: TransactionRecord, amountInCents: Int, sourceID: UUID?) -> Bool {
-        record.billID == nil && record.installmentNumber == nil
-            && record.amountInCents == amountInCents && record.sourceID == sourceID
     }
 
     // MARK: - Apoio

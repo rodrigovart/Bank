@@ -85,6 +85,16 @@ final class TransactionRecord {
         billID = transaction.billID
     }
 
+    var countsInTotals: Bool {
+        countsInTotalsChoice ?? (TransactionPurpose(rawValue: purposeRawValue) ?? .regular).countsInTotals
+    }
+
+    /// Sem o nome para dizer, só vale o que conta como gasto: uma transferência de mesmo valor não paga o aluguel.
+    func couldPayBill(amountInCents: Int, sourceID: UUID?) -> Bool {
+        billID == nil && installmentNumber == nil && countsInTotals
+            && self.amountInCents == amountInCents && self.sourceID == sourceID
+    }
+
     var importedKey: ImportedTransaction.Key? {
         guard let sourceID, let externalID else { return nil }
         return ImportedTransaction.Key(sourceID: sourceID, externalID: externalID)

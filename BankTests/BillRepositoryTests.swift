@@ -63,6 +63,32 @@ final class BillRepositoryTests: XCTestCase {
         XCTAssertNil(after?.billID)
     }
 
+    /// O aluguel sairia do que falta pagar sem entrar nos gastos, e o orçamento mostraria dinheiro que não existe.
+    func testATransferOfTheSameAmountDoesNotPayTheBill() async throws {
+        let bill = RecurringBill.sample(source: main)
+        try await repository.addBill(bill)
+        try await repository.importTransactions([
+            imported("Transferência para o Banco Horizonte", 420, id: "1"),
+            ImportedTransaction(
+                externalID: "2", title: "Transferência do Bank", amount: 420, kind: .income, date: Date(),
+                source: SeedData.secondAccount.source
+            ),
+            imported("Presente", 420, id: "3"),
+        ])
+        let gift = try await repository.fetchTransactions().first { $0.title == "Presente" }
+        try await repository.updateTransaction(
+            id: try XCTUnwrap(gift).id, with: TransactionEdit(categoryID: "gifts", countsInTotals: false, placeRule: .keep)
+        )
+
+        try await repository.setBill(id: bill.id, isPaid: true)
+        // Outra leitura do banco também não troca o pagamento.
+        try await repository.importTransactions([imported("Café", 5, id: "4")])
+
+        let payment = try await onlyPayment(of: bill)
+        XCTAssertEqual(payment.title, "Condomínio")
+        XCTAssertTrue(payment.countsInTotals)
+    }
+
     // MARK: - Reconhecer
 
     func testTheBankPaymentIsRecognizedByName() async throws {
