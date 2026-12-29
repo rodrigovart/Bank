@@ -22,10 +22,17 @@ struct Transaction: Identifiable, Equatable {
     var installment: Installment?
     /// O banco ainda não confirmou. Já conta nas somas: o dinheiro está comprometido.
     var isPending = false
+    /// O que a pessoa decidiu sobre entrar nas somas. `nil` segue a regra do `purpose`.
+    var countsInTotalsChoice: Bool?
+
+    var countsInTotals: Bool { countsInTotalsChoice ?? purpose.countsInTotals }
+
+    /// Como a transação aparece. Uma fatura que a pessoa mandou contar passa a ser um gasto comum.
+    var visiblePurpose: TransactionPurpose { countsInTotals ? .regular : purpose }
 
     /// O que a transação é, em uma palavra: a categoria só faz sentido em gasto de verdade.
     var label: String {
-        if let title = purpose.title { return title }
+        if let title = visiblePurpose.title { return title }
         switch kind {
         case .income: return kind.rawValue
         case .expense: return category.name

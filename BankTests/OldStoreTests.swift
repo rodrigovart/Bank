@@ -24,6 +24,13 @@ final class OldStoreTests: XCTestCase {
         XCTAssertEqual(transactions.first?.isPending, false)
         XCTAssertEqual(cards.map(\.institution), ["Bank"])
 
+        let edit = TransactionEdit(categoryID: "gifts", countsInTotals: false, placeRule: .set)
+        try await repository.updateTransaction(id: purchase, with: edit)
+        let detail = try await repository.fetchTransactionDetail(id: purchase)
+        XCTAssertEqual(detail.transaction.category, .gifts)
+        XCTAssertFalse(detail.transaction.countsInTotals)
+        XCTAssertEqual(detail.placeCategoryID, "gifts")
+
         let sent = try await repository.sendPix(to: .ana, amount: 23)
         let after = try await repository.fetchAccount()
         XCTAssertEqual(sent.source, account.source)
@@ -45,6 +52,17 @@ final class OldStoreTests: XCTestCase {
             let transactions = try await repository.fetchTransactions()
             XCTAssertEqual(Dictionary(uniqueKeysWithValues: transactions.map { ($0.title, $0.category) }), expected)
         }
+    }
+
+    /// O detalhe pode ser a primeira leitura depois da atualização.
+    func testTheDetailAloneAlreadyKnowsTheNewCategories() async throws {
+        let url = makeStoreURL()
+        let purchase = UUID()
+        try writeOldStore(at: url, transactions: [Old.TransactionRecord(id: purchase)])
+        let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
+        let detail = try await repository.fetchTransactionDetail(id: purchase)
+        XCTAssertEqual(detail.transaction.category, .groceries)
+        XCTAssertEqual(detail.transaction.source?.institution, "Bank")
     }
 
     private func makeStoreURL() -> URL {

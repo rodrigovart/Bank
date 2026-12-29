@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var showingPix = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,8 @@ struct HomeView: View {
                 }
             }
             .appBackground()
+            .notice($notice)
+            .transactionDetails { notice = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .task { await viewModel.observe() }
             .sheet(isPresented: $showingPix) {
@@ -72,7 +75,13 @@ struct HomeView: View {
                 BankText("Suas movimentações vão aparecer aqui.", .detail)
             }
             ForEach(transactions) { transaction in
-                TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
+                NavigationLink(value: transaction.id) {
+                    TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
+                        // Sem isto, o vazio entre o título e o valor não responde ao toque.
+                        .contentShape(Rectangle())
+                }
+                // Dentro do card, o texto continua na cor dele, e não na de um link.
+                .buttonStyle(.plain)
             }
         }
     }

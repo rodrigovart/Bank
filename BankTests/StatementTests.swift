@@ -46,6 +46,21 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(title("2025-12-20T10:00:00"), "20 de dezembro de 2025")
     }
 
+    /// A escolha da pessoa vale mais que a regra, nos dois sentidos.
+    func testThePersonDecidesWhatCounts() {
+        let day = date("2026-03-10T10:00:00")
+        var refund = transaction("Reembolso", .groceries, 100, at: day)
+        refund.countsInTotalsChoice = false
+        var bill = transaction("Fatura", .other, 40, purpose: .cardBill, at: day)
+        XCTAssertEqual(bill.label, "Fatura do cartão")
+        bill.countsInTotalsChoice = true
+        XCTAssertEqual(bill.label, TransactionCategory.other.name)
+
+        let summary = StatementSummary(transactions: [refund, bill], month: CalendarMonth(containing: day, calendar: calendar))
+        XCTAssertEqual(summary.expense, 40)
+        XCTAssertEqual(summary.spending.map(\.category), [.other])
+    }
+
     func testSummaryAddsOnlyItsMonth() {
         let summary = StatementSummary(transactions: [
             transaction("Mercado", .groceries, 100, at: date("2026-03-30T10:00:00")),

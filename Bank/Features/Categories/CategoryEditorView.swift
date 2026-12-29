@@ -48,7 +48,9 @@ struct CategoryEditorView: View {
         if viewModel.isRequired {
             BankText("Esta categoria não pode ser apagada: ela recebe o que ainda não tem lugar.", .detail)
         } else {
-            Button("Apagar categoria") { run { await viewModel.prepareDeletion() } }
+            Button(role: .destructive) { run { await viewModel.prepareDeletion() } } label: {
+                Label("Apagar categoria", icon: .delete)
+            }
                 .buttonStyle(.text)
         }
     }
@@ -68,7 +70,7 @@ struct CategoryEditorView: View {
                     }
                 }
             } else {
-                Button("Apagar") { run { await viewModel.delete() } }.buttonStyle(.primary)
+                Button("Apagar", role: .destructive) { run { await viewModel.delete() } }.buttonStyle(.primary)
             }
             Button("Cancelar") { viewModel.cancelDeletion() }.buttonStyle(.secondary)
         }

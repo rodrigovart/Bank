@@ -58,6 +58,7 @@ final class TransactionRecord {
     var installmentNumber: Int?
     var installmentTotal: Int?
     var isPending: Bool = false
+    var countsInTotalsChoice: Bool?
 
     init(_ transaction: Transaction) {
         id = transaction.id
@@ -71,6 +72,7 @@ final class TransactionRecord {
         installmentNumber = transaction.installment?.number
         installmentTotal = transaction.installment?.total
         isPending = transaction.isPending
+        countsInTotalsChoice = transaction.countsInTotalsChoice
     }
 
     func model(source: TransactionSource?, category: TransactionCategory) -> Transaction {
@@ -84,7 +86,8 @@ final class TransactionRecord {
             source: source,
             purpose: TransactionPurpose(rawValue: purposeRawValue) ?? .regular,
             installment: installment,
-            isPending: isPending
+            isPending: isPending,
+            countsInTotalsChoice: countsInTotalsChoice
         )
     }
 
@@ -138,6 +141,19 @@ final class CategoryRecord {
         "Salário": TransactionCategory.other.id,
         "Outros": TransactionCategory.other.id,
     ]
+}
+
+/// "Usar sempre neste lugar": a categoria em que os próximos lançamentos de um lugar já entram.
+@Model
+final class PlaceRuleRecord {
+    /// Vem de `TransactionPlace.key(for:)`.
+    @Attribute(.unique) var place: String
+    var categoryID: String
+
+    init(place: String, categoryID: String) {
+        self.place = place
+        self.categoryID = categoryID
+    }
 }
 
 @Model

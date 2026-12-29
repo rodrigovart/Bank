@@ -37,6 +37,12 @@ final class AccessibilityUITests: UITestCase {
         try audit()
     }
 
+    func testTransactionDetail() throws {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Salvar"].waitForExistence(timeout: 5))
+        try audit()
+    }
+
     func testStatement() throws { try audit(tab: "Extrato") }
     func testCards() throws { try audit(tab: "Cartões") }
     func testCredit() throws { try audit(tab: "Crédito") }
@@ -78,6 +84,19 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)
         capture("letra-maxima-gastos")
+    }
+
+    func testTransactionDetailFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let category = app.buttons["Despesas eventuais"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        capture("letra-maxima-lancamento")
+        XCTAssertLessThanOrEqual(category.frame.maxX, app.windows.firstMatch.frame.maxX)
+        XCTAssertGreaterThanOrEqual(category.frame.minX, 0)
     }
 
     private func relaunchWithTheLargestText() {

@@ -3,7 +3,7 @@ import SwiftData
 
 /// Banco local: guarda tudo com SwiftData e aplica as regras das operações.
 /// Por ser um actor, duas transferências nunca leem o mesmo saldo ao mesmo tempo.
-actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
+actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, TransactionRepository {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
 
@@ -62,11 +62,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
         let account = try accountRecord()
         guard amount.cents <= account.balanceInCents else { throw BankError.insufficientFunds }
 
+        let title = "Pix enviado — \(recipient.name)"
         let transaction = Transaction(
             id: UUID(),
-            title: "Pix enviado — \(recipient.name)",
-            // A pessoa pode ter mudado o nome ou o ícone dela.
-            category: try categoriesByID()[TransactionCategory.other.id] ?? .other,
+            title: title,
+            category: try category(forPlace: title),
             amount: Decimal(cents: amount.cents),
             kind: .expense,
             date: Date(),
@@ -128,6 +128,9 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
         // Mover e apagar vão na mesma gravação: uma falha no meio não deixa transação sem categoria.
         let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.category == id })
         for transaction in try modelContext.fetch(descriptor) { transaction.category = destinationID }
+        for rule in try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>(predicate: #Predicate { $0.categoryID == id })) {
+            rule.categoryID = destinationID
+        }
         modelContext.delete(record)
         try commit()
     }
@@ -145,6 +148,64 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
         try seedIfNeeded()
         try seedCategoriesIfNeeded()
         return try modelContext.fetch(FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.position)]))
+    }
+
+    // MARK: - Um lançamento
+
+    func fetchTransactionDetail(id: UUID) async throws -> TransactionDetail {
+        try await simulateLatency()
+        // As categorias vêm antes: em um banco antigo, é essa leitura que troca o nome gravado na transação pelo `id`.
+        let categories = try categoryRecords().map(\.model)
+        let record = try transactionRecord(id: id)
+        let source = try record.sourceID.map { try sourcesByID()[$0] } ?? accountRecord().model.source
+        let category = categories.first { $0.id == record.category } ?? categories.first { $0.id == TransactionCategory.other.id }
+        return TransactionDetail(
+            transaction: record.model(source: source, category: category ?? .other),
+            categories: categories,
+            placeCategoryID: try placeRule(for: record.title)?.categoryID
+        )
+    }
+
+    func updateTransaction(id: UUID, with edit: TransactionEdit) async throws {
+        try await simulateLatency()
+        guard try categoryRecords().contains(where: { $0.id == edit.categoryID }) else { throw BankError.categoryNotFound }
+        let record = try transactionRecord(id: id)
+        let rule = try placeRule(for: record.title)
+
+        record.category = edit.categoryID
+        // Igual à regra não é uma escolha: a transação continua acompanhando o `purpose`.
+        let purpose = TransactionPurpose(rawValue: record.purposeRawValue) ?? .regular
+        record.countsInTotalsChoice = edit.countsInTotals == purpose.countsInTotals ? nil : edit.countsInTotals
+        switch edit.placeRule {
+        case .keep: break
+        case .remove: if let rule { modelContext.delete(rule) }
+        case .set:
+            if let rule {
+                rule.categoryID = edit.categoryID
+            } else {
+                modelContext.insert(PlaceRuleRecord(place: TransactionPlace.key(for: record.title), categoryID: edit.categoryID))
+            }
+        }
+        try commit()
+    }
+
+    private func transactionRecord(id: UUID) throws -> TransactionRecord {
+        let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.id == id })
+        guard let record = try modelContext.fetch(descriptor).first else { throw BankError.transactionNotFound }
+        return record
+    }
+
+    private func placeRule(for title: String) throws -> PlaceRuleRecord? {
+        let place = TransactionPlace.key(for: title)
+        return try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>(predicate: #Predicate { $0.place == place })).first
+    }
+
+    /// Onde entra um gasto novo: na categoria escolhida para o lugar ou, sem escolha, na de reserva.
+    private func category(forPlace title: String) throws -> TransactionCategory {
+        let categories = try categoriesByID()
+        let chosen = try placeRule(for: title).flatMap { categories[$0.categoryID] }
+        // A pessoa pode ter mudado o nome ou o ícone da de reserva.
+        return chosen ?? categories[TransactionCategory.other.id] ?? .other
     }
 
     // MARK: - Apoio

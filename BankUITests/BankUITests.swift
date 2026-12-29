@@ -46,6 +46,12 @@ final class BankUITests: UITestCase {
         app.tabBars.buttons["Extrato"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Entradas, Valor oculto"].waitForExistence(timeout: 10))
         assertNoAmount("Extrato")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Lançamento"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Saída, Valor oculto"].waitForExistence(timeout: 5))
+        assertNoAmount("Lançamento")
+        app.navigationBars["Lançamento"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
         app.buttons["Gastos por categoria"].tap()
         // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
         XCTAssertTrue(app.descendants(matching: .any)["Restaurante, Valor oculto"].waitForExistence(timeout: 5))
@@ -158,6 +164,56 @@ final class BankUITests: UITestCase {
         let installment = app.descendants(matching: .any)["Loja de calçados, Roupa, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
         XCTAssertTrue(installment.waitForExistence(timeout: 5))
         capture("parcelas")
+    }
+
+    func testTransactionCategoryCanBeChangedForEveryPurchaseInThePlace() {
+        openTransaction("Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
+        XCTAssertTrue(app.buttons["Restaurante"].isSelected)
+        capture("lancamento")
+        app.buttons["Presentes"].tap()
+        XCTAssertTrue(app.buttons["Presentes"].isSelected)
+        let always = app.switches["Usar sempre neste lugar"].firstMatch
+        scrollAboveSave(always)
+        XCTAssertEqual(always.value as? String, "0")
+        always.switches.firstMatch.tap()
+        app.buttons["Salvar"].tap()
+
+        // De volta ao Início, a linha já mostra a mudança.
+        XCTAssertTrue(app.buttons["Lançamento salvo"].waitForExistence(timeout: 5))
+        capture("lancamento-salvo")
+        openTransaction("Padaria, Presentes, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
+        XCTAssertTrue(app.buttons["Presentes"].isSelected)
+        scrollAboveSave(always)
+        XCTAssertEqual(always.value as? String, "1")
+    }
+
+    func testTransactionCanLeaveTheTotals() {
+        openTransaction("Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
+        let counts = app.switches["Contar como gasto"].firstMatch
+        scrollAboveSave(counts)
+        counts.switches.firstMatch.tap()
+        XCTAssertEqual(counts.value as? String, "0")
+        capture("lancamento-fim")
+        app.buttons["Salvar"].tap()
+        let row = app.buttons["Padaria, Restaurante, Cartão Bank, Pendente, Fora das somas, Saída de R$\u{00a0}38,40"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        capture("fora-das-somas")
+    }
+
+    /// Um controle atrás da barra fixa conta como visível, mas o toque nele cairia no "Salvar".
+    private func scrollAboveSave(_ element: XCUIElement) {
+        let save = app.buttons["Salvar"]
+        for _ in 0..<6 where !element.exists || element.frame.maxY > save.frame.minY { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(element.frame.maxY, save.frame.minY)
+    }
+
+    private func openTransaction(_ label: String) {
+        let row = app.buttons[label]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        scroll(to: row)
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Lançamento"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Salvar"].waitForExistence(timeout: 5))
     }
 
     func testCardCanBeBlockedAndUnblocked() {

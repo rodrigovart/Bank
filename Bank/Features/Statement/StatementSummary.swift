@@ -7,7 +7,8 @@ struct CategorySpending: Identifiable, Equatable {
     var id: String { category.id }
 }
 
-/// Entradas, saídas e gastos por categoria de um mês. Fatura paga e transferência entre contas da pessoa não contam.
+/// Entradas, saídas e gastos por categoria de um mês. Fatura paga e transferência entre contas da pessoa não contam,
+/// a não ser que ela tenha escolhido o contrário no lançamento.
 struct StatementSummary: Equatable {
     let month: CalendarMonth
     let income: Decimal
@@ -16,7 +17,7 @@ struct StatementSummary: Equatable {
     let spending: [CategorySpending]
 
     init(transactions: [Transaction], month: CalendarMonth) {
-        let current = transactions.filter { $0.purpose.countsInTotals && month.contains($0.date) }
+        let current = transactions.filter { $0.countsInTotals && month.contains($0.date) }
         let expenses = current.filter { $0.kind == .expense }
 
         self.month = month
