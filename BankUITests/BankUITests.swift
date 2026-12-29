@@ -48,7 +48,7 @@ final class BankUITests: UITestCase {
         assertNoAmount("Extrato")
         app.buttons["Gastos por categoria"].tap()
         // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
-        XCTAssertTrue(app.descendants(matching: .any)["Alimentação, Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Restaurante, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Gastos")
     }
 
@@ -85,8 +85,10 @@ final class BankUITests: UITestCase {
         app.buttons["Concluir"].tap()
 
         XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
+        // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
+        XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
-        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Bank, Saída de R$\u{00a0}1.234,56"]
+        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Despesas eventuais, Bank, Saída de R$\u{00a0}1.234,56"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
         // Em telas baixas, a lista começa abaixo da parte visível.
         for _ in 0..<3 where !entry.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
@@ -148,12 +150,12 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("padaria")
-        let pending = app.descendants(matching: .any)["Padaria, Alimentação, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
+        let pending = app.descendants(matching: .any)["Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
         XCTAssertTrue(pending.waitForExistence(timeout: 5))
         capture("compra-pendente")
 
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "padaria".count) + "calçados")
-        let installment = app.descendants(matching: .any)["Loja de calçados, Outros, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
+        let installment = app.descendants(matching: .any)["Loja de calçados, Roupa, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
         XCTAssertTrue(installment.waitForExistence(timeout: 5))
         capture("parcelas")
     }

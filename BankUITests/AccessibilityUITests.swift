@@ -60,8 +60,8 @@ final class AccessibilityUITests: UITestCase {
         link.tap()
 
         // No gráfico, o valor ficava fora da tela.
-        // "Alimentação" tem a compra de uma hora atrás: no dia 1, as de ontem já são do mês anterior.
-        let food = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Alimentação", "R$")
+        // "Restaurante" tem a compra de uma hora atrás: no dia 1, as de ontem já são do mês anterior.
+        let food = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Restaurante", "R$")
         let row = app.descendants(matching: .any).matching(food).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)

@@ -38,7 +38,7 @@ struct SpendingView: View {
     private var items: [BankBarChartItem] {
         summary.spending.map { item in
             BankBarChartItem(
-                item.category.rawValue,
+                item.category.name,
                 icon: item.category.icon,
                 amount: item.amount,
                 value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts),

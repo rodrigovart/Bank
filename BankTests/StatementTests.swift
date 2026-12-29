@@ -51,12 +51,12 @@ final class StatementTests: XCTestCase {
             transaction("Mercado", .groceries, 100, at: date("2026-03-30T10:00:00")),
             transaction("Feira", .groceries, 50, at: date("2026-03-05T10:00:00")),
             transaction("Ônibus", .transport, 20, at: date("2026-03-20T10:00:00")),
-            transaction("Salário", .salary, 900, .income, at: date("2026-03-05T08:00:00")),
+            transaction("Salário", .other, 900, .income, at: date("2026-03-05T08:00:00")),
             // Primeiro e último instantes do mês entram; os vizinhos, não. Em UTC, 31/3 às 23h59 já é abril.
             transaction("Dia 1", .health, 7, at: date("2026-03-01T00:00:00")),
             transaction("Dia 31", .health, 3, at: date("2026-03-31T23:59:59")),
-            transaction("Fevereiro", .home, 999, at: date("2026-02-28T23:59:59")),
-            transaction("Abril", .home, 999, at: date("2026-04-01T00:00:00")),
+            transaction("Fevereiro", .rent, 999, at: date("2026-02-28T23:59:59")),
+            transaction("Abril", .rent, 999, at: date("2026-04-01T00:00:00")),
         ], month: CalendarMonth(containing: date("2026-03-15T12:00:00"), calendar: calendar))
 
 
@@ -70,11 +70,11 @@ final class StatementTests: XCTestCase {
     }
 
     func testPendingPurchaseAlreadyCounts() {
-        var purchase = transaction("Padaria", .food, 38, at: Date())
+        var purchase = transaction("Padaria", .restaurants, 38, at: Date())
         purchase.isPending = true
         let summary = StatementSummary(transactions: [purchase], month: CalendarMonth(containing: Date()))
         XCTAssertEqual(summary.expense, 38)
-        XCTAssertEqual(summary.spending, [CategorySpending(category: .food, amount: 38)])
+        XCTAssertEqual(summary.spending, [CategorySpending(category: .restaurants, amount: 38)])
     }
 
     /// Outro nome faria as transações já gravadas voltarem a contar nas somas.
@@ -84,11 +84,17 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(TransactionPurpose(rawValue: "ownTransfer"), .ownTransfer)
     }
 
+    func testIncomeHasNoCategory() {
+        XCTAssertEqual(transaction("Salário", .other, 900, .income, at: Date()).label, "Entrada")
+        XCTAssertEqual(transaction("Livraria", .gifts, at: Date()).label, "Presentes")
+        XCTAssertEqual(transaction("Fatura", .other, purpose: .cardBill, at: Date()).label, "Fatura do cartão")
+    }
+
     func testBillsAndOwnTransfersStayOutOfTheTotals() async {
         let repository = BankRepositoryStub()
         repository.transactions = [
             transaction("Mercado", .groceries, 100, at: Date()),
-            transaction("Salário", .salary, 900, .income, at: Date()),
+            transaction("Salário", .other, 900, .income, at: Date()),
             transaction("Fatura", .other, 500, purpose: .cardBill, at: Date()),
             transaction("Saiu daqui", .other, 200, purpose: .ownTransfer, at: Date()),
             transaction("Entrou ali", .other, 200, .income, purpose: .ownTransfer, at: Date()),
@@ -118,8 +124,8 @@ final class StatementTests: XCTestCase {
         let earlier = currentMonth.start.addingTimeInterval(-1)
         let repository = BankRepositoryStub()
         repository.transactions = [
-            transaction("Atual", .food, 30, at: Date()),
-            transaction("Anterior", .home, 80, at: earlier),
+            transaction("Atual", .restaurants, 30, at: Date()),
+            transaction("Anterior", .rent, 80, at: earlier),
         ]
         let viewModel = StatementViewModel(repository: repository)
         await viewModel.load()
@@ -163,7 +169,7 @@ final class StatementTests: XCTestCase {
     func testSearchIgnoresAccentsAndMatchesCategory() async {
         let repository = BankRepositoryStub()
         repository.transactions = [
-            transaction("Padaria", .food, at: Date()),
+            transaction("Padaria", .restaurants, at: Date()),
             transaction("Farmácia", .health, at: Date()),
         ]
         let viewModel = StatementViewModel(repository: repository)
@@ -171,15 +177,15 @@ final class StatementTests: XCTestCase {
 
         viewModel.searchText = "farmacia"
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Farmácia"])
-        viewModel.searchText = "alimentacao"
+        viewModel.searchText = "restaurante"
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Padaria"])
     }
 
     func testFilterDoesNotChangeTheSummary() async {
         let repository = BankRepositoryStub()
         repository.transactions = [
-            transaction("Compra", .food, 30, at: Date()),
-            transaction("Pix", .pix, 80, .income, at: Date()),
+            transaction("Compra", .restaurants, 30, at: Date()),
+            transaction("Pix", .other, 80, .income, at: Date()),
         ]
         let viewModel = StatementViewModel(repository: repository)
         await viewModel.load()
@@ -195,8 +201,8 @@ final class StatementTests: XCTestCase {
         let other = TransactionSource(id: UUID(), kind: .account, institution: "Água Clara")
         let repository = BankRepositoryStub()
         repository.transactions = [
-            transaction("Conta", .home, 30, from: account, at: Date()),
-            transaction("Cartão", .food, 20, from: card, at: Date()),
+            transaction("Conta", .rent, 30, from: account, at: Date()),
+            transaction("Cartão", .restaurants, 20, from: card, at: Date()),
             transaction("Outro", .health, 80, from: other, at: Date()),
             transaction("Sem conta", .other, 5, at: Date()),
         ]

@@ -49,7 +49,7 @@ final class BankRepositoryStub: BankRepository {
     func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction {
         if let error { throw error }
         sentPixCount += 1
-        return Transaction(id: UUID(), title: recipient.name, category: .pix, amount: amount, kind: .expense, date: Date())
+        return Transaction(id: UUID(), title: recipient.name, category: .other, amount: amount, kind: .expense, date: Date())
     }
 
     func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard {

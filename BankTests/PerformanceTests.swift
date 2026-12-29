@@ -15,7 +15,7 @@ final class PerformanceTests: XCTestCase {
             Transaction(
                 id: UUID(),
                 title: "Compra \(index)",
-                category: TransactionCategory.allCases[index % TransactionCategory.allCases.count],
+                category: TransactionCategory.defaults[index % TransactionCategory.defaults.count],
                 amount: Decimal(cents: 100 + index),
                 // A primeira, de agora, é uma saída: o mês atual tem gasto até na primeira hora do dia 1.
                 kind: index % 4 == 3 ? .income : .expense,

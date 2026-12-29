@@ -32,10 +32,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let descriptor = FetchDescriptor<TransactionRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)])
         let mainSource = try accountRecord().model.source
         let sources = try sourcesByID()
+        let categories = try categoriesByID()
         return try modelContext.fetch(descriptor).map { record in
             // Conta que não existe mais fica sem nome. Só a transação antiga, sem conta gravada, é da principal.
-            guard let id = record.sourceID else { return record.model(source: mainSource) }
-            return record.model(source: sources[id])
+            let source = record.sourceID.map { sources[$0] } ?? mainSource
+            return record.model(source: source, category: categories[record.category] ?? .other)
         }
     }
 
@@ -63,7 +64,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let transaction = Transaction(
             id: UUID(),
             title: "Pix enviado — \(recipient.name)",
-            category: .pix,
+            category: .other,
             amount: Decimal(cents: amount.cents),
             kind: .expense,
             date: Date(),
@@ -94,6 +95,25 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let accounts = try modelContext.fetch(FetchDescriptor<AccountRecord>()).map(\.model.source)
         let cards = try modelContext.fetch(FetchDescriptor<CardRecord>()).map(\.model.source)
         return Dictionary(uniqueKeysWithValues: (accounts + cards).map { ($0.id, $0) })
+    }
+
+    private func categoriesByID() throws -> [String: TransactionCategory] {
+        try seedCategoriesIfNeeded()
+        let categories = try modelContext.fetch(FetchDescriptor<CategoryRecord>()).map(\.model)
+        return Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
+    }
+
+    /// Cria as categorias na primeira abertura e, em um banco da 0.0.1, troca o nome gravado em cada transação pelo `id`.
+    /// Tudo em uma gravação só: se ela falhar, a próxima leitura tenta de novo desde o começo.
+    private func seedCategoriesIfNeeded() throws {
+        guard try modelContext.fetchCount(FetchDescriptor<CategoryRecord>()) == 0 else { return }
+        for (position, category) in TransactionCategory.defaults.enumerated() {
+            modelContext.insert(CategoryRecord(category, position: position))
+        }
+        for record in try modelContext.fetch(FetchDescriptor<TransactionRecord>()) {
+            if let id = CategoryRecord.idsByOldName[record.category] { record.category = id }
+        }
+        try save()
     }
 
     /// A conta principal: é dela o saldo do Início, e é dela que sai o Pix.
