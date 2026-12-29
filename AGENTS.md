@@ -29,7 +29,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
-- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que usa um modelo do banco, como `TransactionRow`, fica em `Bank/Components`.
+- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
 - Tela que vem do Figma segue o [guia do Figma](docs/figma.md): quais tokens, componentes e ícones usar.
 
 ## SOLID neste projeto
@@ -58,7 +58,7 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
-- Cores, ícones, espaçamentos e componentes vêm do `BankDesignSystem`. Falta um? Ele entra lá, em um PR próprio.
+- O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` é bloqueio. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
 - Área de toque de 44 pt, nome para o VoiceOver e layout que resiste à maior letra do sistema.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.

@@ -6,7 +6,7 @@ struct PixReviewStep: View {
     @State private var notice: BankNotice?
 
     var body: some View {
-        PixStepLayout(
+        BankStepLayout(
             buttonTitle: "Enviar Pix",
             isEnabled: !viewModel.isWorking,
             isWorking: viewModel.isWorking,

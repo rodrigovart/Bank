@@ -8,8 +8,8 @@ struct CreditSimulatorView: View {
         NavigationStack {
             Form {
                 Section {
-                    CurrencyField("Valor", amount: $viewModel.amount, textStyle: .title1)
-                    Stepper("\(viewModel.installments) parcelas", value: $viewModel.installments, in: 6...48, step: 6)
+                    BankAmountField("Valor", amount: $viewModel.amount)
+                    BankStepper("\(viewModel.installments) parcelas", value: $viewModel.installments, in: 6...48, step: 6)
                 } header: {
                     BankSectionTitle("Quanto você precisa?")
                 }

@@ -1,15 +1,11 @@
 import BankDesignSystem
-import Charts
 import SwiftUI
 
-/// Gastos por categoria. Uma cor só: quem identifica a barra é o nome,
-/// e o comprimento mostra o valor.
+/// Gastos por categoria nos últimos 30 dias.
 struct SpendingView: View {
     let summary: StatementSummary
 
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 44
 
     var body: some View {
         ScrollView {
@@ -27,8 +23,7 @@ struct SpendingView: View {
                         value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
                     .accessibilityAmount("Saídas nos últimos 30 dias", summary.expense, isHidden: hidesAmounts)
-                    // Com letras muito grandes, os valores sairiam do gráfico. Ocultos, as barras ainda mostrariam a proporção.
-                    if typeSize.isAccessibilitySize || hidesAmounts { rows } else { chart }
+                    BankBarChart(items, showsBars: !hidesAmounts)
                 }
                 .surfaceCard()
                 .padding(Spacing.medium)
@@ -36,50 +31,19 @@ struct SpendingView: View {
         }
         .appBackground()
         .navigationTitle("Gastos por categoria")
-        .toolbar { HideAmountsButton() }
+        .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var rows: some View {
-        ForEach(summary.spending) { item in
-            BankListRow(
+    private var items: [BankBarChartItem] {
+        summary.spending.map { item in
+            BankBarChartItem(
                 item.category.rawValue,
                 icon: item.category.icon,
-                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
+                amount: item.amount,
+                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts),
+                spokenValue: HiddenAmount.spokenText(for: item.amount, isHidden: hidesAmounts)
             )
-            .accessibilityAmount(item.category.rawValue, item.amount, isHidden: hidesAmounts)
         }
-    }
-
-    private var chart: some View {
-        Chart(summary.spending) { item in
-            BarMark(
-                x: .value("Valor", item.amount),
-                y: .value("Categoria", item.category.rawValue),
-                height: .fixed(16)
-            )
-            .cornerRadius(4)
-            .foregroundStyle(Color.brandPrimary)
-            .annotation(position: .trailing, spacing: 6) {
-                BankText(CurrencyFormatter.string(from: item.amount), .note)
-            }
-            .accessibilityLabel(item.category.rawValue)
-            .accessibilityValue(CurrencyFormatter.string(from: item.amount))
-        }
-        .chartXAxis(.hidden)
-        .chartXScale(domain: 0...upperBound)
-        .chartYAxis {
-            AxisMarks(preset: .aligned, position: .leading) { _ in
-                AxisValueLabel()
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-            }
-        }
-        .frame(height: rowHeight * CGFloat(summary.spending.count))
-    }
-
-    /// Folga à direita para o valor da maior barra caber no gráfico.
-    private var upperBound: Decimal {
-        (summary.spending.first?.amount ?? 1) * Decimal(1.5)
     }
 }

@@ -6,7 +6,7 @@ struct PixAmountStep: View {
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
 
     var body: some View {
-        PixStepLayout(
+        BankStepLayout(
             buttonTitle: "Revisar",
             isEnabled: viewModel.canConfirmAmount,
             isWorking: viewModel.isWorking,
@@ -21,7 +21,7 @@ struct PixAmountStep: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.small) {
-                CurrencyField("Valor", amount: $viewModel.amount, textStyle: .largeTitle, focusesOnAppear: true)
+                BankAmountField("Valor", amount: $viewModel.amount, size: .large, focusesOnAppear: true)
                 BankText("Saldo disponível: \(HiddenAmount.text(for: viewModel.balance, isHidden: hidesAmounts))", .detail)
                     .accessibilityAmount("Saldo disponível", viewModel.balance, isHidden: hidesAmounts)
             }

@@ -6,7 +6,7 @@ struct PixKeyStep: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        PixStepLayout(
+        BankStepLayout(
             buttonTitle: "Continuar",
             isEnabled: viewModel.canConfirmKey,
             isWorking: viewModel.isWorking,

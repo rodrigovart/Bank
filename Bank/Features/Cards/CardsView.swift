@@ -29,7 +29,7 @@ struct CardsView: View {
             .appBackground()
             .notice($notice)
             .navigationTitle("Cartões")
-            .toolbar { HideAmountsButton() }
+            .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
             .task { await viewModel.observe() }
         }
     }
@@ -38,7 +38,14 @@ struct CardsView: View {
         ScrollView(.horizontal) {
             HStack(spacing: 12) {
                 ForEach(viewModel.cards) { card in
-                    CardFace(card: card)
+                    BankPaymentCard(
+                        brand: "Bank",
+                        kind: card.type.rawValue,
+                        lastDigits: card.lastDigits,
+                        holderName: card.holderName,
+                        gradient: card.type == .physical ? .brand : .neutral,
+                        isBlocked: card.isBlocked
+                    )
                         // Deixa a borda do próximo cartão à vista, para indicar que há mais.
                         .containerRelativeFrame(.horizontal) { width, _ in width * 0.85 }
                 }
@@ -64,9 +71,7 @@ struct CardsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     // A barra mostraria quanto do limite já foi usado.
                     if !hidesAmounts {
-                        ProgressView(value: card.usedLimitFraction)
-                            .tint(Color.brandPrimary)
-                            .accessibilityLabel("Limite usado")
+                        BankProgressBar("Limite usado", fraction: card.usedLimitFraction)
                     }
                     BankDetailRow(
                         label: "Disponível",
@@ -79,7 +84,7 @@ struct CardsView: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Toggle("Bloquear cartão", isOn: Binding(
+                BankToggle("Bloquear cartão", note: "Para desbloquear, confirmamos que é você.", isOn: Binding(
                     get: { card.isBlocked },
                     // O `Binding` é síncrono, por isso a `Task`.
                     set: { isBlocked in
@@ -89,9 +94,7 @@ struct CardsView: View {
                         }
                     }
                 ))
-                .tint(Color.brandPrimary)
                 .disabled(viewModel.isUpdating)
-                BankText("Para desbloquear, confirmamos que é você.", .caption)
                 if let error = viewModel.errorMessage { BankInlineError(message: error) }
             }
             .surfaceCard()
