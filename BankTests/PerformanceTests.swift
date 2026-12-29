@@ -17,7 +17,8 @@ final class PerformanceTests: XCTestCase {
                 title: "Compra \(index)",
                 category: TransactionCategory.allCases[index % TransactionCategory.allCases.count],
                 amount: Decimal(cents: 100 + index),
-                kind: index.isMultiple(of: 4) ? .income : .expense,
+                // A primeira, de agora, é uma saída: o mês atual tem gasto até na primeira hora do dia 1.
+                kind: index % 4 == 3 ? .income : .expense,
                 date: now.addingTimeInterval(-Double(index) * 86_400 / 5)
             )
         }
