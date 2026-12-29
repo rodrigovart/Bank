@@ -91,8 +91,9 @@ final class AccessibilityUITests: UITestCase {
 
         capture("letra-maxima-Mês")
         let spending = app.buttons["Ver tudo"]
-        for part in 1...8 where !spending.isHittable {
-            app.swipeUp()
+        // Devagar: em uma tela baixa, um gesto rápido passa direto pelo botão.
+        for part in 1...16 where !spending.isHittable {
+            app.swipeUp(velocity: .slow)
             capture("letra-maxima-Mês-\(part)")
         }
         XCTAssertTrue(spending.isHittable)

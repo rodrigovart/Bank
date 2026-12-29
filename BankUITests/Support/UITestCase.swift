@@ -36,16 +36,28 @@ class UITestCase: XCTestCase {
     }
 
     func open(tab: String) {
-        tap(app.tabBars.buttons[tab], toOpen: app.navigationBars[tab])
+        press(app.tabBars.buttons[tab], toOpen: app.navigationBars[tab])
+    }
+
+    /// Rola até o botão, se preciso, e toca nele.
+    func tap(_ button: XCUIElement, toOpen screen: XCUIElement) {
+        _ = button.waitForExistence(timeout: 10)
+        // Com a maior letra, em uma tela baixa, o botão começa abaixo da parte visível, e a grade de atalhos nem o criou ainda.
+        for _ in 0..<6 where !isAboveTheTabBar(button) { app.swipeUp(velocity: .slow) }
+        press(button, toOpen: screen)
+    }
+
+    /// O sistema diz que dá para tocar no que está atrás da barra de abas, mas o toque cai na barra.
+    private func isAboveTheTabBar(_ button: XCUIElement) -> Bool {
+        guard button.exists, button.isHittable else { return false }
+        let bar = app.tabBars.firstMatch
+        return !bar.exists || button.frame.maxY <= bar.frame.minY
     }
 
     /// Só para chegar à tela que o teste confere. Logo que o app abre, o simulador às vezes perde o primeiro toque.
     /// Que um toque basta, quem confere são `testEveryTabOpensItsScreen` e `testAppearanceAndColorCanBeChangedInSettings`.
-    func tap(_ button: XCUIElement, toOpen screen: XCUIElement) {
-        _ = button.waitForExistence(timeout: 10)
-        // Com a maior letra, em uma tela baixa, o botão começa abaixo da parte visível, e a grade de atalhos nem o criou ainda.
-        for _ in 0..<6 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(button.exists, "Não apareceu: \(button)")
+    private func press(_ button: XCUIElement, toOpen screen: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "Não apareceu: \(button)")
         for _ in 0..<2 where !screen.exists {
             button.tap()
             _ = screen.waitForExistence(timeout: 5)
