@@ -34,6 +34,10 @@ struct StatementView: View {
         [BankPickerOption(nil, "Todas")] + TransactionKind.allCases.map { BankPickerOption($0, $0.rawValue) }
     }
 
+    private var institutionOptions: [BankPickerOption<String?>] {
+        [BankPickerOption(nil, "Todos")] + viewModel.institutions.map { BankPickerOption($0, $0) }
+    }
+
     private var monthButton: some View {
         Button { isChoosingMonth = true } label: {
             HStack(spacing: Spacing.xSmall) {
@@ -62,6 +66,13 @@ struct StatementView: View {
         // Lido uma vez só: cada leitura refaz as somas do mês.
         let summary = viewModel.summary
         return List {
+            // Com um banco só, não há o que escolher.
+            if institutionOptions.count > 2 {
+                BankChipPicker("Banco", selection: $viewModel.institution, options: institutionOptions)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
             if viewModel.searchText.isEmpty {
                 Section {
                     BankDetailRow(

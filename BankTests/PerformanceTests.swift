@@ -69,6 +69,16 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testFilteringYearsOfHistoryByBank() async throws {
+        let viewModel = try await makeStatement()
+        viewModel.institution = SeedData.account.institution
+        XCTAssertNotNil(viewModel.institution)
+        try await assertFast(within: .milliseconds(500), "Filtrar por banco") {
+            XCTAssertFalse(viewModel.sections.isEmpty)
+            XCTAssertFalse(viewModel.summary.spending.isEmpty)
+        }
+    }
+
     // MARK: - Apoio
 
     private func makeRepository() throws -> SwiftDataBankRepository {

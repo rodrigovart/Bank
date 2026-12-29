@@ -2,9 +2,14 @@ import Foundation
 
 @MainActor
 final class StatementViewModel: ObservableObject {
-    @Published private(set) var transactions: [Transaction] = []
+    @Published private(set) var transactions: [Transaction] = [] {
+        didSet { updateInstitutions() }
+    }
+    /// Os bancos com transações, em ordem alfabética. Fica guardado porque a tela lê várias vezes a cada mudança.
+    private(set) var institutions: [String] = []
     @Published var selectedKind: TransactionKind?
     @Published var searchText = ""
+    @Published private var chosenInstitution: String?
     /// `nil` acompanha o mês atual, mesmo que ele vire com o app aberto.
     @Published private var chosenMonth: CalendarMonth?
     @Published private(set) var isLoading = false
@@ -35,15 +40,32 @@ final class StatementViewModel: ObservableObject {
         chosenMonth = month == CalendarMonth(containing: Date()) ? nil : month
     }
 
+    /// `nil` mostra todos. Um banco que saiu do app deixa de filtrar: sem o botão dele, não haveria como voltar.
+    var institution: String? {
+        get { chosenInstitution.flatMap { institutions.contains($0) ? $0 : nil } }
+        set { chosenInstitution = newValue }
+    }
+
+    private func updateInstitutions() {
+        institutions = Set(transactions.compactMap { $0.source?.institution })
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private var institutionTransactions: [Transaction] {
+        guard let institution else { return transactions }
+        return transactions.filter { $0.source?.institution == institution }
+    }
+
     /// Sem busca, só o mês escolhido. A busca procura em todos.
     var filteredTransactions: [Transaction] {
         let month = month
-        return transactions.filter { transaction in
+        return institutionTransactions.filter { transaction in
             guard !searchText.isEmpty || month.contains(transaction.date) else { return false }
             let matchesKind = selectedKind == nil || transaction.kind == selectedKind
             let matchesSearch = searchText.isEmpty ||
                 transaction.title.localizedStandardContains(searchText) ||
-                transaction.label.localizedStandardContains(searchText)
+                transaction.label.localizedStandardContains(searchText) ||
+                transaction.source?.name.localizedStandardContains(searchText) == true
             return matchesKind && matchesSearch
         }
     }
@@ -52,9 +74,9 @@ final class StatementViewModel: ObservableObject {
         StatementSection.group(filteredTransactions)
     }
 
-    /// Considera todas as transações do mês, sem o filtro e a busca da lista.
+    /// Considera todas as transações do mês e do banco escolhidos, sem o tipo e a busca da lista.
     var summary: StatementSummary {
-        StatementSummary(transactions: transactions, month: month)
+        StatementSummary(transactions: institutionTransactions, month: month)
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.
