@@ -29,7 +29,7 @@ struct HideAmountsButton: View {
         Button {
             isHidden.toggle()
         } label: {
-            TappableIcon(isHidden ? "Mostrar valores" : "Ocultar valores", icon: isHidden ? .hidden : .visible)
+            BankTappableIcon(isHidden ? "Mostrar valores" : "Ocultar valores", icon: isHidden ? .hidden : .visible)
         }
     }
 }

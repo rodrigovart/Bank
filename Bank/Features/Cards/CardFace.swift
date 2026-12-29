@@ -3,20 +3,19 @@ import SwiftUI
 
 /// Frente do cartão, na proporção de um cartão de verdade.
 struct CardFace: View {
-    let card: BankCard
+    let card: PaymentCard
 
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
                 Text("Bank").font(.title3.bold())
                 Spacer()
-                Text(card.type.rawValue).font(.subheadline.weight(.medium))
+                BankText(card.type.rawValue, .label)
             }
             Spacer()
             Text("•••• \(card.lastDigits)")
                 .font(.title3.monospaced())
-            Text(card.holderName)
-                .font(.footnote)
+            BankText(card.holderName, .caption, color: .white)
                 .lineLimit(1)
         }
         .gradientCard(card.type == .physical ? .brand : .neutral)
@@ -24,7 +23,7 @@ struct CardFace: View {
         .saturation(card.isBlocked ? 0 : 1)
         .overlay {
             if card.isBlocked {
-                StatusTag("Bloqueado", icon: .locked)
+                BankStatusTag("Bloqueado", icon: .locked)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

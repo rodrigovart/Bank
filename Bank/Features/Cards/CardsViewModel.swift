@@ -6,8 +6,8 @@ enum CardBlockResult: Equatable {
 
 @MainActor
 final class CardsViewModel: ObservableObject {
-    @Published private(set) var cards: [BankCard] = []
-    @Published var selectedID: BankCard.ID?
+    @Published private(set) var cards: [PaymentCard] = []
+    @Published var selectedID: PaymentCard.ID?
     @Published private(set) var isLoading = false
     @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
@@ -21,7 +21,7 @@ final class CardsViewModel: ObservableObject {
         self.authenticator = authenticator
     }
 
-    var selectedCard: BankCard? {
+    var selectedCard: PaymentCard? {
         cards.first { $0.id == selectedID } ?? cards.first
     }
 
@@ -57,7 +57,7 @@ final class CardsViewModel: ObservableObject {
     ///
     /// Recebe o cartão em vez de ler `selectedCard`: a seleção pode mudar entre o toque e a execução.
     /// Devolve `nil` quando não há o que contar: já havia uma mudança em andamento ou ela foi cancelada.
-    func setBlocked(_ isBlocked: Bool, cardID: BankCard.ID) async -> CardBlockResult? {
+    func setBlocked(_ isBlocked: Bool, cardID: PaymentCard.ID) async -> CardBlockResult? {
         guard !isUpdating else { return nil }
         isUpdating = true
         defer { isUpdating = false }

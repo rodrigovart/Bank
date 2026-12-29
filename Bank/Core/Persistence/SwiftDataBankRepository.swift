@@ -33,7 +33,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         return try modelContext.fetch(descriptor).map(\.model)
     }
 
-    func fetchCards() async throws -> [BankCard] {
+    func fetchCards() async throws -> [PaymentCard] {
         try await simulateLatency()
         try seedIfNeeded()
         let descriptor = FetchDescriptor<CardRecord>(sortBy: [SortDescriptor(\.typeRawValue)])
@@ -68,7 +68,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         return transaction
     }
 
-    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+    func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard {
         try await simulateLatency()
         let descriptor = FetchDescriptor<CardRecord>(predicate: #Predicate { $0.id == id })
         guard let record = try modelContext.fetch(descriptor).first else { throw BankError.cardNotFound }

@@ -13,22 +13,21 @@ struct PixAmountStep: View {
             action: viewModel.confirmAmount
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Qual é o valor?").textRole(.title)
+                BankText("Qual é o valor?", .title)
                 if let recipient = viewModel.recipient {
-                    Paragraph("Para \(recipient.name)")
+                    BankParagraph("Para \(recipient.name)")
                         .foregroundStyle(Color.textSecondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: Spacing.small) {
                 CurrencyField("Valor", amount: $viewModel.amount, textStyle: .largeTitle, focusesOnAppear: true)
-                Text("Saldo disponível: \(HiddenAmount.text(for: viewModel.balance, isHidden: hidesAmounts))")
-                    .textRole(.detail)
+                BankText("Saldo disponível: \(HiddenAmount.text(for: viewModel.balance, isHidden: hidesAmounts))", .detail)
                     .accessibilityAmount("Saldo disponível", viewModel.balance, isHidden: hidesAmounts)
             }
             .surfaceCard()
 
-            if let error = viewModel.errorMessage { InlineError(message: error) }
+            if let error = viewModel.errorMessage { BankInlineError(message: error) }
         }
         .navigationTitle("Valor")
         .navigationBarTitleDisplayMode(.inline)

@@ -16,7 +16,7 @@ struct HomeView: View {
                 if let account = viewModel.account {
                     content(account: account, transactions: viewModel.recentTransactions)
                 } else if let error = viewModel.errorMessage {
-                    ErrorStateView(message: error) { await viewModel.load() }
+                    BankErrorState(message: error) { await viewModel.load() }
                         .containerRelativeFrame(.vertical)
                 } else {
                     // Os dados fictícios só dão forma ao esqueleto de carregamento.
@@ -36,19 +36,18 @@ struct HomeView: View {
     private func content(account: Account, transactions: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             HStack {
-                Text("Olá, \(account.firstName)")
-                    .textRole(.title)
+                BankText("Olá, \(account.firstName)", .title)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                NavigationLink { SettingsView() } label: { TappableIcon("Ajustes", icon: .settings) }
+                NavigationLink { SettingsView() } label: { BankTappableIcon("Ajustes", icon: .settings) }
             }
 
             BalanceCard(account: account, isHidden: hidesAmounts)
 
             LazyVGrid(columns: actionColumns, spacing: Spacing.medium) {
-                QuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }
-                QuickAction(title: "Extrato", icon: .statement) { onSelectTab(.statement) }
-                QuickAction(title: "Cartões", icon: .card) { onSelectTab(.cards) }
-                QuickAction(title: "Crédito", icon: .credit) { onSelectTab(.credit) }
+                BankQuickAction(title: "Pix", icon: .transfer, isProminent: true) { showingPix = true }
+                BankQuickAction(title: "Extrato", icon: .statement) { onSelectTab(.statement) }
+                BankQuickAction(title: "Cartões", icon: .card) { onSelectTab(.cards) }
+                BankQuickAction(title: "Crédito", icon: .credit) { onSelectTab(.credit) }
             }
 
             recentTransactions(transactions)
@@ -62,9 +61,9 @@ struct HomeView: View {
     }
 
     private func recentTransactions(_ transactions: [Transaction]) -> some View {
-        Card("Últimas transações", action: CardAction("Ver todas") { onSelectTab(.statement) }) {
+        BankCard("Últimas transações", action: BankCardAction("Ver todas") { onSelectTab(.statement) }) {
             if transactions.isEmpty {
-                Text("Suas movimentações vão aparecer aqui.").textRole(.detail)
+                BankText("Suas movimentações vão aparecer aqui.", .detail)
             }
             ForEach(transactions) { transaction in
                 TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)

@@ -13,12 +13,12 @@ struct PixKeyStep: View {
             action: submit
         ) {
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Para quem você quer transferir?").textRole(.title)
-                Paragraph("Digite um CPF, celular, e-mail ou chave aleatória.")
+                BankText("Para quem você quer transferir?", .title)
+                BankParagraph("Digite um CPF, celular, e-mail ou chave aleatória.")
                     .foregroundStyle(Color.textSecondary)
             }
 
-            InputField("Chave Pix", text: $viewModel.keyText, error: viewModel.errorMessage)
+            BankInputField("Chave Pix", text: $viewModel.keyText, error: viewModel.errorMessage)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.emailAddress)

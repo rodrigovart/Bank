@@ -8,7 +8,7 @@ final class BankRepositoryStub: BankRepository {
     var error: Error?
     var account = Account(id: UUID(), holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
     var transactions: [Transaction] = []
-    var cards: [BankCard] = []
+    var cards: [PaymentCard] = []
     var setCardDelay: Duration = .zero
     private(set) var sentPixCount = 0
     private(set) var setCardCount = 0
@@ -25,7 +25,7 @@ final class BankRepositoryStub: BankRepository {
         try await respond(with: transactions)
     }
 
-    func fetchCards() async throws -> [BankCard] {
+    func fetchCards() async throws -> [PaymentCard] {
         try await respond(with: cards)
     }
 
@@ -52,7 +52,7 @@ final class BankRepositoryStub: BankRepository {
         return Transaction(id: UUID(), title: recipient.name, category: .pix, amount: amount, kind: .expense, date: Date())
     }
 
-    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+    func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard {
         setCardCount += 1
         try await Task.sleep(for: setCardDelay)
         if let error { throw error }

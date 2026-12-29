@@ -5,7 +5,7 @@ enum CardType: String {
     case virtual = "Virtual"
 }
 
-struct BankCard: Identifiable, Equatable {
+struct PaymentCard: Identifiable, Equatable {
     let id: UUID
     let type: CardType
     let lastDigits: String

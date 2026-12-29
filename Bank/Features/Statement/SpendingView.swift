@@ -14,7 +14,7 @@ struct SpendingView: View {
     var body: some View {
         ScrollView {
             if summary.spending.isEmpty {
-                EmptyStateView(
+                BankEmptyState(
                     "Nenhum gasto no período",
                     icon: .chart,
                     message: "Suas saídas dos últimos 30 dias vão aparecer aqui."
@@ -22,7 +22,7 @@ struct SpendingView: View {
                 .containerRelativeFrame(.vertical)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
-                    HighlightedValue(
+                    BankHighlightedValue(
                         label: "Saídas nos últimos 30 dias",
                         value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
@@ -42,7 +42,7 @@ struct SpendingView: View {
 
     private var rows: some View {
         ForEach(summary.spending) { item in
-            ListRow(
+            BankListRow(
                 item.category.rawValue,
                 icon: item.category.icon,
                 value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
@@ -61,9 +61,7 @@ struct SpendingView: View {
             .cornerRadius(4)
             .foregroundStyle(Color.brandPrimary)
             .annotation(position: .trailing, spacing: 6) {
-                Text(CurrencyFormatter.string(from: item.amount))
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
+                BankText(CurrencyFormatter.string(from: item.amount), .note)
             }
             .accessibilityLabel(item.category.rawValue)
             .accessibilityValue(CurrencyFormatter.string(from: item.amount))

@@ -14,7 +14,7 @@ struct SettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } header: {
-                Text("Aparência").sectionCaption()
+                BankSectionTitle("Aparência")
             }
 
             Section {
@@ -23,7 +23,7 @@ struct SettingsView: View {
                         Label {
                             Text(option.title)
                         } icon: {
-                            IconView(.swatch)
+                            BankIconView(.swatch)
                                 .foregroundStyle(Color.brandPrimary)
                                 .themePalette(option)
                         }
@@ -32,7 +32,7 @@ struct SettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } header: {
-                Text("Cor do app").sectionCaption()
+                BankSectionTitle("Cor do app")
             }
         }
         .appBackground()
