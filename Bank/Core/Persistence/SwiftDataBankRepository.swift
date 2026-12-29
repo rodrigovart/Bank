@@ -30,7 +30,13 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         try await simulateLatency()
         try seedIfNeeded()
         let descriptor = FetchDescriptor<TransactionRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-        return try modelContext.fetch(descriptor).map(\.model)
+        let mainSource = try accountRecord().model.source
+        let sources = try sourcesByID()
+        return try modelContext.fetch(descriptor).map { record in
+            // Conta que não existe mais fica sem nome. Só a transação antiga, sem conta gravada, é da principal.
+            guard let id = record.sourceID else { return record.model(source: mainSource) }
+            return record.model(source: sources[id])
+        }
     }
 
     func fetchCards() async throws -> [PaymentCard] {
@@ -60,7 +66,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
             category: .pix,
             amount: Decimal(cents: amount.cents),
             kind: .expense,
-            date: Date()
+            date: Date(),
+            source: account.model.source
         )
         account.balanceInCents -= amount.cents
         modelContext.insert(TransactionRecord(transaction))
@@ -83,9 +90,17 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         if latency > .zero { try await Task.sleep(for: latency) }
     }
 
+    private func sourcesByID() throws -> [UUID: TransactionSource] {
+        let accounts = try modelContext.fetch(FetchDescriptor<AccountRecord>()).map(\.model.source)
+        let cards = try modelContext.fetch(FetchDescriptor<CardRecord>()).map(\.model.source)
+        return Dictionary(uniqueKeysWithValues: (accounts + cards).map { ($0.id, $0) })
+    }
+
+    /// A conta principal: é dela o saldo do Início, e é dela que sai o Pix.
     private func accountRecord() throws -> AccountRecord {
         try seedIfNeeded()
-        guard let record = try modelContext.fetch(FetchDescriptor<AccountRecord>()).first else {
+        let descriptor = FetchDescriptor<AccountRecord>(predicate: #Predicate { $0.isMain })
+        guard let record = try modelContext.fetch(descriptor).first else {
             throw BankError.unavailable
         }
         return record
@@ -93,7 +108,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
 
     private func seedIfNeeded() throws {
         guard try modelContext.fetchCount(FetchDescriptor<AccountRecord>()) == 0 else { return }
-        modelContext.insert(AccountRecord(SeedData.account))
+        modelContext.insert(AccountRecord(SeedData.account, isMain: true))
+        modelContext.insert(AccountRecord(SeedData.secondAccount, isMain: false))
         SeedData.transactions().forEach { modelContext.insert(TransactionRecord($0)) }
         SeedData.cards.forEach { modelContext.insert(CardRecord($0)) }
         try save()

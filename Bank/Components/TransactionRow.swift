@@ -9,7 +9,7 @@ struct TransactionRow: View {
     var body: some View {
         BankListRow(
             transaction.title,
-            subtitle: transaction.category.rawValue,
+            subtitle: details.joined(separator: " · "),
             icon: transaction.category.icon,
             value: isAmountHidden ? HiddenAmount.text : transaction.formattedAmount,
             valueColor: transaction.kind == .income ? Color.income : .primary
@@ -18,10 +18,14 @@ struct TransactionRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
+    private var details: [String] {
+        [transaction.category.rawValue, transaction.source?.name].compactMap { $0 }
+    }
+
     private var accessibilityText: String {
         let amount = isAmountHidden
             ? HiddenAmount.accessibilityLabel
             : "\(transaction.kind.rawValue) de \(CurrencyFormatter.string(from: transaction.amount))"
-        return "\(transaction.title), \(transaction.category.rawValue), \(amount)"
+        return ([transaction.title] + details + [amount]).joined(separator: ", ")
     }
 }

@@ -86,7 +86,7 @@ final class BankUITests: UITestCase {
 
         XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         app.tabBars.buttons["Extrato"].tap()
-        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Saída de R$\u{00a0}1.234,56"]
+        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Bank, Saída de R$\u{00a0}1.234,56"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "O Pix não entrou no extrato")
     }
 
