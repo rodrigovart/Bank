@@ -99,6 +99,17 @@ final class ImportTransactionsTests: XCTestCase {
         }
     }
 
+    func testACorrectedDateUndoesTheTransfer() async throws {
+        let repository = try makeRepository()
+        let sent = make("1", "TED para Horizonte", date: Date().addingTimeInterval(-10 * 86_400))
+        try await repository.importTransactions([sent, make("2", "TED recebida", 77, .income, horizonte, date: sent.date)])
+        try await repository.importTransactions([make("2", "TED recebida", 77, .income, horizonte)])
+        for title in ["TED para Horizonte", "TED recebida"] {
+            let side = try await find(title, in: repository)
+            XCTAssertEqual(side.purpose, .regular, title)
+        }
+    }
+
     /// Um envio de hoje não pode desfazer o par que está perto do limite dos dias refeitos.
     func testANewTransactionKeepsTheOldPairs() async throws {
         let repository = try makeRepository()

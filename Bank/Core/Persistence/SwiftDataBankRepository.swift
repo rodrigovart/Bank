@@ -223,12 +223,14 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
 
     /// Não grava: quem chama grava tudo de uma vez.
     private func merge(_ imported: [ImportedTransaction]) throws {
-        guard let first = imported.map(\.date).min(), let last = imported.map(\.date).max() else { return }
+        var dates = imported.map(\.date)
         var records = try importedRecords(withKeys: Set(imported.map(\.key)))
         let rules = try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>())
         let categoryByPlace = Dictionary(uniqueKeysWithValues: rules.map { ($0.place, $0.categoryID) })
         for item in imported {
             if let record = records[item.key] {
+                // Se o banco mudou a data, o par que ficou na antiga também precisa ser refeito.
+                dates.append(record.date)
                 record.update(with: item)
                 continue
             }
@@ -241,7 +243,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
             modelContext.insert(record)
             records[item.key] = record
         }
-        try recognizePurposes(from: first, to: last)
+        if let first = dates.min(), let last = dates.max() { try recognizePurposes(from: first, to: last) }
     }
 
     private func importedRecords(
