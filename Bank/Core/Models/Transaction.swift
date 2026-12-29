@@ -24,6 +24,8 @@ struct Transaction: Identifiable, Equatable {
     var isPending = false
     /// O que a pessoa decidiu sobre entrar nas somas. `nil` segue a regra do `purpose`.
     var countsInTotalsChoice: Bool?
+    /// A pessoa lançou à mão. Só este pode ser apagado: o resto é o que o banco informou.
+    var isManual = false
 
     var countsInTotals: Bool { countsInTotalsChoice ?? purpose.countsInTotals }
 

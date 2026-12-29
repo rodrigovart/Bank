@@ -16,6 +16,9 @@ struct StatementSummary: Equatable {
     /// Do maior para o menor gasto.
     let spending: [CategorySpending]
 
+    /// O que sobrou. Negativo quando saiu mais do que entrou.
+    var balance: Decimal { income - expense }
+
     init(transactions: [Transaction], month: CalendarMonth) {
         let current = transactions.filter { $0.countsInTotals && month.contains($0.date) }
         let expenses = current.filter { $0.kind == .expense }
@@ -26,6 +29,16 @@ struct StatementSummary: Equatable {
         spending = Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
             .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) }
+    }
+}
+
+extension StatementSummary {
+    /// As maiores categorias e a soma do resto, para um gráfico com lugar para `limit` partes, contando a do resto.
+    /// - Parameter restName: uma categoria com este mesmo nome entra no resto: as duas se confundiriam.
+    func largestSpending(limit: Int = 6, restName: String) -> (largest: [CategorySpending], rest: Decimal) {
+        guard spending.count > limit else { return (spending, 0) }
+        let largest = spending.prefix(limit - 1).filter { $0.category.name != restName }
+        return (largest, expense - largest.reduce(0) { $0 + $1.amount })
     }
 }
 
@@ -43,13 +56,6 @@ struct StatementSection: Identifiable, Equatable {
     }
 
     func title(now: Date = Date(), calendar: Calendar = .current) -> String {
-        if calendar.isDate(day, inSameDayAs: now) { return "Hoje" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(day, inSameDayAs: yesterday) { return "Ontem" }
-
-        let isSameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
-        let style = Date.FormatStyle(locale: Locale(identifier: "pt_BR"), calendar: calendar, timeZone: calendar.timeZone)
-            .day().month(.wide)
-        return day.formatted(isSameYear ? style : style.year())
+        day.dayTitle(now: now, calendar: calendar)
     }
 }

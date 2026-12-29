@@ -22,6 +22,7 @@ final class OldStoreTests: XCTestCase {
         XCTAssertEqual(transactions.first?.purpose, .regular)
         XCTAssertNil(transactions.first?.installment)
         XCTAssertEqual(transactions.first?.isPending, false)
+        XCTAssertEqual(transactions.first?.isManual, false)
         XCTAssertEqual(cards.map(\.institution), ["Bank"])
 
         let edit = TransactionEdit(categoryID: "gifts", countsInTotals: false, placeRule: .set)
@@ -37,6 +38,12 @@ final class OldStoreTests: XCTestCase {
         let withImported = try await repository.fetchTransactions()
         XCTAssertEqual(Set(withImported.map(\.title)), ["Compra", "Café"])
         XCTAssertEqual(withImported.count, 2)
+
+        try await repository.addTransaction(NewTransaction(
+            title: "Feira", amount: 45, kind: .expense, categoryID: "groceries", sourceID: TransactionSource.cash.id, date: Date()
+        ))
+        let manual = try await repository.fetchTransactions().first { $0.isManual }
+        XCTAssertEqual(manual?.source, .cash)
 
         let sent = try await repository.sendPix(to: .ana, amount: 23)
         let after = try await repository.fetchAccount()

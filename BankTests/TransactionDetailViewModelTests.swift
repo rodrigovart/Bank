@@ -45,6 +45,16 @@ final class TransactionDetailViewModelTests: XCTestCase {
         XCTAssertEqual(repository.edits.map(\.placeRule), [.keep])
     }
 
+    func testDeletingOnceEvenWithADoubleTap() async {
+        let (viewModel, repository) = await makeLoaded(.groceries)
+        repository.delay = .milliseconds(20)
+        async let first = viewModel.delete()
+        async let second = viewModel.delete()
+        let results = await [first, second]
+        XCTAssertEqual(results.compactMap { $0 }, [.deleted])
+        XCTAssertEqual(repository.deletions.count, 1)
+    }
+
     func testCategoryOnlyShowsInWhatIsASpending() async {
         let (income, _) = await makeLoaded(.other, kind: .income)
         XCTAssertFalse(income.showsCategory)
@@ -90,7 +100,7 @@ final class TransactionDetailViewModelTests: XCTestCase {
         repository.error = BankError.unavailable
         let failed = await viewModel.save()
         XCTAssertEqual(failed, .failed(BankError.unavailable.localizedDescription))
-        XCTAssertFalse(viewModel.isSaving)
+        XCTAssertFalse(viewModel.isWorking)
     }
 
     func testLoadingAgainKeepsWhatThePersonChanged() async {

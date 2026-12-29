@@ -13,20 +13,102 @@ final class BankUITests: UITestCase {
         }
     }
 
-    func testStatementShortcutSwitchesTab() {
-        let shortcut = app.buttons["Ver todas"]
-        XCTAssertTrue(shortcut.waitForExistence(timeout: 10))
-        shortcut.tap()
+    func testTheMonthLeadsToTheBillsAndTheSpending() {
+        let investments = app.buttons["Investimentos, Em desenvolvimento"]
+        scroll(to: investments)
+        investments.tap()
+        XCTAssertTrue(app.staticTexts["Em desenvolvimento"].waitForExistence(timeout: 5))
+        capture("investimentos")
+        app.buttons["Entendi"].tap()
+        XCTAssertTrue(app.buttons["Entendi"].waitForNonExistence(timeout: 5))
+
+        let everything = app.buttons["Ver tudo"]
+        scroll(to: everything)
+        capture("inicio-fim")
+        everything.tap()
+        XCTAssertTrue(app.navigationBars["Gastos por categoria"].waitForExistence(timeout: 5))
+        app.navigationBars["Gastos por categoria"].buttons.firstMatch.tap()
+
+        let bills = app.buttons["Ver faturas"]
+        XCTAssertTrue(bills.waitForExistence(timeout: 5))
+        bills.tap()
+        XCTAssertTrue(app.navigationBars["Cartões"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Cartões"].isSelected)
+    }
+
+    func testACashExpenseCanBeAddedAndDeleted() {
+        let before = balance.label
+        app.buttons["Lançar"].tap()
+        let save = app.buttons["Salvar lançamento"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Informe um valor maior que zero."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Dê um nome para o lançamento."].exists)
+        capture("novo-lancamento-erros")
+
+        let amount = app.textFields["Valor"]
+        amount.tap()
+        amount.typeText("4500")
+        let name = app.textFields["Nome"]
+        name.tap()
+        // A quebra de linha fecha o teclado, que cobriria o resto em um iPhone pequeno.
+        name.typeText("Feira do bairro\n")
+        app.buttons["Mercado"].tap()
+        XCTAssertTrue(app.buttons["Mercado"].isSelected)
+        capture("novo-lancamento")
+        let cash = app.buttons["Dinheiro"]
+        scroll(to: cash)
+        XCTAssertTrue(cash.isSelected)
+        capture("novo-lancamento-fim")
+        save.tap()
+
+        XCTAssertTrue(app.buttons["Lançamento salvo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(balance.waitForExistence(timeout: 5))
+        let changed = expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: balance)
+        wait(for: [changed], timeout: 5)
+
+        openStatement()
+        openTransaction("Feira do bairro, Mercado, Dinheiro, Saída de R$\u{00a0}45,00")
+        let delete = app.buttons["Apagar lançamento"]
+        scrollAboveSave(delete)
+        capture("lancamento-a-mao")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 5))
+        capture("apagar-lancamento")
+        app.buttons["Apagar"].tap()
+        XCTAssertTrue(app.buttons["Lançamento apagado"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Mês"].tap()
+        let restored = expectation(for: NSPredicate(format: "label == %@", before), evaluatedWith: balance)
+        wait(for: [restored], timeout: 5)
+    }
+
+    func testIncomeCanBeAddedFromTheStatement() {
+        openStatement()
+        app.buttons["Novo lançamento"].tap()
+        let income = app.buttons["Entrada"]
+        XCTAssertTrue(income.waitForExistence(timeout: 5))
+        income.tap()
+        XCTAssertTrue(app.buttons["Mercado"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Cartão Bank"].exists)
+        let amount = app.textFields["Valor"]
+        amount.tap()
+        amount.typeText("20000")
+        let name = app.textFields["Nome"]
+        name.tap()
+        name.typeText("Bico\n")
+        capture("nova-entrada")
+        app.buttons["Salvar lançamento"].tap()
+        let row = app.buttons["Bico, Entrada, Dinheiro, Entrada de R$\u{00a0}200,00"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Extrato"].isSelected)
+        scroll(to: row)
     }
 
     func testBalanceCanBeHiddenAndShown() {
-        let balance = app.staticTexts["Saldo em conta, R$\u{00a0}12.480,90"]
-        XCTAssertTrue(balance.waitForExistence(timeout: 10))
+        let label = balance.label
+        let balance = app.staticTexts[label]
 
         app.buttons["Ocultar valores"].tap()
-        XCTAssertTrue(app.staticTexts["Saldo em conta, Valor oculto"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Saldo do mês, Valor oculto"].waitForExistence(timeout: 5))
         XCTAssertFalse(balance.exists)
         capture("oculto")
 
@@ -36,8 +118,8 @@ final class BankUITests: UITestCase {
 
     func testHiddenAmountsStayHiddenInEveryScreen() {
         app.buttons["Ocultar valores"].tap()
-        XCTAssertTrue(app.staticTexts["Saldo em conta, Valor oculto"].waitForExistence(timeout: 5))
-        assertNoAmount("Início")
+        XCTAssertTrue(app.staticTexts["Saldo do mês, Valor oculto"].waitForExistence(timeout: 5))
+        assertNoAmount("Mês")
 
         app.tabBars.buttons["Cartões"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Fatura atual, Valor oculto"].waitForExistence(timeout: 10))
@@ -90,7 +172,7 @@ final class BankUITests: UITestCase {
         capture("pix-comprovante")
         app.buttons["Concluir"].tap()
 
-        XCTAssertTrue(app.staticTexts["Saldo em conta, R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
+        XCTAssertTrue(app.descendants(matching: .any)["Bank, Agência 0001, conta 123456-7, R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
         XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
@@ -102,7 +184,7 @@ final class BankUITests: UITestCase {
     }
 
     func testSpendingByCategoryOpensFromStatement() {
-        app.tabBars.buttons["Extrato"].tap()
+        openStatement()
         let link = app.buttons["Gastos por categoria"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         link.tap()
@@ -167,9 +249,11 @@ final class BankUITests: UITestCase {
     }
 
     func testTransactionCategoryCanBeChangedForEveryPurchaseInThePlace() {
+        openStatement()
         openTransaction("Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
         XCTAssertTrue(app.buttons["Restaurante"].isSelected)
         capture("lancamento")
+        scrollAboveSave(app.buttons["Presentes"])
         app.buttons["Presentes"].tap()
         XCTAssertTrue(app.buttons["Presentes"].isSelected)
         let always = app.switches["Usar sempre neste lugar"].firstMatch
@@ -178,9 +262,11 @@ final class BankUITests: UITestCase {
         always.switches.firstMatch.tap()
         app.buttons["Salvar"].tap()
 
-        // De volta ao Início, a linha já mostra a mudança.
+        // De volta ao Extrato, a linha já mostra a mudança.
         XCTAssertTrue(app.buttons["Lançamento salvo"].waitForExistence(timeout: 5))
         capture("lancamento-salvo")
+        // A lista volta rolada, e a linha pode estar atrás da barra de cima, onde o toque não chega nela.
+        app.swipeDown()
         openTransaction("Padaria, Presentes, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
         XCTAssertTrue(app.buttons["Presentes"].isSelected)
         scrollAboveSave(always)
@@ -188,6 +274,7 @@ final class BankUITests: UITestCase {
     }
 
     func testTransactionCanLeaveTheTotals() {
+        openStatement()
         openTransaction("Padaria, Restaurante, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40")
         let counts = app.switches["Contar como gasto"].firstMatch
         scrollAboveSave(counts)
@@ -209,7 +296,7 @@ final class BankUITests: UITestCase {
 
     private func openTransaction(_ label: String) {
         let row = app.buttons[label]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        _ = row.waitForExistence(timeout: 2)
         scroll(to: row)
         row.tap()
         XCTAssertTrue(app.navigationBars["Lançamento"].waitForExistence(timeout: 5))
@@ -289,7 +376,8 @@ final class BankUITests: UITestCase {
 
     /// A lista só cria as linhas que estão perto da tela.
     private func scroll(to element: XCUIElement) {
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+        // Devagar: em uma tela baixa, um gesto rápido passa direto pela linha.
+        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, "Não apareceu ao rolar: \(element)")
     }
 

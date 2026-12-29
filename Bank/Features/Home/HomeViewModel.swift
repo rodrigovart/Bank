@@ -2,16 +2,17 @@ import Foundation
 
 @MainActor
 final class HomeViewModel: ObservableObject {
-    @Published private(set) var account: Account?
-    @Published private(set) var recentTransactions: [Transaction] = []
+    @Published private(set) var overview: MonthOverview?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
     private let repository: BankRepository
+    private let now: () -> Date
     private var latestLoad = 0
 
-    init(repository: BankRepository) {
+    init(repository: BankRepository, now: @escaping () -> Date = Date.init) {
         self.repository = repository
+        self.now = now
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.
@@ -21,6 +22,13 @@ final class HomeViewModel: ObservableObject {
         for await _ in changes { await load() }
     }
 
+    /// Com o app aberto, ou parado em segundo plano, o mês pode virar sem nenhum dado mudar.
+    func observeDays() async {
+        for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in }) {
+            await load()
+        }
+    }
+
     /// Duas cargas podem se cruzar, como "Tentar novamente" e um aviso de mudança: só a mais nova vale.
     func load() async {
         latestLoad += 1
@@ -28,12 +36,12 @@ final class HomeViewModel: ObservableObject {
         isLoading = true
         defer { if current == latestLoad { isLoading = false } }
         do {
-            async let account = repository.fetchAccount()
             async let transactions = repository.fetchTransactions()
-            let (newAccount, newTransactions) = try await (account, transactions)
+            async let accounts = repository.fetchAccounts()
+            async let cards = repository.fetchCards()
+            let (newTransactions, newAccounts, newCards) = try await (transactions, accounts, cards)
             guard current == latestLoad else { return }
-            self.account = newAccount
-            recentTransactions = Array(newTransactions.prefix(5))
+            overview = MonthOverview(transactions: newTransactions, accounts: newAccounts, cards: newCards, now: now())
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.

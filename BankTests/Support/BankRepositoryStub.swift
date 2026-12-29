@@ -21,6 +21,10 @@ final class BankRepositoryStub: BankRepository, PixRepository, CardRepository {
         try await respond(with: account)
     }
 
+    func fetchAccounts() async throws -> [Account] {
+        try await respond(with: [account])
+    }
+
     func fetchTransactions() async throws -> [Transaction] {
         try await respond(with: transactions)
     }

@@ -2,9 +2,11 @@ import BankDesignSystem
 import SwiftUI
 
 struct StatementView: View {
+    @EnvironmentObject private var container: AppContainer
     @StateObject var viewModel: StatementViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var isChoosingMonth = false
+    @State private var isAddingTransaction = false
     @State private var notice: BankNotice?
 
     var body: some View {
@@ -23,10 +25,20 @@ struct StatementView: View {
             .notice($notice)
             .navigationTitle("Extrato")
             .transactionDetails { notice = $0 }
+            .navigationDestination(isPresented: $isAddingTransaction) {
+                NewTransactionView(viewModel: container.makeNewTransactionViewModel()) { notice = $0 }
+            }
             .toolbar {
                 // A busca procura em todos os meses: escolher um não mudaria nada.
-                if viewModel.searchText.isEmpty { monthButton }
-                BankVisibilityToggle(isHidden: $hidesAmounts)
+                if viewModel.searchText.isEmpty {
+                    // Do outro lado: "Dezembro de 2025" e mais dois botões não cabem juntos em um iPhone pequeno.
+                    // Sem `fixedSize`, deste lado o iOS deixa só a largura de um ícone.
+                    ToolbarItem(placement: .topBarLeading) { monthButton.fixedSize() }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    BankVisibilityToggle(isHidden: $hidesAmounts)
+                    Button { isAddingTransaction = true } label: { BankTappableIcon("Novo lançamento", icon: .add) }
+                }
             }
             .bottomSheet(isPresented: $isChoosingMonth) { monthChoice }
             .task { await viewModel.observe() }

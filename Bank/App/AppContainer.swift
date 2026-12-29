@@ -6,7 +6,8 @@ import os
 /// real, basta trocar a implementação aqui, sem tocar nas Features.
 @MainActor
 final class AppContainer: ObservableObject {
-    typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository & TransactionRepository
+    typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository
+        & TransactionRepository & NewTransactionRepository
 
     private let repository: any Repository
     private let authenticator: UserAuthenticator
@@ -60,6 +61,10 @@ final class AppContainer: ObservableObject {
 
     func makeTransactionDetailViewModel(id: UUID) -> TransactionDetailViewModel {
         TransactionDetailViewModel(id: id, repository: repository)
+    }
+
+    func makeNewTransactionViewModel() -> NewTransactionViewModel {
+        NewTransactionViewModel(repository: repository)
     }
 
     private static func makeLocalRepository(

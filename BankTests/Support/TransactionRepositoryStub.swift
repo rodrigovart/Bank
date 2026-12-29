@@ -8,6 +8,7 @@ final class TransactionRepositoryStub: TransactionRepository {
     var detail: TransactionDetail
     var delay: Duration = .zero
     private(set) var edits: [TransactionEdit] = []
+    private(set) var deletions: [UUID] = []
 
     init(detail: TransactionDetail) {
         self.detail = detail
@@ -21,6 +22,11 @@ final class TransactionRepositoryStub: TransactionRepository {
     func updateTransaction(id: UUID, with edit: TransactionEdit) async throws {
         try await respond()
         edits.append(edit)
+    }
+
+    func deleteTransaction(id: UUID) async throws {
+        try await respond()
+        deletions.append(id)
     }
 
     private func respond() async throws {
