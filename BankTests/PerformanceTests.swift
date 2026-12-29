@@ -50,6 +50,15 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testAddingAnEntryWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        try await assertFast(within: .milliseconds(300), "Lançar à mão") {
+            try await repository.addTransaction(NewTransaction(
+                title: "Feira", amount: 45, kind: .expense, categoryID: "groceries", sourceID: TransactionSource.cash.id, date: Date()
+            ))
+        }
+    }
+
     /// A busca diária relê um ano inteiro e quase tudo já existe.
     func testImportingAYearIntoYearsOfHistory() async throws {
         let repository = try makeRepository()

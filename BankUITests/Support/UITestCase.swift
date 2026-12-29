@@ -8,7 +8,7 @@ class UITestCase: XCTestCase {
 
     /// O valor é lido com o nome dele, e só o nome não muda durante um teste.
     var balance: XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saldo em conta, ")).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saldo do mês, ")).firstMatch
     }
 
     // Sem `super`: a versão do `XCTestCase` é vazia, e o Xcode do CI recusa a chamada a partir do `MainActor`.
@@ -28,8 +28,29 @@ class UITestCase: XCTestCase {
         }
     }
 
+    func openStatement() {
+        open(tab: "Extrato")
+    }
+
+    func open(tab: String) {
+        tap(app.tabBars.buttons[tab], toOpen: app.navigationBars[tab])
+    }
+
+    /// Só para chegar à tela que o teste confere. Logo que o app abre, o simulador às vezes perde o primeiro toque.
+    /// Que um toque basta, quem confere são `testEveryTabOpensItsScreen` e `testAppearanceAndColorCanBeChangedInSettings`.
+    func tap(_ button: XCUIElement, toOpen screen: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "Não apareceu: \(button)")
+        // Com a maior letra, em uma tela baixa, o botão começa abaixo da parte visível.
+        for _ in 0..<6 where !button.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<2 where !screen.exists {
+            button.tap()
+            _ = screen.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(screen.exists, "Não abriu: \(screen)")
+    }
+
     func openCategories() {
-        app.buttons["Ajustes"].tap()
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
         let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Categorias'")).firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         link.tap()

@@ -59,8 +59,9 @@ final class TransactionRecord {
     var installmentTotal: Int?
     var isPending: Bool = false
     var countsInTotalsChoice: Bool?
-    /// O identificador no banco, que só vale junto com `sourceID`. `nil` no que nasceu no app, como um Pix.
+    /// O identificador no banco, que só vale junto com `sourceID`. `nil` no que nasceu no app, como um Pix ou um lançamento à mão.
     var externalID: String?
+    var isManual: Bool = false
 
     init(_ transaction: Transaction, externalID: String? = nil) {
         self.externalID = externalID
@@ -76,6 +77,7 @@ final class TransactionRecord {
         installmentTotal = transaction.installment?.total
         isPending = transaction.isPending
         countsInTotalsChoice = transaction.countsInTotalsChoice
+        isManual = transaction.isManual
     }
 
     var importedKey: ImportedTransaction.Key? {
@@ -106,7 +108,8 @@ final class TransactionRecord {
             purpose: TransactionPurpose(rawValue: purposeRawValue) ?? .regular,
             installment: installment,
             isPending: isPending,
-            countsInTotalsChoice: countsInTotalsChoice
+            countsInTotalsChoice: countsInTotalsChoice,
+            isManual: isManual
         )
     }
 

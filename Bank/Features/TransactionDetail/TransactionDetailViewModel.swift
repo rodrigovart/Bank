@@ -1,15 +1,16 @@
 import Foundation
 
 enum TransactionEditResult: Equatable {
-    case saved, failed(String)
+    case saved, deleted, failed(String)
 }
 
 /// Mostra um lançamento e corrige o que o app deduziu dele: a categoria e se entra nas somas.
+/// O que a pessoa lançou à mão também pode ser apagado.
 @MainActor
 final class TransactionDetailViewModel: ObservableObject {
     @Published private(set) var detail: TransactionDetail?
     @Published private(set) var errorMessage: String?
-    @Published private(set) var isSaving = false
+    @Published private(set) var isWorking = false
     @Published var categoryID = TransactionCategory.other.id
     @Published var countsInTotals = true
     /// `nil` enquanto a pessoa não mexe na chave: ela acompanha a regra que o lugar já tem.
@@ -55,20 +56,35 @@ final class TransactionDetailViewModel: ObservableObject {
         }
     }
 
-    /// Devolve `nil` quando não há o que contar: já havia uma gravação em andamento ou ela foi cancelada.
+    /// Devolve `nil` quando não há o que contar: já havia uma ação em andamento ou ela foi cancelada.
     func save() async -> TransactionEditResult? {
-        guard let detail, !isSaving else { return nil }
-        isSaving = true
-        defer { isSaving = false }
+        guard let detail else { return nil }
         // O que ficou escondido não vale: a pessoa não vê o que estaria gravando.
         let edit = TransactionEdit(
             categoryID: showsCategory ? categoryID : detail.transaction.category.id,
             countsInTotals: countsInTotals,
             placeRule: showsCategory ? placeRule : .keep
         )
-        do {
+        return await perform {
             try await repository.updateTransaction(id: id, with: edit)
             return .saved
+        }
+    }
+
+    func delete() async -> TransactionEditResult? {
+        await perform {
+            try await repository.deleteTransaction(id: id)
+            return .deleted
+        }
+    }
+
+    /// Uma ação por vez: o segundo toque de um toque duplo não faz nada.
+    private func perform(_ action: () async throws -> TransactionEditResult) async -> TransactionEditResult? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            return try await action()
         } catch is CancellationError {
             return nil
         } catch {

@@ -7,6 +7,12 @@ enum BankError: LocalizedError {
     case unavailable
     case cardNotFound
     case transactionNotFound
+    case emptyTransactionTitle
+    case longTransactionTitle
+    case requiredTransaction
+    case sourceNotFound
+    case incomeOnCard
+    case futureTransaction
     case categoryNotFound
     case emptyCategoryName
     case longCategoryName
@@ -21,6 +27,12 @@ enum BankError: LocalizedError {
         case .unavailable: return "Não foi possível carregar seus dados. Tente novamente."
         case .cardNotFound: return "Não encontramos esse cartão."
         case .transactionNotFound: return "Esse lançamento não existe mais."
+        case .emptyTransactionTitle: return "Dê um nome para o lançamento."
+        case .longTransactionTitle: return "Use um nome com até \(NewTransaction.maximumTitleLength) letras."
+        case .requiredTransaction: return "Só dá para apagar o que você lançou à mão."
+        case .sourceNotFound: return "Essa conta não está mais no app."
+        case .incomeOnCard: return "Em um cartão não entra dinheiro. Escolha uma conta ou o dinheiro vivo."
+        case .futureTransaction: return "Escolha hoje ou um dia que já passou."
         case .categoryNotFound: return "Essa categoria não existe mais."
         case .emptyCategoryName: return "Dê um nome para a categoria."
         case .longCategoryName: return "Use um nome com até \(TransactionCategory.maximumNameLength) letras."

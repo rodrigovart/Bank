@@ -12,7 +12,7 @@ enum SeedData {
         creditLimit: 8_000
     )
 
-    /// De outro banco: só entra no Extrato. O Pix e o saldo do Início são da conta principal.
+    /// De outro banco: o Pix sai sempre da conta principal.
     static let secondAccount = Account(
         id: UUID(),
         institution: "Banco Horizonte",
@@ -75,10 +75,14 @@ enum SeedData {
         ]
     }
 
-    /// Desenha a lista enquanto a de verdade não chega.
-    static func placeholders(count: Int) -> [Transaction] {
-        transactions().prefix(count).map {
-            Transaction(id: UUID(), title: $0.title, category: .other, amount: $0.amount, kind: $0.kind, date: $0.date, source: $0.source)
+    /// Desenha a tela enquanto a de verdade não chega.
+    static var placeholders: [Transaction] {
+        transactions().map { item in
+            let category = TransactionCategory.defaults.first { $0.id == item.categoryID } ?? .other
+            return Transaction(
+                id: UUID(), title: item.title, category: category, amount: item.amount, kind: item.kind, date: item.date,
+                source: item.source
+            )
         }
     }
 }

@@ -13,7 +13,7 @@ struct TransactionCategory: Identifiable, Hashable {
 
     /// O nome sem espaços sobrando. Recusa o vazio e o comprido demais para as listas.
     static func validName(_ name: String) throws -> String {
-        let name = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let name = name.withoutExtraSpaces
         if name.isEmpty { throw BankError.emptyCategoryName }
         if name.count > maximumNameLength { throw BankError.longCategoryName }
         return name

@@ -7,14 +7,14 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 > **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhuma transação é processada e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
 
 <p>
-  <img src="docs/images/inicio.png" width="19%" alt="Tela inicial com saldo, atalhos e últimas transações">
+  <img src="docs/images/inicio.png" width="19%" alt="Tela do mês com o saldo, as entradas, os gastos e o saldo nos bancos">
   <img src="docs/images/pix-revisao.png" width="19%" alt="Revisão do Pix antes do envio">
   <img src="docs/images/pix-comprovante.png" width="19%" alt="Comprovante do Pix">
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
   <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
 </p>
 <p>
-  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo dos últimos 30 dias e filtro">
+  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo do mês e filtro por banco">
   <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
   <img src="docs/images/inicio-azul.png" width="19%" alt="Tela inicial com a paleta azul">
   <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
@@ -23,7 +23,8 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 
 ## O que o app faz
 
-- **Início:** saldo, atalhos e últimas transações
+- **Mês:** quanto entrou, quanto saiu e o que sobrou, com o saldo de cada banco, as faturas abertas e um gráfico de para onde o dinheiro foi
+- **Lançar à mão:** registre um gasto ou uma entrada em dinheiro, ou o que o banco não traz. O que você lançou também pode ser apagado, e o saldo do banco não muda
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e gastos por categoria
 - **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
@@ -33,7 +34,7 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
-- **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas
+- **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
 - **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
@@ -65,9 +66,9 @@ Bank/
 │   ├── Models/           # Conta, transação, cartão, chave Pix
 │   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como PixRepository
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
-│   └── Utils/            # Moeda e centavos
+│   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Pix, Statement, TransactionDetail, Cards, Credit, Settings, Categories
+├── Features/             # Home, Pix, Statement, TransactionDetail, NewTransaction, Cards, Credit, Settings, Categories
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
