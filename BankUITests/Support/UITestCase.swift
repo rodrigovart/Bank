@@ -65,6 +65,12 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.staticTexts["A pagar"].waitForExistence(timeout: 5))
     }
 
+    func openYear() {
+        tap(app.buttons["Ano"], toOpen: app.navigationBars["Últimos 12 meses"])
+        let month = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mês: ")).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+    }
+
     func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

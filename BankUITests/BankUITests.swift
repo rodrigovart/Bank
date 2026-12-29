@@ -28,8 +28,8 @@ final class BankUITests: UITestCase {
         scroll(to: everything)
         capture("inicio-fim")
         everything.tap()
-        XCTAssertTrue(app.navigationBars["Gastos por categoria"].waitForExistence(timeout: 5))
-        app.navigationBars["Gastos por categoria"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Gastos do mês"].waitForExistence(timeout: 5))
+        app.navigationBars["Gastos do mês"].buttons.firstMatch.tap()
 
         let bills = app.buttons["Ver faturas"]
         XCTAssertTrue(bills.waitForExistence(timeout: 5))
@@ -216,7 +216,7 @@ final class BankUITests: UITestCase {
         assertNoAmount("Lançamento")
         app.navigationBars["Lançamento"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
-        app.buttons["Gastos por categoria"].tap()
+        app.buttons["Gastos do mês"].tap()
         // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
         XCTAssertTrue(app.descendants(matching: .any)["Restaurante, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Gastos")
@@ -227,6 +227,9 @@ final class BankUITests: UITestCase {
         app.tabBars.buttons["Mês"].tap()
         openBills()
         assertNoAmount("Contas fixas")
+        app.navigationBars["Contas fixas"].buttons.firstMatch.tap()
+        openYear()
+        assertNoAmount("Ano")
     }
 
     /// Todo valor formatado tem vírgula e centavos. "R$ ••••" não tem.
@@ -274,11 +277,49 @@ final class BankUITests: UITestCase {
 
     func testSpendingByCategoryOpensFromStatement() {
         openStatement()
-        let link = app.buttons["Gastos por categoria"]
+        let link = app.buttons["Gastos do mês"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         link.tap()
-        XCTAssertTrue(app.navigationBars["Gastos por categoria"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Gastos do mês"].waitForExistence(timeout: 5))
         capture("gastos")
+
+        app.buttons["Conta e cartão"].tap()
+        // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
+        XCTAssertTrue(app.descendants(matching: .any)["Cartão Bank"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["Restaurante"].exists)
+        capture("gastos-por-conta")
+    }
+
+    func testTheYearComparesMonthsAndCategories() {
+        openYear()
+        capture("ano")
+        let month = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mês: ")).firstMatch
+        scroll(to: month)
+        let current = month.label
+        month.tap()
+        XCTAssertTrue(app.staticTexts["Qual mês?"].waitForExistence(timeout: 5))
+        let earlier = monthName(monthsAgo: 1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", earlier)).allElementsBoundByIndex
+            .first { $0.isHittable }?.tap()
+        XCTAssertTrue(app.staticTexts["Qual mês?"].waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(month.label, current)
+
+        let everything = app.buttons["Ver tudo"]
+        scroll(to: everything)
+        capture("ano-fim")
+        everything.tap()
+        XCTAssertTrue(app.navigationBars["Gastos do mês"].waitForExistence(timeout: 5))
+        app.navigationBars["Gastos do mês"].buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.navigationBars["Últimos 12 meses"].waitForExistence(timeout: 5))
+        let rent = app.buttons["Aluguel"]
+        for _ in 0..<6 where !(rent.exists && rent.isHittable) { app.swipeDown(velocity: .slow) }
+        rent.tap()
+        XCTAssertTrue(rent.isSelected)
+        let average = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Média por mês'")).firstMatch
+        scroll(to: average)
+        capture("ano-categoria")
     }
 
     func testStatementMonthCanBeChosen() {
@@ -455,12 +496,17 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[restaurants].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
-        let spending = app.buttons["Gastos por categoria"]
+        let spending = app.buttons["Gastos do mês"]
         XCTAssertTrue(spending.waitForExistence(timeout: 10))
         spending.tap()
         // No gráfico, o nome é o rótulo da barra, e a soma é o valor dela.
         XCTAssertTrue(app.descendants(matching: .any)["Mercado"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Restaurante'")).firstMatch.exists)
+    }
+
+    private func monthName(monthsAgo count: Int) -> String {
+        let date = Calendar.current.date(byAdding: .month, value: -count, to: Date()) ?? Date()
+        return date.formatted(Date.FormatStyle(locale: Locale(identifier: "pt_BR")).month(.wide))
     }
 
     /// A lista só cria as linhas que estão perto da tela.

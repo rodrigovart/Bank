@@ -95,7 +95,7 @@ struct StatementView: View {
                     NavigationLink {
                         SpendingView(summary: summary)
                     } label: {
-                        BankText("Gastos por categoria", .label)
+                        BankText("Gastos do mês", .label)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {

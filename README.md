@@ -23,6 +23,8 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 <p>
   <img src="docs/images/contas-fixas.png" width="19%" alt="Contas fixas do mês, com o que falta pagar e uma sugestão">
   <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
+  <img src="docs/images/ano.png" width="19%" alt="Últimos 12 meses, com o saldo dos meses fechados e as entradas e os gastos de cada um">
+  <img src="docs/images/gastos-por-conta.png" width="19%" alt="Gastos do mês em cada conta e cartão">
 </p>
 
 ## O que o app faz
@@ -31,8 +33,9 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Lançar à mão:** registre um gasto ou uma entrada em dinheiro, ou o que o banco não traz. O que você lançou também pode ser apagado, e o saldo do banco não muda
 - **Contas fixas:** o que falta pagar no mês e quando vence. O app marca sozinho a que aparece no Extrato com o mesmo nome e pergunta sobre um gasto que se repete
 - **Orçamento:** quanto ainda dá para gastar no mês e por dia, já separando as contas fixas a pagar, e como está cada categoria
+- **Ano:** entradas e gastos dos últimos 12 meses, no total ou de uma categoria, com a média dos meses fechados
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
-- **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e gastos por categoria
+- **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e os gastos por categoria ou por conta e cartão
 - **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
 - **Categorias:** 15 para começar, cada uma com seu ícone. Em Ajustes, dá para criar, mudar, pôr um limite por mês e apagar sem perder lançamentos
 - **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas

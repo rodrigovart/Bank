@@ -1,10 +1,15 @@
 import BankDesignSystem
 import SwiftUI
 
-/// Gastos por categoria de um mês.
+/// Gastos de um mês, por categoria ou por conta e cartão.
 struct SpendingView: View {
+    private enum Grouping {
+        case category, source
+    }
+
     let summary: StatementSummary
 
+    @State private var grouping = Grouping.category
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
 
     var body: some View {
@@ -17,31 +22,38 @@ struct SpendingView: View {
                 )
                 .containerRelativeFrame(.vertical)
             } else {
-                VStack(alignment: .leading, spacing: Spacing.medium) {
-                    BankHighlightedValue(
-                        label: "Saídas em \(summary.month.name())",
-                        value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
-                    )
-                    BankBarChart(items)
+                VStack(spacing: Spacing.medium) {
+                    BankSegmentedPicker("Separar por", selection: $grouping, options: [
+                        BankPickerOption(.category, "Categoria"), BankPickerOption(.source, "Conta e cartão"),
+                    ])
+                    VStack(alignment: .leading, spacing: Spacing.medium) {
+                        BankHighlightedValue(
+                            label: "Saídas em \(summary.month.name())",
+                            value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
+                        )
+                        BankBarChart(items)
+                    }
+                    .surfaceCard()
                 }
-                .surfaceCard()
                 .padding(Spacing.medium)
             }
         }
         .appBackground()
-        .navigationTitle("Gastos por categoria")
+        .navigationTitle("Gastos do mês")
         .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var items: [BankBarChartItem] {
-        summary.spending.map { item in
-            BankBarChartItem(
-                item.category.name,
-                icon: item.category.icon,
-                amount: item.amount,
-                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
-            )
+        switch grouping {
+        case .category:
+            summary.spending.map { item($0.category.name, icon: $0.category.icon, amount: $0.amount) }
+        case .source:
+            summary.spendingBySource.map { item($0.name, icon: $0.kind?.icon ?? .bank, amount: $0.amount) }
         }
+    }
+
+    private func item(_ name: String, icon: BankIcon, amount: Decimal) -> BankBarChartItem {
+        BankBarChartItem(name, icon: icon, amount: amount, value: HiddenAmount.text(for: amount, isHidden: hidesAmounts))
     }
 }

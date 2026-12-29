@@ -7,7 +7,18 @@ struct CategorySpending: Identifiable, Equatable {
     var id: String { category.id }
 }
 
-/// Entradas, saídas e gastos por categoria de um mês. Fatura paga e transferência entre contas da pessoa não contam,
+/// Quanto saiu de uma conta, de um cartão ou do dinheiro vivo.
+struct SourceSpending: Identifiable, Equatable {
+    /// Junta o cartão físico e o virtual do mesmo banco, que têm o mesmo nome e a mesma fatura.
+    let name: String
+    /// `nil` quando a conta ou o cartão não está mais no app.
+    let kind: TransactionSource.Kind?
+    let amount: Decimal
+
+    var id: String { name }
+}
+
+/// Entradas, saídas e gastos por categoria e por origem de um mês. Fatura paga e transferência entre contas da pessoa não contam,
 /// a não ser que ela tenha escolhido o contrário no lançamento.
 struct StatementSummary: Equatable {
     let month: CalendarMonth
@@ -15,6 +26,8 @@ struct StatementSummary: Equatable {
     let expense: Decimal
     /// Do maior para o menor gasto.
     let spending: [CategorySpending]
+    /// Do maior para o menor gasto.
+    let spendingBySource: [SourceSpending]
 
     /// O que sobrou. Negativo quando saiu mais do que entrou.
     var balance: Decimal { income - expense }
@@ -29,10 +42,23 @@ struct StatementSummary: Equatable {
         spending = Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
             .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) }
+        spendingBySource = Dictionary(grouping: expenses) { $0.source?.name ?? "Conta removida" }
+            .map { name, expenses in
+                SourceSpending(name: name, kind: expenses.first?.source?.kind, amount: expenses.reduce(0) { $0 + $1.amount })
+            }
+            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
     }
 }
 
 extension StatementSummary {
+    var isEmpty: Bool { income == 0 && expense == 0 }
+
+    /// - Parameter categoryID: `nil` soma todas.
+    func expense(in categoryID: String?) -> Decimal {
+        guard let categoryID else { return expense }
+        return spending.first { $0.id == categoryID }?.amount ?? 0
+    }
+
     /// As maiores categorias e a soma do resto, para um gráfico com lugar para `limit` partes, contando a do resto.
     /// - Parameter restName: uma categoria com este mesmo nome entra no resto: as duas se confundiriam.
     func largestSpending(limit: Int = 6, restName: String) -> (largest: [CategorySpending], rest: Decimal) {
