@@ -59,8 +59,11 @@ final class TransactionRecord {
     var installmentTotal: Int?
     var isPending: Bool = false
     var countsInTotalsChoice: Bool?
+    /// O identificador no banco. `nil` no que nasceu no app, como um Pix.
+    var externalID: String?
 
-    init(_ transaction: Transaction) {
+    init(_ transaction: Transaction, externalID: String? = nil) {
+        self.externalID = externalID
         id = transaction.id
         title = transaction.title
         category = transaction.category.id
@@ -73,6 +76,18 @@ final class TransactionRecord {
         installmentTotal = transaction.installment?.total
         isPending = transaction.isPending
         countsInTotalsChoice = transaction.countsInTotalsChoice
+    }
+
+    /// O banco corrige o que é dele. A categoria e a escolha sobre as somas são da pessoa e ficam.
+    func update(with imported: ImportedTransaction) {
+        title = imported.title
+        amountInCents = imported.amount.cents
+        kindRawValue = imported.kind.rawValue
+        date = imported.date
+        sourceID = imported.source.id
+        installmentNumber = imported.installment?.number
+        installmentTotal = imported.installment?.total
+        isPending = imported.isPending
     }
 
     func model(source: TransactionSource?, category: TransactionCategory) -> Transaction {

@@ -12,11 +12,11 @@ final class CardsViewModel: ObservableObject {
     @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
 
-    private let repository: BankRepository
+    private let repository: any BankRepository & CardRepository
     private let authenticator: UserAuthenticator
     private var latestLoad = 0
 
-    init(repository: BankRepository, authenticator: UserAuthenticator) {
+    init(repository: any BankRepository & CardRepository, authenticator: UserAuthenticator) {
         self.repository = repository
         self.authenticator = authenticator
     }

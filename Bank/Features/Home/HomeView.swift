@@ -20,7 +20,7 @@ struct HomeView: View {
                         .containerRelativeFrame(.vertical)
                 } else {
                     // Os dados fictícios só dão forma ao esqueleto de carregamento.
-                    content(account: SeedData.account, transactions: Array(SeedData.transactions().prefix(4)))
+                    content(account: SeedData.account, transactions: SeedData.placeholders(count: 4))
                         .skeleton()
                 }
             }

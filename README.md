@@ -63,7 +63,7 @@ Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, chave Pix
-│   ├── Services/         # Contratos: BankRepository, CategoryRepository, TransactionRepository, UserAuthenticator
+│   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como PixRepository
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
 ├── Components/           # Traduzem os modelos do banco para componentes

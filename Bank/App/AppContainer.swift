@@ -6,7 +6,7 @@ import os
 /// real, basta trocar a implementação aqui, sem tocar nas Features.
 @MainActor
 final class AppContainer: ObservableObject {
-    typealias Repository = BankRepository & CategoryRepository & TransactionRepository
+    typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository & TransactionRepository
 
     private let repository: any Repository
     private let authenticator: UserAuthenticator

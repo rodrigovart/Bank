@@ -50,6 +50,22 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    /// A busca diária relê um ano inteiro e quase tudo já existe.
+    func testImportingAYearIntoYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        let year = Self.history.prefix(1_825).enumerated().map { index, transaction in
+            ImportedTransaction(
+                externalID: "\(index)", title: transaction.title, amount: transaction.amount, kind: transaction.kind,
+                date: transaction.date, source: SeedData.account.source
+            )
+        }
+        try await assertFast(within: .seconds(5), "Receber um ano de lançamentos") {
+            try await repository.importTransactions(year)
+        }
+        let count = try await repository.fetchTransactions().count
+        XCTAssertEqual(count, Self.history.count + year.count)
+    }
+
     /// A cada repetição, as mesmas transações vão para outra categoria.
     func testDeletingACategoryWithYearsOfHistory() async throws {
         let repository = try makeRepository()
