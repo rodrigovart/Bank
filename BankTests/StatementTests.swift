@@ -68,6 +68,13 @@ final class StatementTests: XCTestCase {
         ])
     }
 
+    /// Outro nome faria as transações já gravadas voltarem a contar nas somas.
+    func testStoredPurposesKeepTheirNames() {
+        XCTAssertEqual(TransactionPurpose(rawValue: "regular"), .regular)
+        XCTAssertEqual(TransactionPurpose(rawValue: "cardBill"), .cardBill)
+        XCTAssertEqual(TransactionPurpose(rawValue: "ownTransfer"), .ownTransfer)
+    }
+
     func testBillsAndOwnTransfersStayOutOfTheTotals() async {
         let repository = BankRepositoryStub()
         repository.transactions = [

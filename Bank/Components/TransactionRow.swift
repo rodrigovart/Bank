@@ -9,7 +9,8 @@ struct TransactionRow: View {
     var body: some View {
         BankListRow(
             transaction.title,
-            subtitle: details(installment: transaction.installment?.text).joined(separator: " · "),
+            // Com o espaço fixo antes do ponto, a segunda linha nunca começa por ele.
+            subtitle: details(installment: transaction.installment?.text).joined(separator: "\u{00a0}· "),
             icon: icon,
             value: isAmountHidden ? HiddenAmount.text : transaction.formattedAmount,
             valueColor: transaction.kind == .income ? Color.income : .primary
@@ -22,7 +23,7 @@ struct TransactionRow: View {
         switch transaction.purpose {
         case .regular: return transaction.category.icon
         case .cardBill: return .card
-        case .ownTransfer: return .transfer
+        case .ownTransfer: return .bank
         }
     }
 
