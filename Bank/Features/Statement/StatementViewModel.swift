@@ -2,7 +2,11 @@ import Foundation
 
 @MainActor
 final class StatementViewModel: ObservableObject {
-    @Published private(set) var transactions: [Transaction] = []
+    @Published private(set) var transactions: [Transaction] = [] {
+        didSet { updateInstitutions() }
+    }
+    /// Os bancos com transações, em ordem alfabética. Fica guardado porque a tela lê várias vezes a cada mudança.
+    private(set) var institutions: [String] = []
     @Published var selectedKind: TransactionKind?
     @Published var searchText = ""
     @Published private var chosenInstitution: String?
@@ -36,15 +40,15 @@ final class StatementViewModel: ObservableObject {
         chosenMonth = month == CalendarMonth(containing: Date()) ? nil : month
     }
 
-    /// Os bancos com transações, em ordem alfabética.
-    var institutions: [String] {
-        Set(transactions.compactMap { $0.source?.institution }).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
-
     /// `nil` mostra todos. Um banco que saiu do app deixa de filtrar: sem o botão dele, não haveria como voltar.
     var institution: String? {
         get { chosenInstitution.flatMap { institutions.contains($0) ? $0 : nil } }
         set { chosenInstitution = newValue }
+    }
+
+    private func updateInstitutions() {
+        institutions = Set(transactions.compactMap { $0.source?.institution })
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private var institutionTransactions: [Transaction] {
