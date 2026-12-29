@@ -248,9 +248,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
     func addTransaction(_ new: NewTransaction) async throws {
         try await simulateLatency()
         guard new.amount.cents > 0 else { throw BankError.invalidAmount }
+        guard new.date <= Date() else { throw BankError.futureTransaction }
         let title = try NewTransaction.validTitle(new.title)
         let categories = try categoriesByID()
         guard let source = try sourcesByID()[new.sourceID] else { throw BankError.sourceNotFound }
+        guard source.accepts(new.kind) else { throw BankError.incomeOnCard }
         guard let category = new.kind == .income ? .other : categories[new.categoryID] else { throw BankError.categoryNotFound }
         let transaction = Transaction(
             id: UUID(), title: title, category: category, amount: new.amount, kind: new.kind, date: new.date,

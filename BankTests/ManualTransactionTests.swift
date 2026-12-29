@@ -54,6 +54,8 @@ final class ManualTransactionTests: XCTestCase {
         await assertRefused(new(String(repeating: "a", count: 61)), .longTransactionTitle, by: repository)
         await assertRefused(new(category: "não existe"), .categoryNotFound, by: repository)
         await assertRefused(new(source: UUID()), .sourceNotFound, by: repository)
+        await assertRefused(new("Bico", 200, .income, source: SeedData.cards[0].id), .incomeOnCard, by: repository)
+        await assertRefused(new(date: Date().addingTimeInterval(60)), .futureTransaction, by: repository)
         let after = try await repository.fetchTransactions().count
         XCTAssertEqual(after, count)
     }

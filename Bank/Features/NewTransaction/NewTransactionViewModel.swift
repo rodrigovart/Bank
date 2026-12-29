@@ -41,9 +41,8 @@ final class NewTransactionViewModel: ObservableObject {
         set { chosenCategoryID = newValue }
     }
 
-    /// Em um cartão não entra dinheiro.
     var sources: [TransactionSource] {
-        (options?.sources ?? []).filter { kind == .expense || $0.kind != .card }
+        (options?.sources ?? []).filter { $0.accepts(kind) }
     }
 
     /// Uma escolha que saiu da lista, como o cartão ao trocar para entrada, volta para a primeira opção.

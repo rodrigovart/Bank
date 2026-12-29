@@ -17,6 +17,11 @@ struct TransactionSource: Hashable {
         id: UUID(uuid: (0xCA, 0x54, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1)), kind: .cash, institution: "Dinheiro"
     )
 
+    /// Em um cartão não entra dinheiro à mão: pagar a fatura é uma saída da conta, e o estorno quem traz é o banco.
+    func accepts(_ kind: TransactionKind) -> Bool {
+        kind == .expense || self.kind != .card
+    }
+
     var name: String {
         switch kind {
         case .account, .cash: return institution
