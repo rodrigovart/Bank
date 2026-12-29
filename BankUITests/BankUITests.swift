@@ -86,7 +86,7 @@ final class BankUITests: UITestCase {
 
         XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         app.tabBars.buttons["Extrato"].tap()
-        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Bank, Saída de R$\u{00a0}1.234,56"]
+        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Despesas eventuais, Bank, Saída de R$\u{00a0}1.234,56"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
         // Em telas baixas, a lista começa abaixo da parte visível.
         for _ in 0..<3 where !entry.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
