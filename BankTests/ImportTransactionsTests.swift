@@ -33,6 +33,17 @@ final class ImportTransactionsTests: XCTestCase {
         XCTAssertEqual(after.count, before.count)
     }
 
+    /// Cada banco numera os seus: um não pode apagar o lançamento do outro.
+    func testTheSameIdentifierInTwoAccountsIsTwoTransactions() async throws {
+        let repository = try makeRepository()
+        try await repository.importTransactions([make("1", "Café")])
+        try await repository.importTransactions([make("1", "Cinema", 30, .expense, horizonte), make("1", "Livro", 40, .expense, SeedData.cards[0].source)])
+        for (title, source) in [("Café", bank), ("Cinema", horizonte), ("Livro", SeedData.cards[0].source)] {
+            let transaction = try await find(title, in: repository)
+            XCTAssertEqual(transaction.source, source)
+        }
+    }
+
     func testTheBankCorrectsWhatIsItsAndKeepsWhatThePersonChose() async throws {
         let repository = try makeRepository()
         try await repository.importTransactions([make("1", "PADARIA", 10, isPending: true, categoryID: "restaurants")])

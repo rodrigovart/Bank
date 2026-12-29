@@ -23,11 +23,11 @@ struct PurposeRecognizer {
         let expenses = fromAccounts.filter { $0.kind == .expense }
         let paid = expenses.filter(isBillPaid)
         paid.forEach { purposes[$0.id] = .cardBill }
-        // Muitos bancos não dizem "fatura" no pagamento: o valor igual que entrou no cartão mostra o que ele é.
+        // Muitos bancos dizem só "boleto" ou "pagamento": o valor igual que entrou no cartão mostra o que foi pago.
         // Quem diz casa primeiro, para o pagamento dele não apontar para outro gasto de mesmo valor.
         let matched = Set(pairs(paid, received, within: Self.longestGap) { _, _ in true }.map(\.1.id))
         let unnamed = expenses.filter { purposes[$0.id] == nil }
-        for (expense, _) in pairs(unnamed, received.filter { !matched.contains($0.id) }, within: Self.longestGap, where: { _, _ in true }) {
+        for (expense, _) in pairs(unnamed, received.filter { !matched.contains($0.id) }, within: Self.longestGap, where: looksLikePayment) {
             purposes[expense.id] = .cardBill
         }
 
@@ -57,7 +57,14 @@ struct PurposeRecognizer {
             && cards.contains { $0.institution == transaction.source?.institution }
     }
 
-    private static let paymentWords: Set = ["pagamento", "pagto", "pgto", "pag"]
+    /// O valor igual sozinho pode ser coincidência, e esconderia um gasto comum.
+    private func looksLikePayment(_ expense: Transaction, of received: Transaction) -> Bool {
+        let words = words(expense.title)
+        return !Self.billWords.isDisjoint(with: words) || mentions(received.source?.institution ?? "", in: words)
+    }
+
+    private static let paymentWords: Set = ["pagamento", "pagamentos", "pagto", "pgto", "pag"]
+    private static let billWords = paymentWords.union(["boleto", "fatura", "cartao"])
     private static let ownBillWords = paymentWords.union(
         ["fatura", "cartao", "credito", "de", "da", "do", "paga", "debito", "automatico"]
     )

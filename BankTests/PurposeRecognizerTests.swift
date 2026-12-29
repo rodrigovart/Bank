@@ -34,15 +34,26 @@ final class PurposeRecognizerTests: XCTestCase {
             make("Pagamento recebido", 100, .income, card.source, days: 3),
         ]), [.cardBill, .cardBill])
         XCTAssertEqual(purposes([
+            make("Débito Bank", 100, .expense, horizonte.source),
+            make("Pagamento recebido", 100, .income, card.source),
+        ]), [.cardBill, .cardBill], "Cita o banco do cartão")
+        XCTAssertEqual(purposes([
             make("Boleto 0231", 100, .expense, horizonte.source),
             make("Pagamento recebido", 100, .income, card.source, days: 4),
         ]), [nil, .cardBill], "Longe demais para ser o mesmo dinheiro")
     }
 
+    func testTheSameAmountAsAPaymentAloneIsACoincidence() {
+        XCTAssertEqual(purposes([
+            make("Assinatura de streaming", 100, .expense, horizonte.source),
+            make("Pagamento recebido", 100, .income, card.source, days: 1),
+        ]), [nil, .cardBill])
+    }
+
     func testThePaymentReceivedPointsToOneExpenseOnly() {
         XCTAssertEqual(purposes([
             make("Pagamento da fatura", 100, .expense, bank.source),
-            make("Mercado", 100, .expense, bank.source, days: 2),
+            make("Boleto da escola", 100, .expense, bank.source, days: 2),
             make("Pagamento recebido", 100, .income, card.source, days: 2),
         ]), [.cardBill, nil, .cardBill])
     }

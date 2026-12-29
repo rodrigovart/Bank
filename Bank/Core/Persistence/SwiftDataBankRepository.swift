@@ -211,7 +211,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
 
     // MARK: - Lançamentos do banco
 
-    /// Recebe os lançamentos do banco. Repetir o envio é seguro: o que já existe é atualizado pelo `externalID`.
+    /// Recebe os lançamentos do banco. Repetir o envio é seguro: o que já existe na conta é atualizado pelo `externalID`.
     /// Um valor inválido recusa o envio inteiro, sem gravar uma parte.
     func importTransactions(_ imported: [ImportedTransaction]) async throws {
         try await simulateLatency()
@@ -224,11 +224,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
     /// Não grava: quem chama grava tudo de uma vez.
     private func merge(_ imported: [ImportedTransaction]) throws {
         guard let first = imported.map(\.date).min(), let last = imported.map(\.date).max() else { return }
-        var records = try importedRecords(withIDs: Set(imported.map(\.externalID)))
+        var records = try importedRecords(withKeys: Set(imported.map(\.key)))
         let rules = try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>())
         let categoryByPlace = Dictionary(uniqueKeysWithValues: rules.map { ($0.place, $0.categoryID) })
         for item in imported {
-            if let record = records[item.externalID] {
+            if let record = records[item.key] {
                 record.update(with: item)
                 continue
             }
@@ -239,16 +239,18 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
             let record = TransactionRecord(transaction, externalID: item.externalID)
             if let id = categoryByPlace[TransactionPlace.key(for: item.title)] ?? item.categoryID { record.category = id }
             modelContext.insert(record)
-            records[item.externalID] = record
+            records[item.key] = record
         }
         try recognizePurposes(from: first, to: last)
     }
 
-    private func importedRecords(withIDs ids: Set<String>) throws -> [String: TransactionRecord] {
+    private func importedRecords(
+        withKeys keys: Set<ImportedTransaction.Key>
+    ) throws -> [ImportedTransaction.Key: TransactionRecord] {
         let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.externalID != nil })
-        var records: [String: TransactionRecord] = [:]
+        var records: [ImportedTransaction.Key: TransactionRecord] = [:]
         for record in try modelContext.fetch(descriptor) {
-            if let id = record.externalID, ids.contains(id) { records[id] = record }
+            if let key = record.importedKey, keys.contains(key) { records[key] = record }
         }
         return records
     }
