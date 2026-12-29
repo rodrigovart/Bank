@@ -3,7 +3,8 @@ import SwiftData
 
 /// Banco local: guarda tudo com SwiftData e aplica as regras das operações.
 /// Por ser um actor, duas transferências nunca leem o mesmo saldo ao mesmo tempo.
-actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, TransactionRepository {
+actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRepository, CategoryRepository,
+    TransactionRepository {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
 
@@ -208,6 +209,79 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, T
         return chosen ?? categories[TransactionCategory.other.id] ?? .other
     }
 
+    // MARK: - Lançamentos do banco
+
+    /// Recebe os lançamentos do banco. Repetir o envio é seguro: o que já existe na conta é atualizado pelo `externalID`.
+    /// Um valor inválido recusa o envio inteiro, sem gravar uma parte.
+    func importTransactions(_ imported: [ImportedTransaction]) async throws {
+        try await simulateLatency()
+        guard imported.allSatisfy({ $0.amount.cents > 0 }) else { throw BankError.invalidAmount }
+        try seedIfNeeded()
+        try seedCategoriesIfNeeded()
+        try commit { try merge(imported) }
+    }
+
+    /// Não grava: quem chama grava tudo de uma vez.
+    private func merge(_ imported: [ImportedTransaction]) throws {
+        var dates = imported.map(\.date)
+        var records = try importedRecords(withKeys: Set(imported.map(\.key)))
+        let rules = try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>())
+        let categoryByPlace = Dictionary(uniqueKeysWithValues: rules.map { ($0.place, $0.categoryID) })
+        for item in imported {
+            if let record = records[item.key] {
+                // Se o banco mudou a data, o par que ficou na antiga também precisa ser refeito.
+                dates.append(record.date)
+                record.update(with: item)
+                continue
+            }
+            let transaction = Transaction(
+                id: UUID(), title: item.title, category: .other, amount: item.amount, kind: item.kind, date: item.date,
+                source: item.source, installment: item.installment, isPending: item.isPending
+            )
+            let record = TransactionRecord(transaction, externalID: item.externalID)
+            if let id = categoryByPlace[TransactionPlace.key(for: item.title)] ?? item.categoryID { record.category = id }
+            modelContext.insert(record)
+            records[item.key] = record
+        }
+        if let first = dates.min(), let last = dates.max() { try recognizePurposes(from: first, to: last) }
+    }
+
+    private func importedRecords(
+        withKeys keys: Set<ImportedTransaction.Key>
+    ) throws -> [ImportedTransaction.Key: TransactionRecord] {
+        let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.externalID != nil })
+        var records: [ImportedTransaction.Key: TransactionRecord] = [:]
+        for record in try modelContext.fetch(descriptor) {
+            if let key = record.importedKey, keys.contains(key) { records[key] = record }
+        }
+        return records
+    }
+
+    /// Refaz também os dias em volta: o outro lado de uma transferência pode ter chegado, ou mudado, em outro envio.
+    /// Lê o dobro deles, para nenhum dos refeitos perder o próprio par.
+    private func recognizePurposes(from first: Date, to last: Date) throws {
+        let gap = PurposeRecognizer.longestGap
+        let changed = first.addingTimeInterval(-gap)...last.addingTimeInterval(gap)
+        let start = first.addingTimeInterval(-2 * gap)
+        let end = last.addingTimeInterval(2 * gap)
+        let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.date >= start && $0.date <= end })
+        let records = try modelContext.fetch(descriptor)
+        let accounts = try modelContext.fetch(FetchDescriptor<AccountRecord>())
+        let mainSource = accounts.first(where: \.isMain)?.model.source
+        let sources = try sourcesByID()
+        let recognizer = PurposeRecognizer(
+            accounts: accounts.map(\.model),
+            cards: try modelContext.fetch(FetchDescriptor<CardRecord>()).map(\.model)
+        )
+        let purposes = recognizer.purposes(of: records.map { record in
+            // A categoria não entra na conta.
+            record.model(source: record.sourceID.map { sources[$0] } ?? mainSource, category: .other)
+        })
+        for record in records where changed.contains(record.date) {
+            record.purposeRawValue = (purposes[record.id] ?? .regular).rawValue
+        }
+    }
+
     // MARK: - Apoio
 
     private func simulateLatency() async throws {
@@ -250,20 +324,23 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, T
 
     private func seedIfNeeded() throws {
         guard try modelContext.fetchCount(FetchDescriptor<AccountRecord>()) == 0 else { return }
-        modelContext.insert(AccountRecord(SeedData.account, isMain: true))
-        modelContext.insert(AccountRecord(SeedData.secondAccount, isMain: false))
-        SeedData.transactions().forEach { modelContext.insert(TransactionRecord($0)) }
-        SeedData.cards.forEach { modelContext.insert(CardRecord($0)) }
-        try save()
+        try save {
+            modelContext.insert(AccountRecord(SeedData.account, isMain: true))
+            modelContext.insert(AccountRecord(SeedData.secondAccount, isMain: false))
+            SeedData.cards.forEach { modelContext.insert(CardRecord($0)) }
+            try merge(SeedData.transactions())
+        }
     }
 
-    private func commit() throws {
-        try save()
+    private func commit(_ changes: () throws -> Void = {}) throws {
+        try save(changes)
         broadcaster.send()
     }
 
-    private func save() throws {
+    /// Uma falha nas mudanças ou na gravação desfaz tudo: nada fica pela metade para a próxima gravação levar.
+    private func save(_ changes: () throws -> Void = {}) throws {
         do {
+            try changes()
             try modelContext.save()
         } catch {
             modelContext.rollback()

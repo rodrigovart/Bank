@@ -31,6 +31,13 @@ final class OldStoreTests: XCTestCase {
         XCTAssertFalse(detail.transaction.countsInTotals)
         XCTAssertEqual(detail.placeCategoryID, "gifts")
 
+        // O que o banco manda agora convive com o que foi gravado sem identificador.
+        let imported = ImportedTransaction(externalID: "1", title: "Café", amount: 5, kind: .expense, date: Date(), source: account.source)
+        for _ in 0..<2 { try await repository.importTransactions([imported]) }
+        let withImported = try await repository.fetchTransactions()
+        XCTAssertEqual(Set(withImported.map(\.title)), ["Compra", "Café"])
+        XCTAssertEqual(withImported.count, 2)
+
         let sent = try await repository.sendPix(to: .ana, amount: 23)
         let after = try await repository.fetchAccount()
         XCTAssertEqual(sent.source, account.source)
