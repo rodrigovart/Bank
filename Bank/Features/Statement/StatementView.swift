@@ -50,7 +50,7 @@ struct StatementView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
-                    BankSectionTitle("Últimos 30 dias")
+                    BankSectionTitle(viewModel.summary.monthName.localizedCapitalized)
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)

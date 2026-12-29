@@ -44,21 +44,28 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(title("2025-12-20T10:00:00"), "20 de dezembro de 2025")
     }
 
-    func testSummaryAddsOnlyTheLastThirtyDays() {
+    func testSummaryAddsOnlyTheCurrentMonth() {
         let now = date("2026-03-31T12:00:00")
         let summary = StatementSummary(transactions: [
             transaction("Mercado", .groceries, 100, at: date("2026-03-30T10:00:00")),
             transaction("Feira", .groceries, 50, at: date("2026-03-05T10:00:00")),
             transaction("Ônibus", .transport, 20, at: date("2026-03-20T10:00:00")),
             transaction("Salário", .salary, 900, .income, at: date("2026-03-05T08:00:00")),
-            transaction("Antiga", .home, 999, at: date("2026-02-27T10:00:00")),
+            // Primeiro e último instantes do mês entram; os vizinhos, não. Em UTC, 31/3 às 23h59 já é abril.
+            transaction("Dia 1", .health, 7, at: date("2026-03-01T00:00:00")),
+            transaction("Dia 31", .health, 3, at: date("2026-03-31T23:59:59")),
+            transaction("Fevereiro", .home, 999, at: date("2026-02-28T23:59:59")),
+            transaction("Abril", .home, 999, at: date("2026-04-01T00:00:00")),
         ], now: now, calendar: calendar)
 
+        XCTAssertEqual(summary.monthName, "março")
+
         XCTAssertEqual(summary.income, 900)
-        XCTAssertEqual(summary.expense, 170)
+        XCTAssertEqual(summary.expense, 180)
         XCTAssertEqual(summary.spending, [
             CategorySpending(category: .groceries, amount: 150),
             CategorySpending(category: .transport, amount: 20),
+            CategorySpending(category: .health, amount: 10),
         ])
     }
 

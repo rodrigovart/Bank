@@ -1,7 +1,7 @@
 import BankDesignSystem
 import SwiftUI
 
-/// Gastos por categoria nos últimos 30 dias.
+/// Gastos por categoria do mês atual.
 struct SpendingView: View {
     let summary: StatementSummary
 
@@ -11,18 +11,18 @@ struct SpendingView: View {
         ScrollView {
             if summary.spending.isEmpty {
                 BankEmptyState(
-                    "Nenhum gasto no período",
+                    "Nenhum gasto no mês",
                     icon: .chart,
-                    message: "Suas saídas dos últimos 30 dias vão aparecer aqui."
+                    message: "Suas saídas de \(summary.monthName) vão aparecer aqui."
                 )
                 .containerRelativeFrame(.vertical)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.medium) {
                     BankHighlightedValue(
-                        label: "Saídas nos últimos 30 dias",
+                        label: "Saídas em \(summary.monthName)",
                         value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
-                    .accessibilityAmount("Saídas nos últimos 30 dias", summary.expense, isHidden: hidesAmounts)
+                    .accessibilityAmount("Saídas em \(summary.monthName)", summary.expense, isHidden: hidesAmounts)
                     BankBarChart(items, showsBars: !hidesAmounts)
                 }
                 .surfaceCard()

@@ -7,21 +7,28 @@ struct CategorySpending: Identifiable, Equatable {
     var id: TransactionCategory { category }
 }
 
-/// Entradas, saídas e gastos por categoria nos últimos 30 dias.
+/// Entradas, saídas e gastos por categoria do mês atual, que começa no dia 1.
 struct StatementSummary: Equatable {
-    static let periodInDays = 30
-
+    /// Em minúsculas, como no meio de uma frase: "dezembro".
+    let monthName: String
     let income: Decimal
     let expense: Decimal
     /// Do maior para o menor gasto.
     let spending: [CategorySpending]
 
     init(transactions: [Transaction], now: Date = Date(), calendar: Calendar = .current) {
-        let start = calendar.date(byAdding: .day, value: -Self.periodInDays, to: now) ?? now
-        let recent = transactions.filter { $0.date > start && $0.date <= now }
-        let expenses = recent.filter { $0.kind == .expense }
+        // Os limites saem do calendário uma vez só: perguntar a ele a cada transação pesa em um histórico longo.
+        let month = calendar.dateInterval(of: .month, for: now)
+        let current = transactions.filter { transaction in
+            // O fim do intervalo já é o dia 1 do mês seguinte, por isso fica de fora.
+            month.map { transaction.date >= $0.start && transaction.date < $0.end } ?? false
+        }
+        let expenses = current.filter { $0.kind == .expense }
 
-        income = recent.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
+        monthName = now.formatted(
+            Date.FormatStyle(locale: Locale(identifier: "pt_BR"), calendar: calendar, timeZone: calendar.timeZone).month(.wide)
+        )
+        income = current.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
         expense = expenses.reduce(0) { $0 + $1.amount }
         spending = Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
