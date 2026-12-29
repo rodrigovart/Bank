@@ -18,9 +18,10 @@ final class StatementTests: XCTestCase {
         _ category: TransactionCategory = .other,
         _ amount: Decimal = 10,
         _ kind: TransactionKind = .expense,
+        purpose: TransactionPurpose = .regular,
         at date: Date
     ) -> Transaction {
-        Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date)
+        Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date, purpose: purpose)
     }
 
     func testGroupsByLocalDayNewestFirst() {
@@ -65,6 +66,34 @@ final class StatementTests: XCTestCase {
             CategorySpending(category: .transport, amount: 20),
             CategorySpending(category: .health, amount: 10),
         ])
+    }
+
+    /// Outro nome faria as transações já gravadas voltarem a contar nas somas.
+    func testStoredPurposesKeepTheirNames() {
+        XCTAssertEqual(TransactionPurpose(rawValue: "regular"), .regular)
+        XCTAssertEqual(TransactionPurpose(rawValue: "cardBill"), .cardBill)
+        XCTAssertEqual(TransactionPurpose(rawValue: "ownTransfer"), .ownTransfer)
+    }
+
+    func testBillsAndOwnTransfersStayOutOfTheTotals() async {
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction("Mercado", .groceries, 100, at: Date()),
+            transaction("Salário", .salary, 900, .income, at: Date()),
+            transaction("Fatura", .other, 500, purpose: .cardBill, at: Date()),
+            transaction("Saiu daqui", .other, 200, purpose: .ownTransfer, at: Date()),
+            transaction("Entrou ali", .other, 200, .income, purpose: .ownTransfer, at: Date()),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+
+        XCTAssertEqual(viewModel.summary.expense, 100)
+        XCTAssertEqual(viewModel.summary.income, 900)
+        XCTAssertEqual(viewModel.summary.spending, [CategorySpending(category: .groceries, amount: 100)])
+        // Elas continuam na lista, e a busca as acha pelo que são.
+        XCTAssertEqual(viewModel.filteredTransactions.count, 5)
+        viewModel.searchText = "suas contas"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Saiu daqui", "Entrou ali"])
     }
 
     func testMonthNameShowsTheYearOnlyWhenItIsAnother() {
