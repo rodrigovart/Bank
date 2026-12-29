@@ -54,6 +54,9 @@ final class TransactionRecord {
     /// A conta ou o cartão. `nil` nas transações gravadas antes das várias contas: todas eram da conta principal.
     var sourceID: UUID?
     var purposeRawValue: String = "Comum"
+    var installmentNumber: Int?
+    var installmentTotal: Int?
+    var isPending: Bool = false
 
     init(_ transaction: Transaction) {
         id = transaction.id
@@ -64,6 +67,9 @@ final class TransactionRecord {
         date = transaction.date
         sourceID = transaction.source?.id
         purposeRawValue = transaction.purpose.rawValue
+        installmentNumber = transaction.installment?.number
+        installmentTotal = transaction.installment?.total
+        isPending = transaction.isPending
     }
 
     func model(source: TransactionSource?) -> Transaction {
@@ -75,8 +81,15 @@ final class TransactionRecord {
             kind: TransactionKind(rawValue: kindRawValue) ?? .expense,
             date: date,
             source: source,
-            purpose: TransactionPurpose(rawValue: purposeRawValue) ?? .regular
+            purpose: TransactionPurpose(rawValue: purposeRawValue) ?? .regular,
+            installment: installment,
+            isPending: isPending
         )
+    }
+
+    private var installment: Installment? {
+        guard let installmentNumber, let installmentTotal else { return nil }
+        return Installment(number: installmentNumber, total: installmentTotal)
     }
 }
 

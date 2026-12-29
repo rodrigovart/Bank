@@ -60,6 +60,15 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertEqual(transactions.filter { $0.purpose == .ownTransfer }.reduce(0) { $0 + $1.signedAmount }, 0)
     }
 
+    func testInstallmentAndPendingAreStored() async throws {
+        let transactions = try await makeRepository().fetchTransactions()
+        XCTAssertEqual(
+            transactions.compactMap(\.installment),
+            [Installment(number: 2, total: 3), Installment(number: 1, total: 3)]
+        )
+        XCTAssertEqual(transactions.filter(\.isPending).map(\.title), ["Padaria"])
+    }
+
     func testPixLeavesOtherAccountsAlone() async throws {
         let container = try BankStore.makeContainer(inMemory: true)
         let repository = SwiftDataBankRepository(modelContainer: container)

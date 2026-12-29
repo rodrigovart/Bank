@@ -119,6 +119,22 @@ final class BankUITests: UITestCase {
         capture("outro-mes")
     }
 
+    func testStatementReadsPendingPurchasesAndInstallments() {
+        app.tabBars.buttons["Extrato"].tap()
+        // A busca acha as parcelas em qualquer mês: no começo do mês, a mais nova já é do anterior.
+        let search = app.searchFields["Buscar"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        let pending = app.descendants(matching: .any)["Padaria, Alimentação, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
+        XCTAssertTrue(pending.waitForExistence(timeout: 5))
+        capture("compra-pendente")
+
+        search.tap()
+        search.typeText("calçados")
+        let installment = app.descendants(matching: .any)["Loja de calçados, Outros, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
+        XCTAssertTrue(installment.waitForExistence(timeout: 5))
+        capture("parcelas")
+    }
+
     func testCardCanBeBlockedAndUnblocked() {
         app.tabBars.buttons["Cartões"].tap()
         let toggle = app.switches["Bloquear cartão"].firstMatch
