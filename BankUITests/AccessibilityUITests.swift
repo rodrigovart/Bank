@@ -59,6 +59,11 @@ final class AccessibilityUITests: UITestCase {
 
     func testBudget() throws { try audit(tab: "Orçamento") }
 
+    func testYear() throws {
+        openYear()
+        try audit()
+    }
+
     func testTransactionDetail() throws {
         openStatement()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch.tap()
@@ -86,8 +91,9 @@ final class AccessibilityUITests: UITestCase {
 
         capture("letra-maxima-Mês")
         let spending = app.buttons["Ver tudo"]
-        for part in 1...8 where !spending.isHittable {
-            app.swipeUp()
+        // Devagar: em uma tela baixa, um gesto rápido passa direto pelo botão.
+        for part in 1...16 where !spending.isHittable {
+            app.swipeUp(velocity: .slow)
             capture("letra-maxima-Mês-\(part)")
         }
         XCTAssertTrue(spending.isHittable)
@@ -104,7 +110,7 @@ final class AccessibilityUITests: UITestCase {
     func testSpendingFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
         app.tabBars.buttons["Extrato"].tap()
-        let link = app.buttons["Gastos por categoria"]
+        let link = app.buttons["Gastos do mês"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 10))
         // Em telas baixas, o link fica abaixo da parte visível e ainda não existe.
         // Devagar, para a lista não seguir rolando: o toque só a faria parar.
@@ -150,6 +156,19 @@ final class AccessibilityUITests: UITestCase {
         for _ in 0..<8 where !(line.exists && line.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertLessThanOrEqual(line.frame.maxX, screen.maxX)
         capture("letra-maxima-orçamento-fim")
+    }
+
+    func testYearFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        openYear()
+        capture("letra-maxima-ano")
+        let everything = app.buttons["Ver tudo"]
+        for part in 1...16 where !(everything.exists && everything.isHittable) {
+            app.swipeUp(velocity: .slow)
+            capture("letra-maxima-ano-\(part)")
+        }
+        XCTAssertTrue(everything.isHittable)
+        XCTAssertLessThanOrEqual(everything.frame.maxX, app.windows.firstMatch.frame.maxX)
     }
 
     func testTransactionDetailFitsTheScreenWithTheLargestText() {

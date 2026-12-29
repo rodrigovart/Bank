@@ -79,6 +79,10 @@ final class AppContainer: ObservableObject {
         BudgetViewModel(bank: repository, categories: repository, bills: repository)
     }
 
+    func makeYearViewModel() -> YearViewModel {
+        YearViewModel(repository: repository)
+    }
+
     private static func makeLocalRepository(
         inMemory: Bool = false,
         latency: Duration = .milliseconds(400)

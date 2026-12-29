@@ -71,12 +71,6 @@ final class HomeViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.overview?.accountsTotal, 20)
     }
-
-    @MainActor
-    private final class Clock {
-        var now: Date
-        init(now: Date) { self.now = now }
-    }
 }
 
 final class MonthOverviewTests: XCTestCase {

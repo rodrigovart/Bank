@@ -87,6 +87,12 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testYearWithYearsOfHistory() async throws {
+        try await assertFast(within: .milliseconds(500), "Montar o panorama do ano") {
+            XCTAssertEqual(YearOverview(transactions: Self.history).closedMonths.count, 11)
+        }
+    }
+
     /// A busca diária relê um ano inteiro e quase tudo já existe.
     func testImportingAYearIntoYearsOfHistory() async throws {
         let repository = try makeRepository()
