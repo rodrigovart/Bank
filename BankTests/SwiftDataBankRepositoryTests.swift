@@ -53,6 +53,13 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(found).source, "A transação de uma conta que saiu do app não é da principal")
     }
 
+    func testPurposeIsStored() async throws {
+        let transactions = try await makeRepository().fetchTransactions()
+        XCTAssertEqual(transactions.filter { $0.purpose == .cardBill }.count, 1)
+        // O que sai de uma conta entra na outra.
+        XCTAssertEqual(transactions.filter { $0.purpose == .ownTransfer }.reduce(0) { $0 + $1.signedAmount }, 0)
+    }
+
     func testPixLeavesOtherAccountsAlone() async throws {
         let container = try BankStore.makeContainer(inMemory: true)
         let repository = SwiftDataBankRepository(modelContainer: container)

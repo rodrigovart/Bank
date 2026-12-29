@@ -23,6 +23,7 @@ final class OldStoreTests: XCTestCase {
         XCTAssertEqual(account.institution, "Bank")
         XCTAssertEqual(transactions.map(\.id), [purchase], "Os dados de quem já usa o app não podem ser trocados pelos fictícios")
         XCTAssertEqual(transactions.first?.source, account.source)
+        XCTAssertEqual(transactions.first?.purpose, .regular)
         XCTAssertEqual(cards.map(\.institution), ["Bank"])
 
         let sent = try await repository.sendPix(to: .ana, amount: 23)

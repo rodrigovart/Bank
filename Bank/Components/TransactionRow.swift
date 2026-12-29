@@ -10,7 +10,7 @@ struct TransactionRow: View {
         BankListRow(
             transaction.title,
             subtitle: details.joined(separator: " · "),
-            icon: transaction.category.icon,
+            icon: icon,
             value: isAmountHidden ? HiddenAmount.text : transaction.formattedAmount,
             valueColor: transaction.kind == .income ? Color.income : .primary
         )
@@ -18,8 +18,16 @@ struct TransactionRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
+    private var icon: BankIcon {
+        switch transaction.purpose {
+        case .regular: return transaction.category.icon
+        case .cardBill: return .card
+        case .ownTransfer: return .transfer
+        }
+    }
+
     private var details: [String] {
-        [transaction.category.rawValue, transaction.source?.name].compactMap { $0 }
+        [transaction.label, transaction.source?.name].compactMap { $0 }
     }
 
     private var accessibilityText: String {

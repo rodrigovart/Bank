@@ -32,7 +32,7 @@ enum SeedData {
         let main = account.source
         let other = secondAccount.source
         let card = cards[0].source
-        func make(_ title: String, _ category: TransactionCategory, _ amount: Decimal, _ kind: TransactionKind, _ source: TransactionSource, hoursAgo: Double) -> Transaction {
+        func make(_ title: String, _ category: TransactionCategory, _ amount: Decimal, _ kind: TransactionKind, _ source: TransactionSource, purpose: TransactionPurpose = .regular, hoursAgo: Double) -> Transaction {
             Transaction(
                 id: UUID(),
                 title: title,
@@ -40,7 +40,8 @@ enum SeedData {
                 amount: amount,
                 kind: kind,
                 date: now.addingTimeInterval(-3600 * hoursAgo),
-                source: source
+                source: source,
+                purpose: purpose
             )
         }
 
@@ -52,9 +53,12 @@ enum SeedData {
             make("Salário — Aurora Tecnologia", .salary, 7_000, .income, main, hoursAgo: 48),
             make("Corrida de aplicativo", .transport, 27.80, .expense, card, hoursAgo: 52),
             make("Restaurante", .food, 96.70, .expense, card, hoursAgo: 75),
+            make("Transferência para o Banco Horizonte", .other, 300, .expense, main, purpose: .ownTransfer, hoursAgo: 96),
+            make("Transferência do Bank", .other, 300, .income, other, purpose: .ownTransfer, hoursAgo: 96),
             make("Farmácia", .health, 64.35, .expense, other, hoursAgo: 121),
             make("Pix enviado — Bruno", .pix, 120, .expense, main, hoursAgo: 146),
             make("Conta de luz", .home, 187.22, .expense, main, hoursAgo: 194),
+            make("Pagamento da fatura", .other, 948.60, .expense, main, purpose: .cardBill, hoursAgo: 220),
             make("Academia", .health, 109.90, .expense, other, hoursAgo: 243),
             make("Feira", .groceries, 83.15, .expense, other, hoursAgo: 290),
             make("Pix recebido — Carla", .pix, 75, .income, main, hoursAgo: 338),
