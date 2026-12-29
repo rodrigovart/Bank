@@ -5,6 +5,8 @@ final class StatementViewModel: ObservableObject {
     @Published private(set) var transactions: [Transaction] = []
     @Published var selectedKind: TransactionKind?
     @Published var searchText = ""
+    /// `nil` acompanha o mês atual, mesmo que ele vire com o app aberto.
+    @Published private var chosenMonth: CalendarMonth?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
@@ -15,8 +17,29 @@ final class StatementViewModel: ObservableObject {
         self.repository = repository
     }
 
+    var month: CalendarMonth {
+        chosenMonth ?? CalendarMonth(containing: Date())
+    }
+
+    /// Os meses com transações e o atual, do mais novo para o mais antigo.
+    var availableMonths: [CalendarMonth] {
+        var months: [CalendarMonth] = [CalendarMonth(containing: Date())]
+        // Perguntar o mês ao calendário a cada transação pesa em um histórico longo: só quando ele muda.
+        for transaction in transactions where !(months.last?.contains(transaction.date) ?? false) {
+            months.append(CalendarMonth(containing: transaction.date))
+        }
+        return Set(months).sorted(by: >)
+    }
+
+    func selectMonth(_ month: CalendarMonth) {
+        chosenMonth = month == CalendarMonth(containing: Date()) ? nil : month
+    }
+
+    /// Sem busca, só o mês escolhido. A busca procura em todos.
     var filteredTransactions: [Transaction] {
-        transactions.filter { transaction in
+        let month = month
+        return transactions.filter { transaction in
+            guard !searchText.isEmpty || month.contains(transaction.date) else { return false }
             let matchesKind = selectedKind == nil || transaction.kind == selectedKind
             let matchesSearch = searchText.isEmpty ||
                 transaction.title.localizedStandardContains(searchText) ||
@@ -29,9 +52,9 @@ final class StatementViewModel: ObservableObject {
         StatementSection.group(filteredTransactions)
     }
 
-    /// Considera todas as transações, sem o filtro e a busca da lista.
+    /// Considera todas as transações do mês, sem o filtro e a busca da lista.
     var summary: StatementSummary {
-        StatementSummary(transactions: transactions)
+        StatementSummary(transactions: transactions, month: month)
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.

@@ -99,6 +99,26 @@ final class BankUITests: UITestCase {
         capture("gastos")
     }
 
+    func testStatementMonthCanBeChosen() {
+        app.tabBars.buttons["Extrato"].tap()
+        let month = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mês: ")).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+        let current = month.label
+        month.tap()
+
+        XCTAssertTrue(app.staticTexts["Qual mês?"].waitForExistence(timeout: 5))
+        capture("escolher-mes")
+        // As compras fictícias de 32 dias atrás são sempre de outro mês.
+        let earlier = Date().addingTimeInterval(-32 * 86_400)
+        let name = earlier.formatted(Date.FormatStyle(locale: Locale(identifier: "pt_BR")).month(.wide))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", name)).firstMatch.tap()
+
+        XCTAssertTrue(app.staticTexts["Qual mês?"].waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(month.label, current)
+        XCTAssertFalse(app.staticTexts["Hoje"].exists)
+        capture("outro-mes")
+    }
+
     func testCardCanBeBlockedAndUnblocked() {
         app.tabBars.buttons["Cartões"].tap()
         let toggle = app.switches["Bloquear cartão"].firstMatch

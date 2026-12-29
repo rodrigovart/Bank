@@ -44,8 +44,7 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(title("2025-12-20T10:00:00"), "20 de dezembro de 2025")
     }
 
-    func testSummaryAddsOnlyTheCurrentMonth() {
-        let now = date("2026-03-31T12:00:00")
+    func testSummaryAddsOnlyItsMonth() {
         let summary = StatementSummary(transactions: [
             transaction("Mercado", .groceries, 100, at: date("2026-03-30T10:00:00")),
             transaction("Feira", .groceries, 50, at: date("2026-03-05T10:00:00")),
@@ -56,9 +55,8 @@ final class StatementTests: XCTestCase {
             transaction("Dia 31", .health, 3, at: date("2026-03-31T23:59:59")),
             transaction("Fevereiro", .home, 999, at: date("2026-02-28T23:59:59")),
             transaction("Abril", .home, 999, at: date("2026-04-01T00:00:00")),
-        ], now: now, calendar: calendar)
+        ], month: CalendarMonth(containing: date("2026-03-15T12:00:00"), calendar: calendar))
 
-        XCTAssertEqual(summary.monthName, "março")
 
         XCTAssertEqual(summary.income, 900)
         XCTAssertEqual(summary.expense, 180)
@@ -67,6 +65,61 @@ final class StatementTests: XCTestCase {
             CategorySpending(category: .transport, amount: 20),
             CategorySpending(category: .health, amount: 10),
         ])
+    }
+
+    func testMonthNameShowsTheYearOnlyWhenItIsAnother() {
+        let now = date("2026-01-02T09:00:00")
+        let december = CalendarMonth(containing: date("2025-12-31T23:59:59"), calendar: calendar)
+        XCTAssertEqual(december.name(now: now), "dezembro de 2025")
+        XCTAssertEqual(december.title(now: now), "Dezembro de 2025")
+        XCTAssertEqual(CalendarMonth(containing: now, calendar: calendar).title(now: now), "Janeiro")
+    }
+
+    func testChoosingAMonthChangesTheListAndTheSummary() async throws {
+        let currentMonth = CalendarMonth(containing: Date())
+        let earlier = currentMonth.start.addingTimeInterval(-1)
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction("Atual", .food, 30, at: Date()),
+            transaction("Anterior", .home, 80, at: earlier),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+        XCTAssertEqual(viewModel.month, currentMonth)
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Atual"])
+
+        viewModel.selectMonth(CalendarMonth(containing: earlier))
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Anterior"])
+        XCTAssertEqual(viewModel.summary.expense, 80)
+
+        viewModel.selectMonth(currentMonth)
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Atual"])
+    }
+
+    func testAvailableMonthsAreUniqueNewestFirstAndIncludeTheCurrent() async {
+        let currentMonth = CalendarMonth(containing: Date())
+        let earlier = CalendarMonth(containing: currentMonth.start.addingTimeInterval(-1))
+        let repository = BankRepositoryStub()
+        repository.transactions = [
+            transaction(at: earlier.start),
+            transaction(at: earlier.end.addingTimeInterval(-1)),
+        ]
+        let viewModel = StatementViewModel(repository: repository)
+        XCTAssertEqual(viewModel.availableMonths, [currentMonth])
+
+        await viewModel.load()
+        XCTAssertEqual(viewModel.availableMonths, [currentMonth, earlier])
+    }
+
+    func testSearchLooksInEveryMonth() async {
+        let repository = BankRepositoryStub()
+        repository.transactions = [transaction("Hotel", at: CalendarMonth(containing: Date()).start.addingTimeInterval(-1))]
+        let viewModel = StatementViewModel(repository: repository)
+        await viewModel.load()
+        XCTAssertTrue(viewModel.sections.isEmpty)
+
+        viewModel.searchText = "hotel"
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Hotel"])
     }
 
     func testSearchIgnoresAccentsAndMatchesCategory() async {
