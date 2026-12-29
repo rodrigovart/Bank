@@ -4,6 +4,7 @@ import SwiftUI
 struct StatementView: View {
     @StateObject var viewModel: StatementViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
+    @State private var isChoosingMonth = false
 
     var body: some View {
         NavigationStack {
@@ -19,13 +20,42 @@ struct StatementView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
             .navigationTitle("Extrato")
-            .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
+            .toolbar {
+                // A busca procura em todos os meses: escolher um não mudaria nada.
+                if viewModel.searchText.isEmpty { monthButton }
+                BankVisibilityToggle(isHidden: $hidesAmounts)
+            }
+            .bottomSheet(isPresented: $isChoosingMonth) { monthChoice }
             .task { await viewModel.observe() }
         }
     }
 
     private var kindOptions: [BankPickerOption<TransactionKind?>] {
         [BankPickerOption(nil, "Todas")] + TransactionKind.allCases.map { BankPickerOption($0, $0.rawValue) }
+    }
+
+    private var monthButton: some View {
+        Button { isChoosingMonth = true } label: {
+            HStack(spacing: Spacing.xSmall) {
+                BankIconView(.calendar)
+                Text(viewModel.month.title())
+            }
+            .padding(.horizontal, Spacing.small)
+        }
+        .buttonStyle(.text)
+        .accessibilityLabel("Mês: \(viewModel.month.name())")
+        .accessibilityHint("Toque para trocar")
+    }
+
+    private var monthChoice: BankBottomSheet<some View> {
+        BankBottomSheet("Qual mês?") {
+            ForEach(viewModel.availableMonths) { month in
+                BankOptionRow(month.title(), isSelected: month == viewModel.month) {
+                    viewModel.selectMonth(month)
+                    isChoosingMonth = false
+                }
+            }
+        }
     }
 
     private var list: some View {
@@ -52,7 +82,7 @@ struct StatementView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
-                    BankSectionTitle(summary.monthName.localizedCapitalized)
+                    BankSectionTitle(summary.month.title())
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)
@@ -77,7 +107,7 @@ struct StatementView: View {
         .overlay {
             if viewModel.sections.isEmpty {
                 if viewModel.searchText.isEmpty {
-                    BankEmptyState("Nenhuma transação")
+                    BankEmptyState("Nenhuma transação em \(viewModel.month.name())")
                 } else {
                     BankEmptyState(
                         "Nenhum resultado para “\(viewModel.searchText)”",

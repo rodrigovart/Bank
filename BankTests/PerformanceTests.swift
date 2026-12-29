@@ -46,6 +46,13 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testMonthsOfYearsOfHistory() async throws {
+        let viewModel = try await makeStatement()
+        try await assertFast(within: .milliseconds(100), "Listar os meses") {
+            XCTAssertGreaterThan(viewModel.availableMonths.count, 60)
+        }
+    }
+
     func testSearchingYearsOfHistory() async throws {
         let viewModel = try await makeStatement()
         viewModel.searchText = "compra 99"

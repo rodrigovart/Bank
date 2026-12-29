@@ -36,6 +36,11 @@ enum SeedData {
             make("Feira", .groceries, 83.15, .expense, hoursAgo: 290),
             make("Pix recebido — Carla", .pix, 75, .income, hoursAgo: 338),
             make("Internet", .home, 119.90, .expense, hoursAgo: 410),
+            // Mais de 31 dias atrás, para sempre haver outro mês no Extrato.
+            make("Supermercado", .groceries, 298.70, .expense, hoursAgo: 24 * 32),
+            make("Salário — Aurora Tecnologia", .salary, 7_000, .income, hoursAgo: 24 * 33),
+            make("Conta de luz", .home, 171.05, .expense, hoursAgo: 24 * 38),
+            make("Consulta médica", .health, 220, .expense, hoursAgo: 24 * 40),
         ]
     }
 }
