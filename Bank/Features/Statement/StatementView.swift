@@ -5,6 +5,7 @@ struct StatementView: View {
     @StateObject var viewModel: StatementViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var isChoosingMonth = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         NavigationStack {
@@ -19,7 +20,9 @@ struct StatementView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
+            .notice($notice)
             .navigationTitle("Extrato")
+            .transactionDetails { notice = $0 }
             .toolbar {
                 // A busca procura em todos os meses: escolher um não mudaria nada.
                 if viewModel.searchText.isEmpty { monthButton }
@@ -105,8 +108,10 @@ struct StatementView: View {
 
             ForEach(viewModel.sections) { section in
                 Section {
-                    ForEach(section.transactions) {
-                        TransactionRow(transaction: $0, isAmountHidden: hidesAmounts)
+                    ForEach(section.transactions) { transaction in
+                        NavigationLink(value: transaction.id) {
+                            TransactionRow(transaction: transaction, isAmountHidden: hidesAmounts)
+                        }
                     }
                 } header: {
                     BankSectionTitle(section.title())

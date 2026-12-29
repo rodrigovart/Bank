@@ -11,7 +11,7 @@ packages:
   BankDesignSystem:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
-    revision: 0a8d92dbac3fc47370ae8514faa4c86a818f4584 # 0.6.0
+    revision: 64df219ca67b3b1124c1a0fa6c4c1c64da5a3151 # PR 51, a caminho da 0.7.0
 settings:
   base:
     SWIFT_VERSION: "6.0"

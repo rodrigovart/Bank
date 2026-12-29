@@ -40,6 +40,16 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    func testCorrectingATransactionWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        let id = try XCTUnwrap(Self.history.last).id
+        try await assertFast(within: .milliseconds(200), "Abrir e corrigir um lançamento") {
+            _ = try await repository.fetchTransactionDetail(id: id)
+            let edit = TransactionEdit(categoryID: "gifts", countsInTotals: true, placeRule: .set)
+            try await repository.updateTransaction(id: id, with: edit)
+        }
+    }
+
     /// A cada repetição, as mesmas transações vão para outra categoria.
     func testDeletingACategoryWithYearsOfHistory() async throws {
         let repository = try makeRepository()
