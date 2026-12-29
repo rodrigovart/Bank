@@ -4,10 +4,11 @@ import SwiftData
 /// Banco local: guarda tudo com SwiftData e aplica as regras das operações.
 /// Por ser um actor, duas transferências nunca leem o mesmo saldo ao mesmo tempo.
 actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRepository, CategoryRepository,
-    TransactionRepository, NewTransactionRepository {
+    TransactionRepository, NewTransactionRepository, BillRepository {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
 
+    // O que não é `private` aqui serve às extensões deste actor, que ficam em outros arquivos. As telas só veem os protocolos.
     private let latency: Duration
     private nonisolated let broadcaster = ChangeBroadcaster()
 
@@ -36,7 +37,14 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
     func fetchTransactions() async throws -> [Transaction] {
         try await simulateLatency()
         try seedIfNeeded()
-        let descriptor = FetchDescriptor<TransactionRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        return try transactions()
+    }
+
+    /// Da mais nova para a mais antiga.
+    func transactions(since start: Date = .distantPast) throws -> [Transaction] {
+        let descriptor = FetchDescriptor<TransactionRecord>(
+            predicate: #Predicate { $0.date >= start }, sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
         let mainSource = try accountRecord().model.source
         let sources = try sourcesByID()
         let categories = try categoriesByID()
@@ -79,9 +87,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
             date: Date(),
             source: account.model.source
         )
-        account.balanceInCents -= amount.cents
-        modelContext.insert(TransactionRecord(transaction))
-        try commit()
+        try commit {
+            account.balanceInCents -= amount.cents
+            modelContext.insert(TransactionRecord(transaction))
+            try linkBillPayments(on: [transaction.date])
+        }
         return transaction
     }
 
@@ -138,6 +148,9 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         for rule in try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>(predicate: #Predicate { $0.categoryID == id })) {
             rule.categoryID = destinationID
         }
+        for bill in try modelContext.fetch(FetchDescriptor<BillRecord>(predicate: #Predicate { $0.categoryID == id })) {
+            bill.categoryID = destinationID
+        }
         modelContext.delete(record)
         try commit()
     }
@@ -151,7 +164,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         return category
     }
 
-    private func categoryRecords() throws -> [CategoryRecord] {
+    func categoryRecords() throws -> [CategoryRecord] {
         try seedIfNeeded()
         try seedCategoriesIfNeeded()
         return try modelContext.fetch(FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.position)]))
@@ -205,6 +218,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
             modelContext.delete(record)
             // Se era um lado de uma transferência, o outro volta a contar.
             try recognizePurposes(from: date, to: date)
+            // Se pagava uma conta fixa, outro lançamento do mês pode ser o pagamento.
+            try linkBillPayments(on: [date])
         }
     }
 
@@ -224,10 +239,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         return Dictionary(uniqueKeysWithValues: rules.map { ($0.place, $0.categoryID) })
     }
 
-    /// Onde entra um gasto novo: na categoria escolhida para o lugar ou, sem escolha, na de reserva.
+    /// Onde entra um gasto novo: na categoria escolhida para o lugar, na da conta fixa com este nome ou na de reserva.
     private func category(forPlace title: String) throws -> TransactionCategory {
         let categories = try categoriesByID()
-        let chosen = try placeRule(for: title).flatMap { categories[$0.categoryID] }
+        let id = try placeRule(for: title)?.categoryID ?? billCategoryIDsByPlace()[TransactionPlace.key(for: title)]
+        let chosen = id.flatMap { categories[$0] }
         // A pessoa pode ter mudado o nome ou o ícone da de reserva.
         return chosen ?? categories[TransactionCategory.other.id] ?? .other
     }
@@ -261,6 +277,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         try commit {
             modelContext.insert(TransactionRecord(transaction))
             try recognizePurposes(from: new.date, to: new.date)
+            if new.repeatsMonthly, new.kind == .expense { try addBillIfNew(paidBy: transaction, from: source) }
+            try linkBillPayments(on: [new.date])
         }
     }
 
@@ -280,7 +298,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
     private func merge(_ imported: [ImportedTransaction]) throws {
         var dates = imported.map(\.date)
         var records = try importedRecords(withKeys: Set(imported.map(\.key)))
-        let categoryByPlace = try categoryIDsByPlace()
+        // A escolha da pessoa vale mais que a da conta fixa, e as duas mais que a do banco.
+        let categoryByPlace = try billCategoryIDsByPlace().merging(categoryIDsByPlace()) { _, chosen in chosen }
         for item in imported {
             if let record = records[item.key] {
                 // Se o banco mudou a data, o par que ficou na antiga também precisa ser refeito.
@@ -298,6 +317,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
             records[item.key] = record
         }
         if let first = dates.min(), let last = dates.max() { try recognizePurposes(from: first, to: last) }
+        try linkBillPayments(on: dates)
     }
 
     private func importedRecords(
@@ -313,7 +333,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
 
     /// Refaz também os dias em volta: o outro lado de uma transferência pode ter chegado, ou mudado, em outro envio.
     /// Lê o dobro deles, para nenhum dos refeitos perder o próprio par.
-    private func recognizePurposes(from first: Date, to last: Date) throws {
+    func recognizePurposes(from first: Date, to last: Date) throws {
         let gap = PurposeRecognizer.longestGap
         let changed = first.addingTimeInterval(-gap)...last.addingTimeInterval(gap)
         let start = first.addingTimeInterval(-2 * gap)
@@ -338,7 +358,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
 
     // MARK: - Apoio
 
-    private func simulateLatency() async throws {
+    func simulateLatency() async throws {
         if latency > .zero { try await Task.sleep(for: latency) }
     }
 
@@ -347,13 +367,13 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         return (records.filter(\.isMain) + records.filter { !$0.isMain }).map(\.model)
     }
 
-    private func sourcesByID() throws -> [UUID: TransactionSource] {
+    func sourcesByID() throws -> [UUID: TransactionSource] {
         let accounts = try modelContext.fetch(FetchDescriptor<AccountRecord>()).map(\.model.source)
         let cards = try modelContext.fetch(FetchDescriptor<CardRecord>()).map(\.model.source)
         return Dictionary(uniqueKeysWithValues: ([.cash] + accounts + cards).map { ($0.id, $0) })
     }
 
-    private func categoriesByID() throws -> [String: TransactionCategory] {
+    func categoriesByID() throws -> [String: TransactionCategory] {
         let categories = try categoryRecords().map(\.model)
         return Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
     }
@@ -381,17 +401,18 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         return record
     }
 
-    private func seedIfNeeded() throws {
+    func seedIfNeeded() throws {
         guard try modelContext.fetchCount(FetchDescriptor<AccountRecord>()) == 0 else { return }
         try save {
             modelContext.insert(AccountRecord(SeedData.account, isMain: true))
             modelContext.insert(AccountRecord(SeedData.secondAccount, isMain: false))
             SeedData.cards.forEach { modelContext.insert(CardRecord($0)) }
+            SeedData.bills.forEach { modelContext.insert(BillRecord($0)) }
             try merge(SeedData.transactions())
         }
     }
 
-    private func commit(_ changes: () throws -> Void = {}) throws {
+    func commit(_ changes: () throws -> Void = {}) throws {
         try save(changes)
         broadcaster.send()
     }

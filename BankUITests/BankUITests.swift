@@ -6,7 +6,9 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
         capture("inicio")
 
-        for (tab, title) in [("Extrato", "Extrato"), ("Cartões", "Cartões"), ("Crédito", "Crédito")] {
+        for (tab, title) in [
+            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Cartões", "Cartões"), ("Crédito", "Crédito"),
+        ] {
             app.tabBars.buttons[tab].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "A aba \(tab) não abriu")
             capture(tab)
@@ -34,6 +36,86 @@ final class BankUITests: UITestCase {
         bills.tap()
         XCTAssertTrue(app.navigationBars["Cartões"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Cartões"].isSelected)
+    }
+
+    func testABillCanBeCreatedPaidAndDeleted() {
+        let before = balance.label
+        openBills()
+        capture("contas-fixas")
+        app.buttons["Nova conta fixa"].tap()
+        let save = app.buttons["Salvar"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Dê um nome para a conta fixa."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Informe um valor maior que zero."].exists)
+        let amount = app.textFields["Valor"]
+        amount.tap()
+        amount.typeText("42000")
+        let name = app.textFields["Nome"]
+        name.tap()
+        // A quebra de linha fecha o teclado, que cobriria o resto em um iPhone pequeno.
+        name.typeText("Condomínio\n")
+        capture("nova-conta-fixa")
+        let day = app.buttons["Dia 5"]
+        scrollAboveSave(day)
+        day.tap()
+        XCTAssertTrue(day.isSelected)
+        capture("nova-conta-fixa-dia")
+        save.tap()
+
+        XCTAssertTrue(app.buttons["Conta fixa salva"].waitForExistence(timeout: 5))
+        let check = app.buttons["Condomínio paga"]
+        scroll(to: check)
+        XCTAssertFalse(check.isSelected)
+        check.tap()
+        // A linha muda de lugar: passa para as pagas.
+        let paid = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Condomínio, Paga dia'")).firstMatch
+        scroll(to: paid)
+        capture("contas-fixas-pagas")
+        app.navigationBars["Contas fixas"].buttons.firstMatch.tap()
+        XCTAssertTrue(balance.waitForExistence(timeout: 5))
+        let changed = expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: balance)
+        wait(for: [changed], timeout: 5)
+
+        openBills()
+        scroll(to: paid)
+        paid.tap()
+        let delete = app.buttons["Apagar conta fixa"]
+        XCTAssertTrue(app.navigationBars["Editar conta fixa"].waitForExistence(timeout: 5))
+        scrollAboveSave(delete)
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 5))
+        app.buttons["Apagar"].tap()
+        XCTAssertTrue(app.navigationBars["Contas fixas"].waitForExistence(timeout: 5))
+        XCTAssertTrue(paid.waitForNonExistence(timeout: 5))
+    }
+
+    func testARepeatedExpenseCanBecomeABill() {
+        openBills()
+        let add = app.buttons["Adicionar"]
+        XCTAssertTrue(add.exists)
+        add.tap()
+        XCTAssertTrue(app.buttons["Conta fixa adicionada"].waitForExistence(timeout: 5))
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5))
+        scroll(to: app.buttons["Armazenamento na nuvem paga"])
+    }
+
+    func testTheBudgetLeadsToTheCategoryAndToTheLimits() {
+        open(tab: "Orçamento")
+        XCTAssertTrue(app.staticTexts["No ritmo"].waitForExistence(timeout: 5))
+        capture("orcamento-inicio")
+        // "Restaurante" tem a compra de uma hora atrás: no dia 1, as de ontem já são do mês anterior.
+        let line = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Restaurante, '")).firstMatch
+        scroll(to: line)
+        capture("orcamento")
+        line.tap()
+        XCTAssertTrue(app.navigationBars["Gastos da categoria"].waitForExistence(timeout: 5))
+        let purchase = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch
+        XCTAssertTrue(purchase.waitForExistence(timeout: 5))
+        capture("orcamento-categoria")
+        app.navigationBars["Gastos da categoria"].buttons.firstMatch.tap()
+        app.buttons["Editar limites"].tap()
+        XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
     }
 
     func testACashExpenseCanBeAddedAndDeleted() {
@@ -138,6 +220,13 @@ final class BankUITests: UITestCase {
         // A de uma hora atrás: no dia 1, as compras de ontem já são do mês anterior.
         XCTAssertTrue(app.descendants(matching: .any)["Restaurante, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Gastos")
+
+        open(tab: "Orçamento")
+        XCTAssertTrue(app.buttons["Mostrar valores"].waitForExistence(timeout: 5))
+        assertNoAmount("Orçamento")
+        app.tabBars.buttons["Mês"].tap()
+        openBills()
+        assertNoAmount("Contas fixas")
     }
 
     /// Todo valor formatado tem vírgula e centavos. "R$ ••••" não tem.
@@ -319,7 +408,7 @@ final class BankUITests: UITestCase {
 
     func testCategoriesCanBeCreatedEditedAndDeleted() {
         openCategories()
-        XCTAssertTrue(app.buttons["Mercado, Sem limite por mês"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Mercado, Limite por mês: R$\u{00a0}900,00"].waitForExistence(timeout: 5))
         capture("categorias")
 
         app.buttons["Nova categoria"].tap()
@@ -353,7 +442,7 @@ final class BankUITests: UITestCase {
 
     func testDeletingACategoryMovesItsTransactions() {
         openCategories()
-        app.buttons["Restaurante, Sem limite por mês"].tap()
+        app.buttons[restaurants].tap()
         XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
         capture("editar-categoria")
         scroll(to: app.buttons["Apagar categoria"])
@@ -364,7 +453,7 @@ final class BankUITests: UITestCase {
         destination.tap()
 
         XCTAssertTrue(app.navigationBars["Categorias"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Restaurante, Sem limite por mês"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[restaurants].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
         let spending = app.buttons["Gastos por categoria"]
         XCTAssertTrue(spending.waitForExistence(timeout: 10))

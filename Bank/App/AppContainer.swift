@@ -7,7 +7,7 @@ import os
 @MainActor
 final class AppContainer: ObservableObject {
     typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository
-        & TransactionRepository & NewTransactionRepository
+        & TransactionRepository & NewTransactionRepository & BillRepository
 
     private let repository: any Repository
     private let authenticator: UserAuthenticator
@@ -65,6 +65,18 @@ final class AppContainer: ObservableObject {
 
     func makeNewTransactionViewModel() -> NewTransactionViewModel {
         NewTransactionViewModel(repository: repository)
+    }
+
+    func makeBillsViewModel() -> BillsViewModel {
+        BillsViewModel(bank: repository, repository: repository)
+    }
+
+    func makeBillEditorViewModel(bill: RecurringBill?) -> BillEditorViewModel {
+        BillEditorViewModel(bill: bill, repository: repository, options: repository)
+    }
+
+    func makeBudgetViewModel() -> BudgetViewModel {
+        BudgetViewModel(bank: repository, categories: repository, bills: repository)
     }
 
     private static func makeLocalRepository(

@@ -26,6 +26,8 @@ struct Transaction: Identifiable, Equatable {
     var countsInTotalsChoice: Bool?
     /// A pessoa lançou à mão. Só este pode ser apagado: o resto é o que o banco informou.
     var isManual = false
+    /// A conta fixa que este lançamento pagou.
+    var billID: UUID?
 
     var countsInTotals: Bool { countsInTotalsChoice ?? purpose.countsInTotals }
 

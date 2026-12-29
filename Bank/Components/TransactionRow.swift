@@ -25,6 +25,7 @@ struct TransactionRow: View {
             transaction.source?.name,
             installment,
             transaction.isPending ? "Pendente" : nil,
+            transaction.billID != nil ? "Conta fixa" : nil,
             // Na fatura e na transferência, o próprio nome já diz. Aqui foi a pessoa que tirou.
             transaction.purpose == .regular && !transaction.countsInTotals ? "Fora das somas" : nil,
         ].compactMap { $0 }

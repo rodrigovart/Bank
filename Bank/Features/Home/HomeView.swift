@@ -9,6 +9,7 @@ struct HomeView: View {
 
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var isAddingTransaction = false
+    @State private var isShowingBills = false
     @State private var isShowingSpending = false
     @State private var isShowingPix = false
     @State private var isShowingInvestments = false
@@ -34,6 +35,9 @@ struct HomeView: View {
             .task { await viewModel.observeDays() }
             .navigationDestination(isPresented: $isAddingTransaction) {
                 NewTransactionView(viewModel: container.makeNewTransactionViewModel()) { notice = $0 }
+            }
+            .navigationDestination(isPresented: $isShowingBills) {
+                BillsView(viewModel: container.makeBillsViewModel())
             }
             .navigationDestination(isPresented: $isShowingSpending) {
                 if let overview = viewModel.overview { SpendingView(summary: overview.summary) }
@@ -75,9 +79,9 @@ struct HomeView: View {
     private var shortcuts: some View {
         BankQuickActionGrid {
             BankQuickAction(title: "Lançar", icon: .add, isProminent: true) { isAddingTransaction = true }
-            BankQuickAction(title: "Pix", icon: .transfer) { isShowingPix = true }
+            BankQuickAction(title: "Contas fixas", icon: .recurring) { isShowingBills = true }
             BankQuickAction(title: "Faturas", icon: .card) { onSelectTab(.cards) }
-            BankQuickAction(title: "Crédito", icon: .credit) { onSelectTab(.credit) }
+            BankQuickAction(title: "Pix", icon: .transfer) { isShowingPix = true }
         }
     }
 

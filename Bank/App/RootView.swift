@@ -2,7 +2,7 @@ import BankDesignSystem
 import SwiftUI
 
 enum AppTab: Hashable {
-    case home, statement, cards, credit
+    case home, statement, budget, cards, credit
 }
 
 /// Navegação principal: uma aba por jornada do banco.
@@ -21,6 +21,10 @@ struct RootView: View {
             StatementView(viewModel: container.makeStatementViewModel())
                 .tabItem { tabLabel("Extrato", icon: .statement) }
                 .tag(AppTab.statement)
+
+            BudgetView(viewModel: container.makeBudgetViewModel())
+                .tabItem { tabLabel("Orçamento", icon: .budget) }
+                .tag(AppTab.budget)
 
             CardsView(viewModel: container.makeCardsViewModel())
                 .tabItem { tabLabel("Cartões", icon: .card) }

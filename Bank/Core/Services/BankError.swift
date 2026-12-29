@@ -18,6 +18,11 @@ enum BankError: LocalizedError {
     case longCategoryName
     case duplicateCategoryName
     case requiredCategory
+    case billNotFound
+    case billPaidByName
+    case emptyBillName
+    case duplicateBillName
+    case invalidDueDay
 
     var errorDescription: String? {
         switch self {
@@ -38,6 +43,11 @@ enum BankError: LocalizedError {
         case .longCategoryName: return "Use um nome com até \(TransactionCategory.maximumNameLength) letras."
         case .duplicateCategoryName: return "Já existe uma categoria com esse nome."
         case .requiredCategory: return "Essa categoria não pode ser apagada."
+        case .billNotFound: return "Essa conta fixa não existe mais."
+        case .billPaidByName: return "O Extrato tem um lançamento com o nome desta conta. É ele que a marca como paga."
+        case .emptyBillName: return "Dê um nome para a conta fixa."
+        case .duplicateBillName: return "Já existe uma conta fixa com esse nome."
+        case .invalidDueDay: return "Escolha um dia de 1 a 31."
         }
     }
 }

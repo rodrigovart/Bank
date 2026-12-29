@@ -106,6 +106,15 @@ final class PurposeRecognizerTests: XCTestCase {
         ]), [nil, .ownTransfer, .ownTransfer])
     }
 
+    /// "TED Bank" casaria com qualquer gasto do Bank de mesmo valor, e o presente sairia das somas.
+    func testTheExpenseThatNamesTheOtherBankWinsOverACloserOne() {
+        XCTAssertEqual(purposes([
+            make("Transferência para o Banco Horizonte", 100, .expense, bank.source),
+            make("TED Bank", 100, .income, horizonte.source, days: 0.5),
+            make("Presente", 100, .expense, bank.source, days: 0.5),
+        ]), [.ownTransfer, .ownTransfer, nil])
+    }
+
     // MARK: - Apoio
 
     private static func account(_ institution: String) -> Account {

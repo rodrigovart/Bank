@@ -33,9 +33,13 @@ struct PurposeRecognizer {
 
         let outgoing = expenses.filter { purposes[$0.id] == nil }
         let incoming = fromAccounts.filter { $0.kind == .income }
-        for (expense, income) in pairs(outgoing, incoming, within: Self.day, where: isOwnTransfer) {
-            purposes[expense.id] = .ownTransfer
-            purposes[income.id] = .ownTransfer
+        // A saída que diz para onde foi casa primeiro: outro gasto de mesmo valor pode estar mais perto no tempo.
+        for matches in [namesDestination, isOwnTransfer] {
+            let isFree = { (transaction: Transaction) in purposes[transaction.id] == nil }
+            for (expense, income) in pairs(outgoing.filter(isFree), incoming.filter(isFree), within: Self.day, where: matches) {
+                purposes[expense.id] = .ownTransfer
+                purposes[income.id] = .ownTransfer
+            }
         }
         return purposes
     }
@@ -73,8 +77,13 @@ struct PurposeRecognizer {
 
     /// Valor igual no mesmo dia pode ser coincidência: um dos lados precisa citar o outro banco ou a própria pessoa.
     private func isOwnTransfer(_ expense: Transaction, _ income: Transaction) -> Bool {
-        guard let from = expense.source, let to = income.source, from.id != to.id else { return false }
-        return names(to, in: words(expense.title)) || names(from, in: words(income.title))
+        guard let from = expense.source, from.id != income.source?.id else { return false }
+        return namesDestination(expense, income) || names(from, in: words(income.title))
+    }
+
+    private func namesDestination(_ expense: Transaction, _ income: Transaction) -> Bool {
+        guard let to = income.source, to.id != expense.source?.id else { return false }
+        return names(to, in: words(expense.title))
     }
 
     private func names(_ source: TransactionSource, in words: Set<String>) -> Bool {
