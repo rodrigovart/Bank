@@ -22,7 +22,7 @@ struct TransactionRow: View {
         switch transaction.purpose {
         case .regular: return transaction.category.icon
         case .cardBill: return .card
-        case .ownTransfer: return .transfer
+        case .ownTransfer: return .bank
         }
     }
 

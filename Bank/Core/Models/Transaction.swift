@@ -20,7 +20,7 @@ struct Transaction: Identifiable, Equatable {
 
     /// O que a transação é, em uma palavra: a categoria só faz sentido em gasto e entrada de verdade.
     var label: String {
-        purpose == .regular ? category.rawValue : purpose.rawValue
+        purpose.title ?? category.rawValue
     }
 
     /// Valor com sinal: positivo para entrada, negativo para saída.

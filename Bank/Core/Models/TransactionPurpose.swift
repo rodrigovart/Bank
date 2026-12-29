@@ -1,12 +1,22 @@
 import Foundation
 
 /// O que a transação representa. Nem toda saída é um gasto, e nem toda entrada é dinheiro novo.
+/// O valor do `case` fica gravado no banco local: mudar o texto da tela é em `title`.
 enum TransactionPurpose: String {
-    case regular = "Comum"
+    case regular
     /// As compras do cartão já contaram no mês em que foram feitas: pagar a fatura não conta de novo.
-    case cardBill = "Fatura do cartão"
+    case cardBill
     /// O dinheiro só mudou de conta.
-    case ownTransfer = "Entre suas contas"
+    case ownTransfer
+
+    /// `nil` na transação comum, que é apresentada pela categoria.
+    var title: String? {
+        switch self {
+        case .regular: return nil
+        case .cardBill: return "Fatura do cartão"
+        case .ownTransfer: return "Entre suas contas"
+        }
+    }
 
     var countsInTotals: Bool {
         switch self {

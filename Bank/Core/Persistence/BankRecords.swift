@@ -53,7 +53,7 @@ final class TransactionRecord {
     var date: Date
     /// A conta ou o cartão. `nil` nas transações gravadas antes das várias contas: todas eram da conta principal.
     var sourceID: UUID?
-    var purposeRawValue: String = "Comum"
+    var purposeRawValue: String = "regular"
 
     init(_ transaction: Transaction) {
         id = transaction.id
