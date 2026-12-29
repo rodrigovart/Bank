@@ -85,6 +85,8 @@ final class BankUITests: UITestCase {
         app.buttons["Concluir"].tap()
 
         XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
+        // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
+        XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
         app.tabBars.buttons["Extrato"].tap()
         let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Despesas eventuais, Bank, Saída de R$\u{00a0}1.234,56"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
