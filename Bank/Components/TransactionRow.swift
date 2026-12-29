@@ -9,8 +9,9 @@ struct TransactionRow: View {
     var body: some View {
         BankListRow(
             transaction.title,
-            subtitle: details.joined(separator: " · "),
-            icon: transaction.category.icon,
+            // Com o espaço fixo antes do ponto, a segunda linha nunca começa por ele.
+            subtitle: details(installment: transaction.installment?.text).joined(separator: "\u{00a0}· "),
+            icon: icon,
             value: isAmountHidden ? HiddenAmount.text : transaction.formattedAmount,
             valueColor: transaction.kind == .income ? Color.income : .primary
         )
@@ -18,14 +19,22 @@ struct TransactionRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private var details: [String] {
-        [transaction.category.rawValue, transaction.source?.name].compactMap { $0 }
+    private var icon: BankIcon {
+        switch transaction.purpose {
+        case .regular: return transaction.category.icon
+        case .cardBill: return .card
+        case .ownTransfer: return .bank
+        }
+    }
+
+    private func details(installment: String?) -> [String] {
+        [transaction.label, transaction.source?.name, installment, transaction.isPending ? "Pendente" : nil].compactMap { $0 }
     }
 
     private var accessibilityText: String {
         let amount = isAmountHidden
             ? HiddenAmount.accessibilityLabel
             : "\(transaction.kind.rawValue) de \(CurrencyFormatter.string(from: transaction.amount))"
-        return ([transaction.title] + details + [amount]).joined(separator: ", ")
+        return ([transaction.title] + details(installment: transaction.installment?.spokenText) + [amount]).joined(separator: ", ")
     }
 }

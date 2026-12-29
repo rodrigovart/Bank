@@ -60,7 +60,7 @@ final class StatementViewModel: ObservableObject {
             let matchesKind = selectedKind == nil || transaction.kind == selectedKind
             let matchesSearch = searchText.isEmpty ||
                 transaction.title.localizedStandardContains(searchText) ||
-                transaction.category.rawValue.localizedStandardContains(searchText) ||
+                transaction.label.localizedStandardContains(searchText) ||
                 transaction.source?.name.localizedStandardContains(searchText) == true
             return matchesKind && matchesSearch
         }

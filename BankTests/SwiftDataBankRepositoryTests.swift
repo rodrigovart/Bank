@@ -53,6 +53,22 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(found).source, "A transação de uma conta que saiu do app não é da principal")
     }
 
+    func testPurposeIsStored() async throws {
+        let transactions = try await makeRepository().fetchTransactions()
+        XCTAssertEqual(transactions.filter { $0.purpose == .cardBill }.count, 1)
+        // O que sai de uma conta entra na outra.
+        XCTAssertEqual(transactions.filter { $0.purpose == .ownTransfer }.reduce(0) { $0 + $1.signedAmount }, 0)
+    }
+
+    func testInstallmentAndPendingAreStored() async throws {
+        let transactions = try await makeRepository().fetchTransactions()
+        XCTAssertEqual(
+            transactions.compactMap(\.installment),
+            [Installment(number: 2, total: 3), Installment(number: 1, total: 3)]
+        )
+        XCTAssertEqual(transactions.filter(\.isPending).map(\.title), ["Padaria"])
+    }
+
     func testPixLeavesOtherAccountsAlone() async throws {
         let container = try BankStore.makeContainer(inMemory: true)
         let repository = SwiftDataBankRepository(modelContainer: container)

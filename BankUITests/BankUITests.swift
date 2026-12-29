@@ -87,7 +87,10 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Saldo de R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
         app.tabBars.buttons["Extrato"].tap()
         let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Pix, Bank, Saída de R$\u{00a0}1.234,56"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "O Pix não entrou no extrato")
+        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
+        // Em telas baixas, a lista começa abaixo da parte visível.
+        for _ in 0..<3 where !entry.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(entry.exists, "O Pix não entrou no extrato")
     }
 
     func testSpendingByCategoryOpensFromStatement() {
@@ -123,17 +126,36 @@ final class BankUITests: UITestCase {
         app.tabBars.buttons["Extrato"].tap()
         let bank = app.buttons["Banco Horizonte"]
         XCTAssertTrue(bank.waitForExistence(timeout: 10))
-        let bakery = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Padaria")).firstMatch
-        XCTAssertTrue(bakery.exists)
+        let expense = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Saídas, ")).firstMatch
+        XCTAssertTrue(expense.waitForExistence(timeout: 5))
+        let everyBank = expense.label
 
         bank.tap()
         XCTAssertTrue(bank.isSelected)
-        // A compra na padaria foi no cartão do Bank.
-        XCTAssertTrue(bakery.waitForNonExistence(timeout: 5))
+        let changed = expectation(for: NSPredicate(format: "label != %@", everyBank), evaluatedWith: expense)
+        wait(for: [changed], timeout: 5)
         capture("extrato-por-banco")
 
         app.buttons["Todos"].tap()
-        XCTAssertTrue(bakery.waitForExistence(timeout: 5))
+        let restored = expectation(for: NSPredicate(format: "label == %@", everyBank), evaluatedWith: expense)
+        wait(for: [restored], timeout: 5)
+    }
+
+    func testStatementReadsPendingPurchasesAndInstallments() {
+        app.tabBars.buttons["Extrato"].tap()
+        // A busca procura em todos os meses: no começo do mês, a parcela mais nova já é do anterior.
+        let search = app.searchFields["Buscar"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("padaria")
+        let pending = app.descendants(matching: .any)["Padaria, Alimentação, Cartão Bank, Pendente, Saída de R$\u{00a0}38,40"]
+        XCTAssertTrue(pending.waitForExistence(timeout: 5))
+        capture("compra-pendente")
+
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "padaria".count) + "calçados")
+        let installment = app.descendants(matching: .any)["Loja de calçados, Outros, Cartão Bank, parcela 2 de 3, Saída de R$\u{00a0}133,30"]
+        XCTAssertTrue(installment.waitForExistence(timeout: 5))
+        capture("parcelas")
     }
 
     func testCardCanBeBlockedAndUnblocked() {

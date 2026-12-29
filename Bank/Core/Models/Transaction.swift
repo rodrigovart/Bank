@@ -16,6 +16,16 @@ struct Transaction: Identifiable, Equatable {
     let date: Date
     /// `nil` quando a conta ou o cartão não está mais no app.
     var source: TransactionSource?
+    var purpose = TransactionPurpose.regular
+    /// `nil` em uma compra à vista.
+    var installment: Installment?
+    /// O banco ainda não confirmou. Já conta nas somas: o dinheiro está comprometido.
+    var isPending = false
+
+    /// O que a transação é, em uma palavra: a categoria só faz sentido em gasto e entrada de verdade.
+    var label: String {
+        purpose.title ?? category.rawValue
+    }
 
     /// Valor com sinal: positivo para entrada, negativo para saída.
     var signedAmount: Decimal {
