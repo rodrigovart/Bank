@@ -32,7 +32,7 @@ enum SeedData {
         let main = account.source
         let other = secondAccount.source
         let card = cards[0].source
-        func make(_ title: String, _ category: TransactionCategory, _ amount: Decimal, _ kind: TransactionKind, _ source: TransactionSource, purpose: TransactionPurpose = .regular, hoursAgo: Double) -> Transaction {
+        func make(_ title: String, _ category: TransactionCategory, _ amount: Decimal, _ kind: TransactionKind, _ source: TransactionSource, purpose: TransactionPurpose = .regular, installment: Installment? = nil, isPending: Bool = false, hoursAgo: Double) -> Transaction {
             Transaction(
                 id: UUID(),
                 title: title,
@@ -41,17 +41,20 @@ enum SeedData {
                 kind: kind,
                 date: now.addingTimeInterval(-3600 * hoursAgo),
                 source: source,
-                purpose: purpose
+                purpose: purpose,
+                installment: installment,
+                isPending: isPending
             )
         }
 
         return [
-            make("Padaria", .food, 38.40, .expense, card, hoursAgo: 1),
+            make("Padaria", .food, 38.40, .expense, card, isPending: true, hoursAgo: 1),
             make("Assinatura de streaming", .subscriptions, 54.90, .expense, card, hoursAgo: 2),
             make("Pix recebido — Ana", .pix, 250, .income, main, hoursAgo: 5),
             make("Supermercado", .groceries, 342.50, .expense, card, hoursAgo: 24),
             make("Salário — Aurora Tecnologia", .salary, 7_000, .income, main, hoursAgo: 48),
             make("Corrida de aplicativo", .transport, 27.80, .expense, card, hoursAgo: 52),
+            make("Loja de calçados", .other, 133.30, .expense, card, installment: Installment(number: 2, total: 3), hoursAgo: 60),
             make("Restaurante", .food, 96.70, .expense, card, hoursAgo: 75),
             make("Transferência para o Banco Horizonte", .other, 300, .expense, main, purpose: .ownTransfer, hoursAgo: 96),
             make("Transferência do Bank", .other, 300, .income, other, purpose: .ownTransfer, hoursAgo: 96),
@@ -67,6 +70,7 @@ enum SeedData {
             make("Supermercado", .groceries, 298.70, .expense, card, hoursAgo: 24 * 32),
             make("Salário — Aurora Tecnologia", .salary, 7_000, .income, main, hoursAgo: 24 * 33),
             make("Conta de luz", .home, 171.05, .expense, main, hoursAgo: 24 * 38),
+            make("Loja de calçados", .other, 133.30, .expense, card, installment: Installment(number: 1, total: 3), hoursAgo: 24 * 39),
             make("Consulta médica", .health, 220, .expense, other, hoursAgo: 24 * 40),
         ]
     }

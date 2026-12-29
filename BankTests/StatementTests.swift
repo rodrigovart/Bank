@@ -68,6 +68,14 @@ final class StatementTests: XCTestCase {
         ])
     }
 
+    func testPendingPurchaseAlreadyCounts() {
+        var purchase = transaction("Padaria", .food, 38, at: Date())
+        purchase.isPending = true
+        let summary = StatementSummary(transactions: [purchase], month: CalendarMonth(containing: Date()))
+        XCTAssertEqual(summary.expense, 38)
+        XCTAssertEqual(summary.spending, [CategorySpending(category: .food, amount: 38)])
+    }
+
     /// Outro nome faria as transações já gravadas voltarem a contar nas somas.
     func testStoredPurposesKeepTheirNames() {
         XCTAssertEqual(TransactionPurpose(rawValue: "regular"), .regular)
