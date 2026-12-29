@@ -29,28 +29,30 @@ struct StatementView: View {
     }
 
     private var list: some View {
-        List {
+        // Lido uma vez só: cada leitura refaz as somas do mês.
+        let summary = viewModel.summary
+        return List {
             if viewModel.searchText.isEmpty {
                 Section {
                     BankDetailRow(
                         label: "Entradas",
-                        value: HiddenAmount.text(for: viewModel.summary.income, isHidden: hidesAmounts),
+                        value: HiddenAmount.text(for: summary.income, isHidden: hidesAmounts),
                         valueColor: Color.income
                     )
-                    .accessibilityAmount("Entradas", viewModel.summary.income, isHidden: hidesAmounts)
+                    .accessibilityAmount("Entradas", summary.income, isHidden: hidesAmounts)
                     BankDetailRow(
                         label: "Saídas",
-                        value: HiddenAmount.text(for: viewModel.summary.expense, isHidden: hidesAmounts)
+                        value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
-                    .accessibilityAmount("Saídas", viewModel.summary.expense, isHidden: hidesAmounts)
+                    .accessibilityAmount("Saídas", summary.expense, isHidden: hidesAmounts)
                     NavigationLink {
-                        SpendingView(summary: viewModel.summary)
+                        SpendingView(summary: summary)
                     } label: {
                         BankText("Gastos por categoria", .label)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } header: {
-                    BankSectionTitle(viewModel.summary.monthName.localizedCapitalized)
+                    BankSectionTitle(summary.monthName.localizedCapitalized)
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)
