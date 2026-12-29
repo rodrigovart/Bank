@@ -27,6 +27,5 @@ struct PixView: View {
             }
         }
         .interactiveDismissDisabled(viewModel.isWorking)
-        .sensoryFeedback(.success, trigger: viewModel.receipt)
     }
 }

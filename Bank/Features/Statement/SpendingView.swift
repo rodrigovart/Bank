@@ -22,8 +22,7 @@ struct SpendingView: View {
                         label: "Saídas em \(summary.month.name())",
                         value: HiddenAmount.text(for: summary.expense, isHidden: hidesAmounts)
                     )
-                    .accessibilityAmount("Saídas em \(summary.month.name())", summary.expense, isHidden: hidesAmounts)
-                    BankBarChart(items, showsBars: !hidesAmounts)
+                    BankBarChart(items)
                 }
                 .surfaceCard()
                 .padding(Spacing.medium)
@@ -41,8 +40,7 @@ struct SpendingView: View {
                 item.category.name,
                 icon: item.category.icon,
                 amount: item.amount,
-                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts),
-                spokenValue: HiddenAmount.spokenText(for: item.amount, isHidden: hidesAmounts)
+                value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
             )
         }
     }

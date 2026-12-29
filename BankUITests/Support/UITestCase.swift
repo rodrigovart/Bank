@@ -6,6 +6,11 @@ import XCTest
 class UITestCase: XCTestCase {
     private(set) var app: XCUIApplication!
 
+    /// O valor é lido com o nome dele, e só o nome não muda durante um teste.
+    var balance: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saldo em conta, ")).firstMatch
+    }
+
     // Sem `super`: a versão do `XCTestCase` é vazia, e o Xcode do CI recusa a chamada a partir do `MainActor`.
     override func setUp() async throws {
         continueAfterFailure = false
@@ -13,7 +18,7 @@ class UITestCase: XCTestCase {
         app.launchArguments = ["-ui-testing", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
         // Um toque dado enquanto o app ainda abre se perde, e o teste seguiria na tela errada.
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 15), "O app não abriu na tela inicial")
+        XCTAssertTrue(balance.waitForExistence(timeout: 15), "O app não abriu na tela inicial")
     }
 
     override func tearDown() async throws {

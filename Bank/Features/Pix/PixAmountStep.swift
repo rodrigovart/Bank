@@ -23,7 +23,6 @@ struct PixAmountStep: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 BankAmountField("Valor", amount: $viewModel.amount, size: .large, focusesOnAppear: true)
                 BankText("Saldo disponível: \(HiddenAmount.text(for: viewModel.balance, isHidden: hidesAmounts))", .detail)
-                    .accessibilityAmount("Saldo disponível", viewModel.balance, isHidden: hidesAmounts)
             }
             .surfaceCard()
 
