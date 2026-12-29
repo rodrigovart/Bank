@@ -81,7 +81,9 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Ajustes", "Lançar", "Pix", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Ocultar valores", "Lançar", "Pix"].map({ app.buttons[$0].firstMatch }) {
+            // Em uma tela baixa, a segunda fileira de atalhos só passa a existir perto da tela.
+            for _ in 0..<4 where !button.exists { app.swipeUp(velocity: .slow) }
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
             XCTAssertLessThanOrEqual(button.frame.maxX, screen.maxX, button.label)
         }
