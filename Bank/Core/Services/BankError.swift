@@ -6,6 +6,10 @@ enum BankError: LocalizedError {
     case invalidAmount
     case unavailable
     case cardNotFound
+    case categoryNotFound
+    case invalidCategoryName
+    case duplicateCategoryName
+    case requiredCategory
 
     var errorDescription: String? {
         switch self {
@@ -14,6 +18,10 @@ enum BankError: LocalizedError {
         case .invalidAmount: return "Informe um valor maior que zero."
         case .unavailable: return "Não foi possível carregar seus dados. Tente novamente."
         case .cardNotFound: return "Não encontramos esse cartão."
+        case .categoryNotFound: return "Essa categoria não existe mais."
+        case .invalidCategoryName: return "Dê um nome com até \(TransactionCategory.maximumNameLength) letras."
+        case .duplicateCategoryName: return "Já existe uma categoria com esse nome."
+        case .requiredCategory: return "Essa categoria não pode ser apagada."
         }
     }
 }

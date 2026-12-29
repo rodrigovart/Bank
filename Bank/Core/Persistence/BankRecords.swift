@@ -101,16 +101,29 @@ final class CategoryRecord {
     var symbolRawValue: String
     /// A ordem em que aparece nas listas.
     var position: Int
+    var monthlyLimitInCents: Int?
 
     init(_ category: TransactionCategory, position: Int) {
         id = category.id
         name = category.name
         symbolRawValue = category.symbol.rawValue
         self.position = position
+        monthlyLimitInCents = category.monthlyLimit?.cents
+    }
+
+    func update(with category: TransactionCategory) {
+        name = category.name
+        symbolRawValue = category.symbol.rawValue
+        monthlyLimitInCents = category.monthlyLimit?.cents
     }
 
     var model: TransactionCategory {
-        TransactionCategory(id: id, name: name, symbol: CategorySymbol(rawValue: symbolRawValue) ?? .other)
+        TransactionCategory(
+            id: id,
+            name: name,
+            symbol: CategorySymbol(rawValue: symbolRawValue) ?? .other,
+            monthlyLimit: monthlyLimitInCents.map { Decimal(cents: $0) }
+        )
     }
 
     /// O que cada nome gravado até a 0.0.1 virou. "Pix" e "Salário" não diziam para onde o dinheiro foi.

@@ -40,6 +40,16 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
+    /// A cada repetição, as mesmas transações vão para outra categoria.
+    func testDeletingACategoryWithYearsOfHistory() async throws {
+        let repository = try makeRepository()
+        var remaining = TransactionCategory.defaults.filter { $0 != .other }.map(\.id)
+        try await assertFast(within: .seconds(5), "Apagar uma categoria") {
+            let id = remaining.removeFirst()
+            try await repository.deleteCategory(id: id, movingTransactionsTo: try XCTUnwrap(remaining.first))
+        }
+    }
+
     func testStatementListWithYearsOfHistory() async throws {
         let viewModel = try await makeStatement()
         try await assertFast(within: .milliseconds(500), "Montar a lista") {

@@ -6,12 +6,28 @@ struct TransactionCategory: Identifiable, Hashable {
     let id: String
     var name: String
     var symbol: CategorySymbol
+    /// Quanto a pessoa quer gastar por mês, no máximo. `nil` é sem limite.
+    var monthlyLimit: Decimal?
+
+    static let maximumNameLength = 40
+
+    /// O nome sem espaços sobrando, ou `nil` se estiver vazio ou comprido demais para as listas.
+    static func validName(_ name: String) -> String? {
+        let name = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return name.isEmpty || name.count > maximumNameLength ? nil : name
+    }
+
+    /// "Saúde" e "saude" são o mesmo nome para quem lê.
+    func hasSameName(as other: TransactionCategory) -> Bool {
+        name.compare(other.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
 }
 
 /// O desenho da categoria. O valor do `case` fica gravado no banco local.
 enum CategorySymbol: String, CaseIterable {
     case groceries, food, transport, utilities, health, supplies, entertainment, subscriptions
     case clothing, beauty, gifts, electronics, housing, education, other
+    case pets, travel, fitness, coffee, children, repairs, music
 }
 
 /// As categorias de quem abre o app pela primeira vez.

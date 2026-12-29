@@ -86,6 +86,7 @@ final class SwiftDataBankRepositoryTests: XCTestCase {
         XCTAssertEqual(CategorySymbol.allCases.map(\.rawValue), [
             "groceries", "food", "transport", "utilities", "health", "supplies", "entertainment", "subscriptions",
             "clothing", "beauty", "gifts", "electronics", "housing", "education", "other",
+            "pets", "travel", "fitness", "coffee", "children", "repairs", "music",
         ])
     }
 

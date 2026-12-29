@@ -3,7 +3,7 @@ import SwiftData
 
 /// Banco local: guarda tudo com SwiftData e aplica as regras das operações.
 /// Por ser um actor, duas transferências nunca leem o mesmo saldo ao mesmo tempo.
-actor SwiftDataBankRepository: ModelActor, BankRepository {
+actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
 
@@ -33,10 +33,11 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let mainSource = try accountRecord().model.source
         let sources = try sourcesByID()
         let categories = try categoriesByID()
+        let fallback = categories[TransactionCategory.other.id] ?? .other
         return try modelContext.fetch(descriptor).map { record in
             // Conta que não existe mais fica sem nome. Só a transação antiga, sem conta gravada, é da principal.
             let source = record.sourceID.map { sources[$0] } ?? mainSource
-            return record.model(source: source, category: categories[record.category] ?? .other)
+            return record.model(source: source, category: categories[record.category] ?? fallback)
         }
     }
 
@@ -64,7 +65,8 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         let transaction = Transaction(
             id: UUID(),
             title: "Pix enviado — \(recipient.name)",
-            category: .other,
+            // A pessoa pode ter mudado o nome ou o ícone dela.
+            category: try categoriesByID()[TransactionCategory.other.id] ?? .other,
             amount: Decimal(cents: amount.cents),
             kind: .expense,
             date: Date(),
@@ -85,6 +87,67 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
         return record.model
     }
 
+    // MARK: - Categorias
+
+    func fetchCategories() async throws -> [TransactionCategory] {
+        try await simulateLatency()
+        return try categoryRecords().map(\.model)
+    }
+
+    func addCategory(_ category: TransactionCategory) async throws {
+        try await simulateLatency()
+        let records = try categoryRecords()
+        let category = try validated(category, among: records)
+        modelContext.insert(CategoryRecord(category, position: (records.map(\.position).max() ?? -1) + 1))
+        try commit()
+    }
+
+    func updateCategory(_ category: TransactionCategory) async throws {
+        try await simulateLatency()
+        let records = try categoryRecords()
+        guard let record = records.first(where: { $0.id == category.id }) else { throw BankError.categoryNotFound }
+        record.update(with: try validated(category, among: records))
+        try commit()
+    }
+
+    func transactionCount(inCategory id: String) async throws -> Int {
+        try await simulateLatency()
+        try seedIfNeeded()
+        try seedCategoriesIfNeeded()
+        return try modelContext.fetchCount(FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.category == id }))
+    }
+
+    func deleteCategory(id: String, movingTransactionsTo destinationID: String) async throws {
+        try await simulateLatency()
+        guard id != TransactionCategory.other.id else { throw BankError.requiredCategory }
+        let records = try categoryRecords()
+        guard let record = records.first(where: { $0.id == id }),
+              id != destinationID, records.contains(where: { $0.id == destinationID })
+        else { throw BankError.categoryNotFound }
+
+        // Mover e apagar vão na mesma gravação: uma falha no meio não deixa transação sem categoria.
+        let descriptor = FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.category == id })
+        for transaction in try modelContext.fetch(descriptor) { transaction.category = destinationID }
+        modelContext.delete(record)
+        try commit()
+    }
+
+    private func validated(_ category: TransactionCategory, among records: [CategoryRecord]) throws -> TransactionCategory {
+        guard let name = TransactionCategory.validName(category.name) else { throw BankError.invalidCategoryName }
+        var category = category
+        category.name = name
+        if let limit = category.monthlyLimit, limit.cents <= 0 { category.monthlyLimit = nil }
+        let isDuplicate = records.contains { $0.id != category.id && $0.model.hasSameName(as: category) }
+        if isDuplicate { throw BankError.duplicateCategoryName }
+        return category
+    }
+
+    private func categoryRecords() throws -> [CategoryRecord] {
+        try seedIfNeeded()
+        try seedCategoriesIfNeeded()
+        return try modelContext.fetch(FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.position)]))
+    }
+
     // MARK: - Apoio
 
     private func simulateLatency() async throws {
@@ -98,8 +161,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository {
     }
 
     private func categoriesByID() throws -> [String: TransactionCategory] {
-        try seedCategoriesIfNeeded()
-        let categories = try modelContext.fetch(FetchDescriptor<CategoryRecord>()).map(\.model)
+        let categories = try categoryRecords().map(\.model)
         return Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
     }
 

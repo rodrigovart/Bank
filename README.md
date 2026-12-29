@@ -27,13 +27,13 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e gastos por categoria
 - **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
-- **Categorias:** 15 para começar, cada uma com seu ícone
+- **Categorias:** 15 para começar, cada uma com seu ícone. Em Ajustes, dá para criar, mudar, pôr um limite por mês e apagar sem perder lançamentos
 - **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
 - **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas
-- **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
+- **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
 
@@ -62,11 +62,11 @@ Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, chave Pix
-│   ├── Services/         # Contratos: BankRepository, UserAuthenticator
+│   ├── Services/         # Contratos: BankRepository, CategoryRepository, UserAuthenticator
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda e centavos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
+├── Features/             # Home, Pix, Statement, Cards, Credit, Settings, Categories
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade

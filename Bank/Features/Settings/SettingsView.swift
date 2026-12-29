@@ -2,11 +2,18 @@ import BankDesignSystem
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var container: AppContainer
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     @AppStorage(ThemePalette.storageKey) private var palette = ThemePalette.green
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink { CategoriesView(viewModel: container.makeCategoriesViewModel()) } label: {
+                    BankListRow("Categorias", subtitle: "Nome, ícone e limite por mês", icon: .tag)
+                }
+            }
+
             Section {
                 ForEach(AppAppearance.allCases) { option in
                     BankOptionRow(option.title, isSelected: appearance == option) { appearance = option }
@@ -45,5 +52,5 @@ extension ThemePalette {
 }
 
 #Preview {
-    NavigationStack { SettingsView() }
+    NavigationStack { SettingsView() }.environmentObject(AppContainer())
 }
