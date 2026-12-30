@@ -1,0 +1,278 @@
+{
+  "months": [
+    {
+      "month": "2026-01",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-02",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-03",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-04",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-05",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-06",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-07",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-08",
+      "incomeCents": 0,
+      "expenseCents": 0,
+      "balanceCents": 0,
+      "spendingByCategory": [],
+      "spendingBySource": []
+    },
+    {
+      "month": "2026-09",
+      "incomeCents": 0,
+      "expenseCents": 9990,
+      "balanceCents": -9990,
+      "spendingByCategory": [
+        {
+          "category": {
+            "id": "health",
+            "name": "Saúde",
+            "symbol": "health"
+          },
+          "amountCents": 9990
+        }
+      ],
+      "spendingBySource": [
+        {
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "amountCents": 9990
+        }
+      ]
+    },
+    {
+      "month": "2026-10",
+      "incomeCents": 0,
+      "expenseCents": 9990,
+      "balanceCents": -9990,
+      "spendingByCategory": [
+        {
+          "category": {
+            "id": "health",
+            "name": "Saúde",
+            "symbol": "health"
+          },
+          "amountCents": 9990
+        }
+      ],
+      "spendingBySource": [
+        {
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "amountCents": 9990
+        }
+      ]
+    },
+    {
+      "month": "2026-11",
+      "incomeCents": 0,
+      "expenseCents": 17690,
+      "balanceCents": -17690,
+      "spendingByCategory": [
+        {
+          "category": {
+            "id": "health",
+            "name": "Saúde",
+            "symbol": "health"
+          },
+          "amountCents": 9990
+        },
+        {
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "amountCents": 7700
+        }
+      ],
+      "spendingBySource": [
+        {
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "amountCents": 17690
+        }
+      ]
+    },
+    {
+      "month": "2026-12",
+      "incomeCents": 300000,
+      "expenseCents": 206016,
+      "balanceCents": 93984,
+      "spendingByCategory": [
+        {
+          "category": {
+            "id": "rent",
+            "name": "Aluguel",
+            "symbol": "housing"
+          },
+          "amountCents": 150000
+        },
+        {
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "amountCents": 41526
+        },
+        {
+          "category": {
+            "id": "health",
+            "name": "Saúde",
+            "symbol": "health"
+          },
+          "amountCents": 9990
+        },
+        {
+          "category": {
+            "id": "groceries",
+            "name": "Mercado",
+            "symbol": "groceries"
+          },
+          "amountCents": 4500
+        }
+      ],
+      "spendingBySource": [
+        {
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "amountCents": 162490
+        },
+        {
+          "source": {
+            "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+            "kind": "card",
+            "name": "Cartão banco-a",
+            "bankName": "banco-a"
+          },
+          "amountCents": 35026
+        },
+        {
+          "source": {
+            "id": null,
+            "kind": "cash",
+            "name": "Dinheiro",
+            "bankName": null
+          },
+          "amountCents": 4500
+        },
+        {
+          "source": {
+            "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+            "kind": "account",
+            "name": "banco-b",
+            "bankName": "banco-b"
+          },
+          "amountCents": 4000
+        }
+      ]
+    }
+  ],
+  "closed": {
+    "count": 3,
+    "incomeCents": 0,
+    "expenseCents": 37670,
+    "balanceCents": -37670,
+    "averageBalanceCents": -12557,
+    "averageExpenseCents": 12557
+  },
+  "categories": [
+    {
+      "category": {
+        "id": "rent",
+        "name": "Aluguel",
+        "symbol": "housing"
+      },
+      "averageExpenseCents": 0
+    },
+    {
+      "category": {
+        "id": "other",
+        "name": "Despesas eventuais",
+        "symbol": "other"
+      },
+      "averageExpenseCents": 2567
+    },
+    {
+      "category": {
+        "id": "health",
+        "name": "Saúde",
+        "symbol": "health"
+      },
+      "averageExpenseCents": 9990
+    },
+    {
+      "category": {
+        "id": "groceries",
+        "name": "Mercado",
+        "symbol": "groceries"
+      },
+      "averageExpenseCents": 0
+    }
+  ],
+  "missing": []
+}

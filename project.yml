@@ -27,6 +27,7 @@ targets:
           - "**/*.md"
     dependencies:
       - package: BankDesignSystem
+      - package: BankNetwork
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.Bank

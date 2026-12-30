@@ -1,0 +1,64 @@
+{
+  "line": {
+    "category": {
+      "id": "health",
+      "name": "Saúde",
+      "symbol": "health"
+    },
+    "limitCents": 90000,
+    "spentCents": 9990,
+    "pendingCents": 150000
+  },
+  "transactions": [
+    {
+      "id": "f6079423-7bd4-4597-aa2d-f1ec3d2889c8",
+      "day": "2026-12-05",
+      "description": "Academia",
+      "amountCents": 9990,
+      "currency": "BRL",
+      "direction": "out",
+      "status": "posted",
+      "purpose": "regular",
+      "installment": null,
+      "billMonth": null,
+      "source": {
+        "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+        "kind": "account",
+        "name": "banco-a",
+        "bankName": "banco-a"
+      },
+      "category": {
+        "id": "health",
+        "name": "Saúde",
+        "symbol": "health"
+      },
+      "countsInTotals": true,
+      "recurringBillId": null,
+      "isManual": true
+    }
+  ],
+  "pendingBills": [
+    {
+      "id": "2d418c96-e8a9-4c56-96a2-75e60d5eefd5",
+      "name": "Plano de saúde",
+      "amountCents": 150000,
+      "amountVaries": false,
+      "dayOfMonth": 31,
+      "currency": "BRL",
+      "category": {
+        "id": "health",
+        "name": "Saúde",
+        "symbol": "health"
+      },
+      "source": {
+        "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+        "kind": "account",
+        "name": "banco-a",
+        "bankName": "banco-a"
+      },
+      "dueDay": "2026-12-31",
+      "daysUntilDue": 1,
+      "payment": null
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "transaction": {
+    "id": "57851af7-138d-4b1f-9fad-a2ecfe7efb1f",
+    "day": "2026-12-01",
+    "description": "Feira",
+    "amountCents": 4500,
+    "currency": "BRL",
+    "direction": "out",
+    "status": "posted",
+    "purpose": "regular",
+    "installment": null,
+    "billMonth": null,
+    "source": {
+      "id": null,
+      "kind": "cash",
+      "name": "Dinheiro",
+      "bankName": null
+    },
+    "category": {
+      "id": "groceries",
+      "name": "Mercado",
+      "symbol": "groceries"
+    },
+    "countsInTotals": true,
+    "recurringBillId": null,
+    "isManual": true
+  },
+  "categories": [
+    {
+      "id": "groceries",
+      "name": "Mercado",
+      "symbol": "groceries"
+    },
+    {
+      "id": "restaurants",
+      "name": "Restaurante",
+      "symbol": "food"
+    },
+    {
+      "id": "transport",
+      "name": "Transporte",
+      "symbol": "transport"
+    },
+    {
+      "id": "utilities",
+      "name": "Contas",
+      "symbol": "utilities"
+    },
+    {
+      "id": "health",
+      "name": "Saúde",
+      "symbol": "health"
+    },
+    {
+      "id": "supplies",
+      "name": "Necessidades",
+      "symbol": "supplies"
+    },
+    {
+      "id": "entertainment",
+      "name": "Lazer",
+      "symbol": "entertainment"
+    },
+    {
+      "id": "subscriptions",
+      "name": "Assinaturas",
+      "symbol": "subscriptions"
+    },
+    {
+      "id": "clothing",
+      "name": "Roupa",
+      "symbol": "clothing"
+    },
+    {
+      "id": "beauty",
+      "name": "Beleza",
+      "symbol": "beauty"
+    },
+    {
+      "id": "gifts",
+      "name": "Presentes",
+      "symbol": "gifts"
+    },
+    {
+      "id": "electronics",
+      "name": "Eletrônicos",
+      "symbol": "electronics"
+    },
+    {
+      "id": "rent",
+      "name": "Aluguel",
+      "symbol": "housing"
+    },
+    {
+      "id": "education",
+      "name": "Desenvolvimento",
+      "symbol": "education"
+    },
+    {
+      "id": "other",
+      "name": "Despesas eventuais",
+      "symbol": "other"
+    }
+  ],
+  "placeCategoryId": "groceries"
+}
