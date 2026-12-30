@@ -1,3 +1,4 @@
+import BankComponents
 import BankCore
 import BankDesignSystem
 import SwiftUI
@@ -43,7 +44,7 @@ struct HomeView: View {
                 NewTransactionView(viewModel: container.makeNewTransactionViewModel()) { notice = $0 }
             }
             .navigationDestination(isPresented: $isShowingBills) {
-                BillsView(viewModel: container.makeBillsViewModel())
+                container.makeBillsView()
             }
             .navigationDestination(isPresented: $isShowingYear) {
                 YearView(viewModel: container.makeYearViewModel())

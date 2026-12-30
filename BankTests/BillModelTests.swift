@@ -1,11 +1,10 @@
 import BankCore
+import BankTestSupport
 import XCTest
 @testable import Bank
 
-/// O mês das contas fixas e o vencimento.
+/// O mês das contas fixas.
 final class BillModelTests: XCTestCase {
-    // MARK: - Mês
-
     func testTheMonthSplitsPaidFromPendingInDueOrder() throws {
         let month = CalendarMonth(containing: try makeDate(2027, 2, 12))
         let rent = RecurringBill.sample("Aluguel", 1_800, day: 31)
@@ -26,16 +25,6 @@ final class BillModelTests: XCTestCase {
         XCTAssertEqual(bills.paidFraction, 1.0 / 3, accuracy: 0.001)
         XCTAssertEqual(bills.pending.last?.dueDate, Calendar.current.startOfDay(for: try makeDate(2027, 2, 28)))
         XCTAssertEqual(MonthBills(bills: [], transactions: [], month: month).paidFraction, 0)
-    }
-
-    func testTheDueStatus() throws {
-        let now = try makeDate(2027, 1, 12)
-        let expected: [(Int, BillDueStatus)] = [
-            (11, .overdue), (12, .today), (13, .soon(days: 1)), (15, .soon(days: 3)), (16, .later),
-        ]
-        for (day, status) in expected {
-            XCTAssertEqual(BillDueStatus(dueDate: CalendarMonth(containing: now).date(ofDay: day), now: now), status, "Dia \(day)")
-        }
     }
 
     // MARK: - Apoio

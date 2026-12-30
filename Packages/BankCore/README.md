@@ -12,7 +12,7 @@ O que todas as telas do Bank usam: os modelos, os contratos e os textos de moeda
 
 ## O que não entra
 
-- SwiftUI, cores e ícones: ficam no app ou no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem).
+- SwiftUI, cores e ícones: ficam no [BankFeatures](../BankFeatures/README.md) ou no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem).
 - Rede e JSON: ficam em `Bank/Core/BFF` e no [BankNetwork](../BankNetwork/README.md).
 - O que só uma tela usa: fica com ela.
 
@@ -21,6 +21,7 @@ O que todas as telas do Bank usam: os modelos, os contratos e os textos de moeda
 - O que o app usa precisa ser `public`. Uma struct precisa também do `init` escrito: o Swift só cria o automático para dentro do módulo.
 - Uma propriedade nova com valor padrão entra no `init` com o mesmo padrão. Sem isso, quem cria não consegue preenchê-la.
 - Tipo público precisa dizer que é `Sendable`: fora do módulo, o Swift não descobre sozinho.
+- Os exemplos e dublês de teste que mais de um módulo usa ficam em `BankTestSupport`. O app não o inclui.
 - O SwiftUI também tem um `Transaction`. Quem importa os dois declara `typealias Transaction = BankCore.Transaction` uma vez no módulo.
 
 ## Testes

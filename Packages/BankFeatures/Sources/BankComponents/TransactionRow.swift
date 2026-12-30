@@ -3,11 +3,16 @@ import BankDesignSystem
 import SwiftUI
 
 /// Linha de transação usada na Home e no Extrato.
-struct TransactionRow: View {
-    let transaction: Transaction
-    var isAmountHidden = false
+public struct TransactionRow: View {
+    let transaction: BankCore.Transaction
+    let isAmountHidden: Bool
 
-    var body: some View {
+    public init(transaction: BankCore.Transaction, isAmountHidden: Bool = false) {
+        self.transaction = transaction
+        self.isAmountHidden = isAmountHidden
+    }
+
+    public var body: some View {
         BankListRow(
             transaction.title,
             // Com o espaço fixo antes do ponto, a segunda linha nunca começa por ele.
@@ -33,11 +38,12 @@ struct TransactionRow: View {
     }
 }
 
-extension Transaction {
+// O SwiftUI também tem um `Transaction`.
+extension BankCore.Transaction {
     /// Para o VoiceOver: diz se entrou ou saiu, em vez de depender do sinal.
-    var spokenAmount: String { "\(kind.rawValue) de \(plainAmount)" }
+    public var spokenAmount: String { "\(kind.rawValue) de \(plainAmount)" }
 
-    var icon: BankIcon {
+    public var icon: BankIcon {
         switch visiblePurpose {
         case .regular: return kind == .income ? .incoming : category.icon
         case .cardBill: return .card

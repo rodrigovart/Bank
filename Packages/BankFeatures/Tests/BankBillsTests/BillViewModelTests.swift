@@ -1,30 +1,31 @@
 import BankCore
+import BankTestSupport
 import XCTest
-@testable import Bank
+@testable import BankBills
 
 @MainActor
 final class BillViewModelTests: XCTestCase {
     private let bills = BillRepositoryStub()
-    private let screens = ScreenRepositoryStub()
     private let options = NewTransactionRepositoryStub()
 
     // MARK: - Lista
 
     func testTheListFollowsTheRepository() async throws {
-        let repository = SampleRepository()
-        let viewModel = BillsViewModel(repository: repository)
+        bills.bills = [.sample("Aluguel")]
+        bills.suggestion = BillSuggestion(monthCount: 3, bill: .sample("Nuvem", 9))
+        let viewModel = BillsViewModel(repository: bills)
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
         try await waitUntil { viewModel.overview != nil }
 
-        let rent = try XCTUnwrap(viewModel.overview?.bills.pending.first { $0.bill.name == "Aluguel" })
+        let rent = try XCTUnwrap(viewModel.overview?.bills.pending.first)
         let error = await viewModel.setPaid(true, rent)
         XCTAssertNil(error)
-        try await waitUntil { viewModel.overview?.bills.paid.contains { $0.bill.name == "Aluguel" } == true }
+        try await waitUntil { viewModel.overview?.bills.paid.map(\.bill.name) == ["Aluguel"] }
 
-        XCTAssertNotNil(viewModel.overview?.suggestion)
         _ = await viewModel.acceptSuggestion()
         try await waitUntil { viewModel.overview?.suggestion == nil }
+        XCTAssertEqual(viewModel.overview?.bills.pending.map(\.bill.name), ["Nuvem"])
     }
 
     func testADoubleTapPaysOnce() async throws {
@@ -137,61 +138,15 @@ final class BillViewModelTests: XCTestCase {
         BillEditorViewModel(bill: bill, repository: bills, options: options)
     }
 
-    // MARK: - Orçamento
+    // MARK: - Vencimento
 
-    func testTheBudgetFollowsALimitChange() async throws {
-        let repository = SampleRepository()
-        let viewModel = BudgetViewModel(repository: repository)
-        let observing = Task { await viewModel.observe() }
-        defer { observing.cancel() }
-        try await waitUntil { viewModel.budget != nil }
-        let before = try XCTUnwrap(viewModel.budget)
-
-        var groceries = TransactionCategory.groceries
-        groceries.monthlyLimit = 1_000
-        try await repository.updateCategory(groceries)
-        try await waitUntil { viewModel.budget?.limit == before.limit + 100 }
-        XCTAssertEqual(viewModel.budget?.free, before.free + 100)
-    }
-
-    func testTheBudgetTellsAFailureAndRecovers() async {
-        let viewModel = BudgetViewModel(repository: screens)
-        screens.error = BankError.unavailable
-        await viewModel.load()
-        XCTAssertNotNil(viewModel.errorMessage)
-        screens.error = nil
-        await viewModel.load()
-        XCTAssertNil(viewModel.errorMessage)
-        XCTAssertNotNil(viewModel.budget)
-    }
-
-    /// A lista e a tela da categoria leem em separado: os dois precisam dar o mesmo número.
-    func testTheCategoryShowsWhereItsSpendingComesFrom() async throws {
-        let repository = SampleRepository()
-        let budget = try await repository.fetchBudget()
-        let lines = budget.nearLimit + budget.onTrack + budget.withoutLimit + budget.unused
-        let line = try XCTUnwrap(lines.first { $0.spent > 0 })
-
-        let viewModel = CategoryBudgetViewModel(id: line.id, repository: repository)
-        await viewModel.load()
-        XCTAssertEqual(viewModel.detail?.line, line)
-        XCTAssertEqual(viewModel.detail?.transactions.reduce(0) { $0 + $1.amount }, line.spent)
-
-        let removed = CategoryBudgetViewModel(id: "nao-existe", repository: repository)
-        await removed.load()
-        XCTAssertNil(removed.detail)
-        XCTAssertEqual(removed.errorMessage, BankError.categoryNotFound.errorDescription)
-    }
-
-    /// Sem rede, o que já foi lido continua na tela, e ela tem o que avisar.
-    func testAFailedRefreshKeepsTheCategoryOnScreen() async {
-        let viewModel = CategoryBudgetViewModel(id: TransactionCategory.groceries.id, repository: screens)
-        await viewModel.load()
-        XCTAssertNotNil(viewModel.detail)
-
-        screens.error = BankError.unavailable
-        await viewModel.load()
-        XCTAssertNotNil(viewModel.detail)
-        XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
+    func testTheDueStatus() throws {
+        let now = try makeDate(2027, 1, 12)
+        let expected: [(Int, BillDueStatus)] = [
+            (11, .overdue), (12, .today), (13, .soon(days: 1)), (15, .soon(days: 3)), (16, .later),
+        ]
+        for (day, status) in expected {
+            XCTAssertEqual(BillDueStatus(dueDate: CalendarMonth(containing: now).date(ofDay: day), now: now), status, "Dia \(day)")
+        }
     }
 }

@@ -1,3 +1,4 @@
+import BankComponents
 import BankCore
 import BankDesignSystem
 import SwiftUI
@@ -124,11 +125,5 @@ struct BillEditorView: View {
     private func finish(_ message: String) {
         onFinish(BankNotice(.success, message))
         dismiss()
-    }
-}
-
-#Preview {
-    NavigationStack {
-        BillEditorView(viewModel: AppContainer().makeBillEditorViewModel(bill: SampleData().bills[0])) { _ in }
     }
 }
