@@ -11,6 +11,8 @@ struct TransactionSource: Hashable {
     let id: UUID
     let kind: Kind
     let institution: String
+    /// O nome que o servidor manda. Ele diferencia duas contas do mesmo banco, como a corrente e a poupança.
+    var fullName: String?
 
     /// O dinheiro vivo não tem conta para guardar. O `id` fica gravado nos lançamentos e não pode mudar.
     static let cash = TransactionSource(
@@ -23,9 +25,7 @@ struct TransactionSource: Hashable {
     }
 
     var name: String {
-        switch kind {
-        case .account, .cash: return institution
-        case .card: return "Cartão \(institution)"
-        }
+        if let fullName { return fullName }
+        return kind == .card ? "Cartão \(institution)" : institution
     }
 }

@@ -9,8 +9,8 @@ struct BillsView: View {
 
     var body: some View {
         Group {
-            if let bills = viewModel.bills {
-                content(bills)
+            if let overview = viewModel.overview {
+                content(overview)
             } else if let error = viewModel.errorMessage {
                 BankErrorState(message: error) { await viewModel.load() }
             } else {
@@ -29,8 +29,9 @@ struct BillsView: View {
         .task { await viewModel.observeDays() }
     }
 
-    private func content(_ bills: MonthBills) -> some View {
-        ScrollView {
+    private func content(_ overview: BillsOverview) -> some View {
+        let bills = overview.bills
+        return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.large) {
                 if bills.count > 0 {
                     summary(bills)
@@ -41,7 +42,10 @@ struct BillsView: View {
                         message: "Cadastre o que se repete todo mês, como o aluguel, para saber quanto falta pagar."
                     )
                 }
-                if let suggestion = viewModel.suggestion { question(suggestion) }
+                if let suggestion = overview.suggestion { question(suggestion) }
+                if overview.isIncomplete {
+                    BankIconNote("Parte dos nomes não pôde ser lida agora. Puxe para atualizar.", icon: .offline)
+                }
                 section("A pagar", bills.pending)
                 section("Pagas", bills.paid)
                 if bills.count > 0 {
@@ -55,6 +59,11 @@ struct BillsView: View {
             .padding(Spacing.medium)
         }
         .disabled(viewModel.isWorking)
+        .refreshable {
+            await viewModel.load()
+            // O que já foi lido continua na tela.
+            if let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+        }
     }
 
     private func summary(_ bills: MonthBills) -> some View {
@@ -70,7 +79,7 @@ struct BillsView: View {
         let bill = suggestion.bill
         return BankQuestionCard(
             "\(bill.name) é conta fixa?",
-            message: "\(text(bill.amount)) por volta do dia \(bill.dueDay), há \(suggestion.monthCount) meses",
+            message: "\(text(bill.amount, currency: bill.currency)) por volta do dia \(bill.dueDay), há \(suggestion.monthCount) meses",
             badge: .icon(.recurring),
             confirm: BankCardAction("Adicionar") { run(success: "Conta fixa adicionada") { await viewModel.acceptSuggestion() } },
             decline: BankCardAction("Não é") { run { await viewModel.declineSuggestion() } }
@@ -97,7 +106,7 @@ struct BillsView: View {
             subtitle: [when(item), item.bill.source?.name].compactMap { $0 }.joined(separator: "\u{00a0}· "),
             subtitleColor: isOverdue ? .danger : nil,
             badge: .icon(item.bill.category.icon),
-            value: text(item.amount)
+            value: text(item.amount, currency: item.currency)
         )
     }
 
@@ -132,8 +141,8 @@ struct BillsView: View {
         }
     }
 
-    private func text(_ amount: Decimal) -> String {
-        HiddenAmount.text(for: amount, isHidden: hidesAmounts)
+    private func text(_ amount: Decimal, currency: String = CurrencyFormatter.realCode) -> String {
+        HiddenAmount.text(for: amount, currency: currency, isHidden: hidesAmounts)
     }
 }
 

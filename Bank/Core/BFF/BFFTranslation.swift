@@ -17,6 +17,12 @@ extension BFF {
         return date
     }
 
+    /// Em `AAAA-MM-DD`.
+    static func text(forDay date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
     static func month(from text: String) throws -> CalendarMonth {
         CalendarMonth(containing: try date(fromDay: text + "-01"))
     }
@@ -109,7 +115,7 @@ extension TransactionSource {
         case .cash: self = .cash
         case .account, .card:
             guard let id = source.id else { return nil }
-            self.init(id: id, kind: source.kind == .card ? .card : .account, institution: source.bankName ?? source.name)
+            self.init(id: id, kind: source.kind == .card ? .card : .account, institution: source.bankName ?? source.name, fullName: source.name)
         }
     }
 }
@@ -187,7 +193,7 @@ extension CategorySpending {
 }
 
 extension SourceSpending {
-    /// O servidor separa os cartões de um mesmo banco. Aqui eles têm o mesmo nome e a mesma fatura, e viram uma linha só.
+    /// Duas contas com o mesmo nome viram uma linha só: iguais, pareceriam um erro.
     static func all(_ spending: [BFF.Summary.SourceSpending]) -> [SourceSpending] {
         Dictionary(grouping: spending) { $0.source?.name ?? unknownName }
             .map { name, items in
@@ -254,14 +260,20 @@ extension CategoryBudgetDetail {
         self.init(
             line: CategoryBudget(budget.line),
             transactions: try budget.transactions.map(Transaction.init),
-            pendingBills: try budget.pendingBills.map(MonthBill.init(pending:))
+            pendingBills: try budget.pendingBills.map(MonthBill.init)
         )
     }
 }
 
 extension MonthBill {
-    init(pending bill: BFF.RecurringBill) throws {
-        self.init(bill: RecurringBill(bill), dueDate: try BFF.date(fromDay: bill.dueDay), payment: nil)
+    init(_ bill: BFF.RecurringBill) throws {
+        self.init(
+            bill: RecurringBill(bill),
+            dueDate: try BFF.date(fromDay: bill.dueDay),
+            payment: try bill.payment.map {
+                BillPayment(date: try BFF.date(fromDay: $0.day), amount: Decimal(cents: $0.amountCents), currency: $0.currency)
+            }
+        )
     }
 }
 
@@ -270,7 +282,96 @@ extension RecurringBill {
         self.init(
             id: bill.id, name: bill.name, amount: Decimal(cents: bill.amountCents), amountVaries: bill.amountVaries,
             dueDay: bill.dayOfMonth, category: TransactionCategory(bill.category),
-            source: bill.source.flatMap(TransactionSource.init)
+            source: bill.source.flatMap(TransactionSource.init), currency: bill.currency
+        )
+    }
+}
+
+// MARK: - Contas fixas
+
+extension BillsOverview {
+    init(_ screen: BFF.RecurringBills) throws {
+        self.init(
+            bills: MonthBills(
+                month: try BFF.month(from: screen.month),
+                pending: try screen.pending.map(MonthBill.init),
+                paid: try screen.paid.map(MonthBill.init)
+            ),
+            suggestion: screen.suggestion.map(BillSuggestion.init),
+            // Sem a sugestão, não falta nada que a pessoa espere ver.
+            isIncomplete: screen.missing.contains { $0 != "suggestion" }
+        )
+    }
+}
+
+extension BillSuggestion {
+    init(_ suggestion: BFF.RecurringBills.Suggestion) {
+        self.init(monthCount: suggestion.monthCount, bill: RecurringBill(
+            id: UUID(), name: suggestion.name, amount: Decimal(cents: suggestion.amountCents),
+            amountVaries: suggestion.amountVaries, dueDay: suggestion.dayOfMonth,
+            category: TransactionCategory(suggestion.category),
+            source: suggestion.source.flatMap(TransactionSource.init), currency: suggestion.currency
+        ))
+    }
+}
+
+extension BFF.RecurringBillFields {
+    /// Confere aqui o que tem mensagem própria na tela. O resto quem confere é o servidor.
+    init(_ bill: RecurringBill) throws {
+        guard bill.amount.cents > 0 else { throw BankError.invalidAmount }
+        // Sem isto, uma conta que saiu do app viraria dinheiro vivo: para o servidor, os dois são `null`.
+        guard let source = bill.source else { throw BankError.sourceNotFound }
+        self.init(
+            name: try RecurringBill.validName(bill.name), amountCents: bill.amount.cents, amountVaries: bill.amountVaries,
+            dayOfMonth: bill.dueDay, categoryId: bill.category.id, accountId: BFF.accountID(source.id)
+        )
+    }
+}
+
+// MARK: - Categorias e lançamento novo
+
+extension BFF {
+    /// O dinheiro vivo tem um `id` no app. No servidor, ele é a falta de conta.
+    static func accountID(_ sourceID: UUID) -> UUID? {
+        sourceID == TransactionSource.cash.id ? nil : sourceID
+    }
+}
+
+extension TransactionCategory {
+    init(_ item: BFF.Categories.Item) {
+        self.init(BFF.Category(id: item.id, name: item.name, symbol: item.symbol), limitCents: item.monthlyLimitCents)
+    }
+}
+
+extension BFF.CategoryFields {
+    init(_ category: TransactionCategory) throws {
+        self.init(
+            name: try TransactionCategory.validName(category.name), symbol: category.symbol.rawValue,
+            monthlyLimitCents: category.monthlyLimit.map(\.cents).flatMap { $0 > 0 ? $0 : nil }
+        )
+    }
+}
+
+extension NewTransactionOptions {
+    init(_ options: BFF.EntryOptions) {
+        self.init(
+            categories: options.categories.map { TransactionCategory($0) },
+            sources: options.sources.compactMap(TransactionSource.init),
+            categoryIDsByPlace: Dictionary(
+                options.placeRules.map { (TransactionPlace.key(for: $0.place), $0.categoryId) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        )
+    }
+}
+
+extension BFF.TransactionFields {
+    init(_ new: NewTransaction) throws {
+        guard new.amount.cents > 0 else { throw BankError.invalidAmount }
+        self.init(
+            description: try NewTransaction.validTitle(new.title), amountCents: new.amount.cents,
+            direction: new.kind == .income ? .income : .expense, categoryId: new.categoryID,
+            accountId: BFF.accountID(new.sourceID), day: BFF.text(forDay: new.date), repeatsMonthly: new.repeatsMonthly
         )
     }
 }

@@ -44,7 +44,7 @@ struct CategoryBudgetView: View {
                     item.bill.name,
                     subtitle: "Dia \(item.dueDate.dayAndMonth)",
                     icon: .recurring,
-                    value: HiddenAmount.text(for: item.amount, isHidden: hidesAmounts)
+                    value: HiddenAmount.text(for: item.amount, currency: item.currency, isHidden: hidesAmounts)
                 )
             }
         }

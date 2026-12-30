@@ -4,13 +4,6 @@ enum CategoryEditResult: Equatable {
     case saved, deleted, failed(String)
 }
 
-/// O que a pessoa precisa saber antes de apagar uma categoria.
-struct CategoryDeletion: Equatable {
-    let transactionCount: Int
-    /// Para onde as transações podem ir.
-    let destinations: [TransactionCategory]
-}
-
 /// Cria uma categoria ou edita uma que já existe.
 @MainActor
 final class CategoryEditorViewModel: ObservableObject {
@@ -61,9 +54,7 @@ final class CategoryEditorViewModel: ObservableObject {
     /// Busca o que mostrar na confirmação. O resultado fica em `deletion`.
     func prepareDeletion() async -> CategoryEditResult? {
         await perform {
-            let count = try await repository.transactionCount(inCategory: id)
-            let destinations = try await repository.fetchCategories().filter { $0.id != id }
-            deletion = CategoryDeletion(transactionCount: count, destinations: destinations)
+            deletion = try await repository.fetchDeletion(ofCategory: id)
             return nil
         }
     }

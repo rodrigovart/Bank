@@ -4,6 +4,8 @@ import Foundation
 struct NewTransaction: Equatable {
     static let maximumTitleLength = 60
 
+    /// Quem lança escolhe: repetir o mesmo pedido depois de uma falha não grava duas vezes.
+    var id = UUID()
     let title: String
     let amount: Decimal
     let kind: TransactionKind

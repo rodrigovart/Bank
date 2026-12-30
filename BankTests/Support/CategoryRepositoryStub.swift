@@ -27,9 +27,9 @@ final class CategoryRepositoryStub: CategoryRepository {
         updated.append(category)
     }
 
-    func transactionCount(inCategory id: String) async throws -> Int {
+    func fetchDeletion(ofCategory id: String) async throws -> CategoryDeletion {
         try await respond()
-        return transactionCount
+        return CategoryDeletion(transactionCount: transactionCount, destinations: categories.filter { $0.id != id })
     }
 
     func deleteCategory(id: String, movingTransactionsTo destinationID: String) async throws {

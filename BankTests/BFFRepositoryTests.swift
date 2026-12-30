@@ -164,6 +164,110 @@ final class BFFRepositoryTests: XCTestCase {
         XCTAssertFalse(bill.isPaid)
     }
 
+    // MARK: - Categorias
+
+    func testCategories() async throws {
+        let repository = BFFRepository(client: try BFFServerStub(fixture: "categories").client())
+        let categories = try await repository.fetchCategories()
+        XCTAssertEqual(categories.first?.monthlyLimit, 50)
+        XCTAssertNil(categories.last?.monthlyLimit)
+
+        let deletion = try await repository.fetchDeletion(ofCategory: "health")
+        XCTAssertEqual(deletion.transactionCount, 4)
+        XCTAssertEqual(deletion.destinations, categories.filter { $0.id != "health" })
+    }
+
+    func testARepeatedNameBecomesTheErrorOfTheField() async throws {
+        let server = BFFServerStub(status: 409, data: Data(#"{"error": "Já existe."}"#.utf8))
+        let repository = BFFRepository(client: try server.client())
+        let category = TransactionCategory(id: UUID().uuidString, name: "Pets", symbol: .pets)
+        let bill = RecurringBill.sample(source: .cash)
+        await assertThrows(BankError.duplicateCategoryName) { try await repository.addCategory(category) }
+        await assertThrows(BankError.duplicateCategoryName) { try await repository.updateCategory(category) }
+        await assertThrows(BankError.duplicateBillName) { try await repository.addBill(bill) }
+        await assertThrows(BankError.duplicateBillName) { try await repository.updateBill(bill) }
+    }
+
+    /// O que já se sabe que está errado nem sai do aparelho.
+    func testWhatIsInvalidIsNotSent() async throws {
+        let server = BFFServerStub()
+        let repository = BFFRepository(client: try server.client())
+        let unnamed = TransactionCategory(id: "gifts", name: " ", symbol: .gifts)
+        await assertThrows(BankError.emptyCategoryName) { try await repository.updateCategory(unnamed) }
+        await assertThrows(BankError.invalidAmount) { try await repository.addTransaction(.sample("Feira", 0)) }
+        let bill = RecurringBill.sample(source: nil)
+        await assertThrows(BankError.sourceNotFound) { try await repository.addBill(bill) }
+        XCTAssertEqual(server.requests.count, 0, "Sem a origem, o servidor entenderia dinheiro vivo")
+    }
+
+    // MARK: - Lançamento novo
+
+    func testTheOptionsOfANewTransaction() async throws {
+        let options = try await BFFRepository(client: try BFFServerStub(fixture: "entry-options").client())
+            .fetchNewTransactionOptions()
+        XCTAssertEqual(options.sources.first?.id, TransactionSource.cash.id)
+        XCTAssertEqual(options.sources.map(\.name), ["Dinheiro", "banco-a", "banco-b", "Cartão banco-a", "Cartão banco-b"])
+        XCTAssertEqual(options.categoryIDsByPlace[TransactionPlace.key(for: " FEIRA")], "groceries")
+    }
+
+    /// A corrente e a poupança do mesmo banco: iguais na lista, a pessoa escolheria no escuro.
+    func testTwoAccountsOfABankHaveDifferentNames() {
+        let source = TransactionSource(BFF.Source(id: UUID(), kind: .account, name: "Azul · Poupança", bankName: "Azul"))
+        XCTAssertEqual(source?.name, "Azul · Poupança")
+        XCTAssertEqual(source?.institution, "Azul")
+    }
+
+    func testAnExpenseInCashIsSentWithoutAnAccount() async throws {
+        let server = BFFServerStub()
+        let new = NewTransaction(
+            title: " Feira ", amount: 45.5, kind: .expense, categoryID: "groceries", sourceID: TransactionSource.cash.id,
+            date: try makeDate(2026, 12, 3)
+        )
+        try await BFFRepository(client: try server.client()).addTransaction(new)
+        let body = try XCTUnwrap(server.requests.first?.httpBody)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: body) as? NSDictionary)
+        XCTAssertEqual(json, [
+            "id": new.id.uuidString, "description": "Feira", "amountCents": 4_550, "direction": "out",
+            "categoryId": "groceries", "accountId": NSNull(), "day": "2026-12-03", "repeatsMonthly": false,
+        ])
+    }
+
+    // MARK: - Contas fixas
+
+    func testTheBillsHaveTheSameTotalsAsTheServer() async throws {
+        let server = try BFFServerStub(fixture: "recurring-bills")
+        let expected = try await server.client().recurringBills()
+        let overview = try await BFFRepository(client: server.client()).fetchBillsOverview()
+        XCTAssertEqual(overview.bills.pendingTotal.cents, expected.pendingTotalCents)
+        XCTAssertEqual(overview.bills.total.cents, expected.totalCents)
+        XCTAssertEqual(overview.bills.pending.map(\.bill.name), ["Plano de saúde"])
+        XCTAssertEqual(overview.bills.paid.first?.payment?.date, try BFF.date(fromDay: "2026-12-30"))
+        XCTAssertEqual(overview.suggestion?.bill.name, "Academia")
+        XCTAssertEqual(overview.suggestion?.monthCount, 4)
+        XCTAssertFalse(overview.isIncomplete)
+    }
+
+    func testABillInAnotherCurrencyStaysOutOfTheTotals() {
+        var foreign = RecurringBill.sample("Nuvem", 9)
+        foreign.currency = "USD"
+        let month = CalendarMonth(containing: Date())
+        let items = [foreign, .sample("Luz", 100)].map { MonthBill(bill: $0, dueDate: month.start, payment: nil) }
+        let bills = MonthBills(month: month, pending: items, paid: [])
+        XCTAssertEqual(bills.pendingTotal, 100)
+        XCTAssertEqual(bills.count, 2)
+    }
+
+    private func assertThrows(
+        _ expected: BankError, line: UInt = #line, _ action: () async throws -> Void
+    ) async {
+        do {
+            try await action()
+            XCTFail("Deveria falhar", line: line)
+        } catch {
+            XCTAssertEqual(error as? BankError, expected, line: line)
+        }
+    }
+
     func testAnImpossibleDayIsAnError() {
         for day in ["2026-02-30", "2026-13-01", "ontem", "", "2026-12"] {
             XCTAssertThrowsError(try BFF.date(fromDay: day), day)

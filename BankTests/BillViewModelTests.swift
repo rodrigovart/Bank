@@ -11,25 +11,25 @@ final class BillViewModelTests: XCTestCase {
 
     func testTheListFollowsTheRepository() async throws {
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
-        let viewModel = BillsViewModel(bank: repository, repository: repository)
+        let viewModel = BillsViewModel(repository: repository)
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
-        try await waitUntil { viewModel.bills != nil }
+        try await waitUntil { viewModel.overview != nil }
 
-        let rent = try XCTUnwrap(viewModel.bills?.pending.first { $0.bill.name == "Aluguel" })
+        let rent = try XCTUnwrap(viewModel.overview?.bills.pending.first { $0.bill.name == "Aluguel" })
         let error = await viewModel.setPaid(true, rent)
         XCTAssertNil(error)
-        try await waitUntil { viewModel.bills?.paid.contains { $0.bill.name == "Aluguel" } == true }
+        try await waitUntil { viewModel.overview?.bills.paid.contains { $0.bill.name == "Aluguel" } == true }
 
-        XCTAssertNotNil(viewModel.suggestion)
+        XCTAssertNotNil(viewModel.overview?.suggestion)
         _ = await viewModel.acceptSuggestion()
-        try await waitUntil { viewModel.suggestion == nil }
+        try await waitUntil { viewModel.overview?.suggestion == nil }
     }
 
     func testADoubleTapPaysOnce() async throws {
         let item = try await loadedItem()
         bills.delay = .milliseconds(50)
-        let viewModel = BillsViewModel(bank: bank, repository: bills)
+        let viewModel = BillsViewModel(repository: bills)
         async let first = viewModel.setPaid(true, item)
         async let second = viewModel.setPaid(true, item)
         _ = await (first, second)
@@ -38,7 +38,7 @@ final class BillViewModelTests: XCTestCase {
 
     func testAFailureIsTold() async throws {
         let item = try await loadedItem()
-        let viewModel = BillsViewModel(bank: bank, repository: bills)
+        let viewModel = BillsViewModel(repository: bills)
         bills.error = BankError.billPaidByName
         let message = await viewModel.setPaid(false, item)
         XCTAssertEqual(message, BankError.billPaidByName.localizedDescription)
@@ -49,7 +49,7 @@ final class BillViewModelTests: XCTestCase {
 
     func testTheSuggestionCanBeDeclined() async {
         bills.suggestion = BillSuggestion(monthCount: 3, bill: .sample("Nuvem", 9))
-        let viewModel = BillsViewModel(bank: bank, repository: bills)
+        let viewModel = BillsViewModel(repository: bills)
         await viewModel.load()
         _ = await viewModel.declineSuggestion()
         XCTAssertEqual(bills.dismissedNames, ["Nuvem"])
@@ -58,9 +58,9 @@ final class BillViewModelTests: XCTestCase {
 
     private func loadedItem() async throws -> MonthBill {
         bills.bills = [.sample()]
-        let viewModel = BillsViewModel(bank: bank, repository: bills)
+        let viewModel = BillsViewModel(repository: bills)
         await viewModel.load()
-        return try XCTUnwrap(viewModel.bills?.pending.first)
+        return try XCTUnwrap(viewModel.overview?.bills.pending.first)
     }
 
     // MARK: - Editor

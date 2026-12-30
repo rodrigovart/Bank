@@ -14,9 +14,10 @@ final class BillRepositoryStub: BillRepository {
     private(set) var payments: [Bool] = []
     private(set) var dismissedNames: [String] = []
 
-    func fetchBills() async throws -> [RecurringBill] {
+    func fetchBillsOverview() async throws -> BillsOverview {
         try await respond()
-        return bills
+        let month = CalendarMonth(containing: Date())
+        return BillsOverview(bills: MonthBills(bills: bills, transactions: [], month: month), suggestion: suggestion)
     }
 
     func addBill(_ bill: RecurringBill) async throws {
@@ -37,11 +38,6 @@ final class BillRepositoryStub: BillRepository {
     func setBill(id: UUID, isPaid: Bool) async throws {
         try await respond()
         payments.append(isPaid)
-    }
-
-    func fetchBillSuggestion() async throws -> BillSuggestion? {
-        try await respond()
-        return suggestion
     }
 
     func dismissBillSuggestion(name: String) async throws {

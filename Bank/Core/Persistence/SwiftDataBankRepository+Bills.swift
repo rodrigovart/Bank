@@ -3,6 +3,15 @@ import SwiftData
 
 /// As contas fixas e o reconhecimento de quem as pagou.
 extension SwiftDataBankRepository {
+    func fetchBillsOverview() async throws -> BillsOverview {
+        async let bills = fetchBills()
+        async let transactions = fetchTransactions()
+        async let suggestion = fetchBillSuggestion()
+        return try await BillsOverview(
+            bills: MonthBills(bills: bills, transactions: transactions, month: currentMonth), suggestion: suggestion
+        )
+    }
+
     func fetchBills() async throws -> [RecurringBill] {
         try await simulateLatency()
         let categories = try categoriesByID()
