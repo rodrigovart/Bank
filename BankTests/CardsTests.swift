@@ -3,8 +3,8 @@ import XCTest
 
 @MainActor
 final class CardsTests: XCTestCase {
-    private func card(_ digits: String, invoice: Decimal = 0, available: Decimal = 100) -> BankCard {
-        BankCard(id: UUID(), type: .virtual, lastDigits: digits, holderName: "TESTE", invoiceAmount: invoice, availableLimit: available, isBlocked: false)
+    private func card(_ digits: String, invoice: Decimal = 0, available: Decimal = 100) -> PaymentCard {
+        PaymentCard(id: UUID(), institution: "Teste", type: .virtual, lastDigits: digits, holderName: "TESTE", invoiceAmount: invoice, availableLimit: available, isBlocked: false)
     }
 
     func testLimitFraction() {

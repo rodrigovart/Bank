@@ -2,37 +2,34 @@ import BankDesignSystem
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var container: AppContainer
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     @AppStorage(ThemePalette.storageKey) private var palette = ThemePalette.green
 
     var body: some View {
         Form {
             Section {
-                Picker("Aparência", selection: $appearance) {
-                    ForEach(AppAppearance.allCases) { Text($0.title) }
+                NavigationLink { CategoriesView(viewModel: container.makeCategoriesViewModel()) } label: {
+                    BankListRow("Categorias", subtitle: "Nome, ícone e limite por mês", icon: .tag)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } header: {
-                Text("Aparência").sectionCaption()
             }
 
             Section {
-                Picker("Cor do app", selection: $palette) {
-                    ForEach(ThemePalette.allCases) { option in
-                        Label {
-                            Text(option.title)
-                        } icon: {
-                            IconView(.swatch)
-                                .foregroundStyle(Color.brandPrimary)
-                                .themePalette(option)
-                        }
-                    }
+                ForEach(AppAppearance.allCases) { option in
+                    BankOptionRow(option.title, isSelected: appearance == option) { appearance = option }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             } header: {
-                Text("Cor do app").sectionCaption()
+                BankSectionTitle("Aparência")
+            }
+
+            Section {
+                ForEach(ThemePalette.allCases) { option in
+                    BankOptionRow(option.title, icon: .swatch, isSelected: palette == option) { palette = option }
+                        // Cada opção aparece na própria cor.
+                        .themePalette(option)
+                }
+            } header: {
+                BankSectionTitle("Cor do app")
             }
         }
         .appBackground()
@@ -55,5 +52,5 @@ extension ThemePalette {
 }
 
 #Preview {
-    NavigationStack { SettingsView() }
+    NavigationStack { SettingsView() }.environmentObject(AppContainer())
 }

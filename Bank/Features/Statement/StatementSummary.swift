@@ -4,28 +4,67 @@ struct CategorySpending: Identifiable, Equatable {
     let category: TransactionCategory
     let amount: Decimal
 
-    var id: TransactionCategory { category }
+    var id: String { category.id }
 }
 
-/// Entradas, saídas e gastos por categoria nos últimos 30 dias.
-struct StatementSummary: Equatable {
-    static let periodInDays = 30
+/// Quanto saiu de uma conta, de um cartão ou do dinheiro vivo.
+struct SourceSpending: Identifiable, Equatable {
+    /// Junta o cartão físico e o virtual do mesmo banco, que têm o mesmo nome e a mesma fatura.
+    let name: String
+    /// `nil` quando a conta ou o cartão não está mais no app.
+    let kind: TransactionSource.Kind?
+    let amount: Decimal
 
+    var id: String { name }
+}
+
+/// Entradas, saídas e gastos por categoria e por origem de um mês. Fatura paga e transferência entre contas da pessoa não contam,
+/// a não ser que ela tenha escolhido o contrário no lançamento.
+struct StatementSummary: Equatable {
+    let month: CalendarMonth
     let income: Decimal
     let expense: Decimal
     /// Do maior para o menor gasto.
     let spending: [CategorySpending]
+    /// Do maior para o menor gasto.
+    let spendingBySource: [SourceSpending]
 
-    init(transactions: [Transaction], now: Date = Date(), calendar: Calendar = .current) {
-        let start = calendar.date(byAdding: .day, value: -Self.periodInDays, to: now) ?? now
-        let recent = transactions.filter { $0.date > start && $0.date <= now }
-        let expenses = recent.filter { $0.kind == .expense }
+    /// O que sobrou. Negativo quando saiu mais do que entrou.
+    var balance: Decimal { income - expense }
 
-        income = recent.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
+    init(transactions: [Transaction], month: CalendarMonth) {
+        let current = transactions.filter { $0.countsInTotals && month.contains($0.date) }
+        let expenses = current.filter { $0.kind == .expense }
+
+        self.month = month
+        income = current.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
         expense = expenses.reduce(0) { $0 + $1.amount }
         spending = Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { ($0.amount, $1.category.rawValue) > ($1.amount, $0.category.rawValue) }
+            .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) }
+        spendingBySource = Dictionary(grouping: expenses) { $0.source?.name ?? "Conta removida" }
+            .map { name, expenses in
+                SourceSpending(name: name, kind: expenses.first?.source?.kind, amount: expenses.reduce(0) { $0 + $1.amount })
+            }
+            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
+    }
+}
+
+extension StatementSummary {
+    var isEmpty: Bool { income == 0 && expense == 0 }
+
+    /// - Parameter categoryID: `nil` soma todas.
+    func expense(in categoryID: String?) -> Decimal {
+        guard let categoryID else { return expense }
+        return spending.first { $0.id == categoryID }?.amount ?? 0
+    }
+
+    /// As maiores categorias e a soma do resto, para um gráfico com lugar para `limit` partes, contando a do resto.
+    /// - Parameter restName: uma categoria com este mesmo nome entra no resto: as duas se confundiriam.
+    func largestSpending(limit: Int = 6, restName: String) -> (largest: [CategorySpending], rest: Decimal) {
+        guard spending.count > limit else { return (spending, 0) }
+        let largest = spending.prefix(limit - 1).filter { $0.category.name != restName }
+        return (largest, expense - largest.reduce(0) { $0 + $1.amount })
     }
 }
 
@@ -43,13 +82,6 @@ struct StatementSection: Identifiable, Equatable {
     }
 
     func title(now: Date = Date(), calendar: Calendar = .current) -> String {
-        if calendar.isDate(day, inSameDayAs: now) { return "Hoje" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(day, inSameDayAs: yesterday) { return "Ontem" }
-
-        let isSameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
-        let style = Date.FormatStyle(locale: Locale(identifier: "pt_BR"), calendar: calendar, timeZone: calendar.timeZone)
-            .day().month(.wide)
-        return day.formatted(isSameYear ? style : style.year())
+        day.dayTitle(now: now, calendar: calendar)
     }
 }

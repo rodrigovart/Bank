@@ -27,33 +27,5 @@ struct PixView: View {
             }
         }
         .interactiveDismissDisabled(viewModel.isWorking)
-        .sensoryFeedback(.success, trigger: viewModel.receipt)
-    }
-}
-
-/// Estrutura comum das etapas: conteúdo rolável e ação fixa embaixo.
-struct PixStepLayout<Content: View>: View {
-    let buttonTitle: String
-    let isEnabled: Bool
-    let isWorking: Bool
-    var notice: Binding<Notice?> = .constant(nil)
-    let action: () -> Void
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.large) { content }
-                .padding(Spacing.medium)
-        }
-        .appBackground()
-        .scrollDismissesKeyboard(.interactively)
-        // Antes da área do botão, para o aviso não cobri-lo.
-        .notice(notice)
-        .bottomBar {
-            Button(buttonTitle, action: action)
-                .buttonStyle(.primary)
-                .buttonLoading(isWorking)
-                .disabled(!isEnabled)
-        }
     }
 }

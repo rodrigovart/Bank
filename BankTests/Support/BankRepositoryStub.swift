@@ -4,11 +4,11 @@ import Foundation
 /// Repositório controlado pelo teste: devolve o que for configurado ou falha.
 /// No `MainActor`, como os testes: duas chamadas simultâneas não disputam os dados.
 @MainActor
-final class BankRepositoryStub: BankRepository {
+final class BankRepositoryStub: BankRepository, PixRepository, CardRepository {
     var error: Error?
-    var account = Account(id: UUID(), holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
+    var account = Account(id: UUID(), institution: "Teste", holderName: "Teste", agency: "0001", number: "1-0", balance: 100, creditLimit: 0)
     var transactions: [Transaction] = []
-    var cards: [BankCard] = []
+    var cards: [PaymentCard] = []
     var setCardDelay: Duration = .zero
     private(set) var sentPixCount = 0
     private(set) var setCardCount = 0
@@ -21,11 +21,15 @@ final class BankRepositoryStub: BankRepository {
         try await respond(with: account)
     }
 
+    func fetchAccounts() async throws -> [Account] {
+        try await respond(with: [account])
+    }
+
     func fetchTransactions() async throws -> [Transaction] {
         try await respond(with: transactions)
     }
 
-    func fetchCards() async throws -> [BankCard] {
+    func fetchCards() async throws -> [PaymentCard] {
         try await respond(with: cards)
     }
 
@@ -49,10 +53,10 @@ final class BankRepositoryStub: BankRepository {
     func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction {
         if let error { throw error }
         sentPixCount += 1
-        return Transaction(id: UUID(), title: recipient.name, category: .pix, amount: amount, kind: .expense, date: Date())
+        return Transaction(id: UUID(), title: recipient.name, category: .other, amount: amount, kind: .expense, date: Date())
     }
 
-    func setCard(id: UUID, isBlocked: Bool) async throws -> BankCard {
+    func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard {
         setCardCount += 1
         try await Task.sleep(for: setCardDelay)
         if let error { throw error }

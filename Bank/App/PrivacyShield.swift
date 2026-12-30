@@ -36,13 +36,8 @@ private struct PrivacyCover: View {
     @AppStorage(ThemePalette.storageKey) private var palette = ThemePalette.green
 
     var body: some View {
-        ZStack {
-            Color.brandPrimary.ignoresSafeArea()
-            Text("Bank")
-                .textRole(.title)
-                .foregroundStyle(Color.onBrandPrimary)
-        }
-        .themePalette(palette)
+        BankCover("Bank")
+            .themePalette(palette)
     }
 }
 

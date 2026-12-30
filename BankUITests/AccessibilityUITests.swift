@@ -13,7 +13,7 @@ final class AccessibilityUITests: UITestCase {
     }
 
     func testHome() throws {
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 10))
         try audit()
     }
 
@@ -25,23 +25,81 @@ final class AccessibilityUITests: UITestCase {
         try audit()
     }
 
+    func testCategories() throws {
+        openCategories()
+        try audit()
+    }
+
+    func testCategoryEditor() throws {
+        openCategories()
+        app.buttons[restaurants].tap()
+        XCTAssertTrue(app.navigationBars["Editar categoria"].waitForExistence(timeout: 5))
+        try audit()
+    }
+
+    func testNewTransaction() throws {
+        app.buttons["Lançar"].tap()
+        let save = app.buttons["Salvar lançamento"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        try audit(above: save)
+    }
+
+    func testBills() throws {
+        openBills()
+        try audit()
+    }
+
+    func testBillEditor() throws {
+        openBills()
+        app.buttons["Nova conta fixa"].tap()
+        let save = app.buttons["Salvar"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        try audit(above: save)
+    }
+
+    func testBudget() throws { try audit(tab: "Orçamento") }
+
+    func testYear() throws {
+        openYear()
+        try audit()
+    }
+
+    func testTransactionDetail() throws {
+        openStatement()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch.tap()
+        let save = app.buttons["Salvar"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        try audit(above: save)
+    }
+
     func testStatement() throws { try audit(tab: "Extrato") }
     func testCards() throws { try audit(tab: "Cartões") }
     func testCredit() throws { try audit(tab: "Crédito") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
-        XCTAssertTrue(app.staticTexts["Saldo em conta"].waitForExistence(timeout: 10))
+        XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Ajustes", "Pix", "Extrato", "Ocultar valores"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Ocultar valores", "Lançar", "Pix"].map({ app.buttons[$0].firstMatch }) {
+            // Em uma tela baixa, a segunda fileira de atalhos só passa a existir perto da tela.
+            for _ in 0..<4 where !button.exists { app.swipeUp(velocity: .slow) }
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
             XCTAssertLessThanOrEqual(button.frame.maxX, screen.maxX, button.label)
         }
-        let greeting = app.staticTexts["Olá, Rodrigo"].frame
-        XCTAssertGreaterThanOrEqual(greeting.minX, screen.minX)
+        XCTAssertLessThanOrEqual(balance.frame.maxX, screen.maxX)
 
-        for tab in ["Início", "Extrato", "Cartões", "Crédito"] {
+        capture("letra-maxima-Mês")
+        let spending = app.buttons["Ver tudo"]
+        // Devagar: em uma tela baixa, um gesto rápido passa direto pelo botão.
+        for part in 1...16 where !spending.isHittable {
+            app.swipeUp(velocity: .slow)
+            capture("letra-maxima-Mês-\(part)")
+        }
+        XCTAssertTrue(spending.isHittable)
+        app.swipeUp()
+        capture("letra-maxima-Mês-gráfico")
+        for tab in ["Extrato", "Orçamento", "Cartões", "Crédito"] {
             app.tabBars.buttons[tab].tap()
             capture("letra-maxima-\(tab)")
         }
@@ -52,7 +110,7 @@ final class AccessibilityUITests: UITestCase {
     func testSpendingFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
         app.tabBars.buttons["Extrato"].tap()
-        let link = app.buttons["Gastos por categoria"]
+        let link = app.buttons["Gastos do mês"]
         XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 10))
         // Em telas baixas, o link fica abaixo da parte visível e ainda não existe.
         // Devagar, para a lista não seguir rolando: o toque só a faria parar.
@@ -60,11 +118,71 @@ final class AccessibilityUITests: UITestCase {
         link.tap()
 
         // No gráfico, o valor ficava fora da tela.
-        let groceries = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Mercado", "R$")
-        let row = app.descendants(matching: .any).matching(groceries).firstMatch
+        // "Restaurante" tem a compra de uma hora atrás: no dia 1, as de ontem já são do mês anterior.
+        let food = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Restaurante", "R$")
+        let row = app.descendants(matching: .any).matching(food).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(row.frame.maxX, app.windows.firstMatch.frame.maxX)
         capture("letra-maxima-gastos")
+    }
+
+    func testNewTransactionFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        tap(app.buttons["Lançar"], toOpen: app.navigationBars["Novo lançamento"])
+        let category = app.buttons["Despesas eventuais"]
+        XCTAssertTrue(category.waitForExistence(timeout: 10))
+        capture("letra-maxima-novo-lancamento")
+        XCTAssertLessThanOrEqual(category.frame.maxX, app.windows.firstMatch.frame.maxX)
+        XCTAssertGreaterThanOrEqual(category.frame.minX, 0)
+        for _ in 0..<6 { app.swipeUp() }
+        capture("letra-maxima-novo-lancamento-fim")
+    }
+
+    func testPlanningFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        openBills()
+        let screen = app.windows.firstMatch.frame
+        let paid = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' paga'")).firstMatch
+        for part in 0..<8 where !(paid.exists && paid.isHittable) {
+            capture("letra-maxima-contas-fixas-\(part)")
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertLessThanOrEqual(paid.frame.maxX, screen.maxX)
+        capture("letra-maxima-contas-fixas")
+
+        open(tab: "Orçamento")
+        capture("letra-maxima-orçamento")
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'por mês' OR label CONTAINS 'restam'")).firstMatch
+        for _ in 0..<8 where !(line.exists && line.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(line.frame.maxX, screen.maxX)
+        capture("letra-maxima-orçamento-fim")
+    }
+
+    func testYearFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        openYear()
+        capture("letra-maxima-ano")
+        let everything = app.buttons["Ver tudo"]
+        for part in 1...16 where !(everything.exists && everything.isHittable) {
+            app.swipeUp(velocity: .slow)
+            capture("letra-maxima-ano-\(part)")
+        }
+        XCTAssertTrue(everything.isHittable)
+        XCTAssertLessThanOrEqual(everything.frame.maxX, app.windows.firstMatch.frame.maxX)
+    }
+
+    func testTransactionDetailFitsTheScreenWithTheLargestText() {
+        relaunchWithTheLargestText()
+        openStatement()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Padaria'")).firstMatch
+        // A lista só cria as linhas perto da tela, e com esta letra a primeira fica bem abaixo.
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let category = app.buttons["Despesas eventuais"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        capture("letra-maxima-lancamento")
+        XCTAssertLessThanOrEqual(category.frame.maxX, app.windows.firstMatch.frame.maxX)
+        XCTAssertGreaterThanOrEqual(category.frame.minX, 0)
     }
 
     private func relaunchWithTheLargestText() {
@@ -74,13 +192,15 @@ final class AccessibilityUITests: UITestCase {
     }
 
     private func audit(tab: String) throws {
-        app.tabBars.buttons[tab].tap()
-        XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 5))
+        open(tab: tab)
         try audit()
     }
 
-    private func audit() throws {
+    /// - Parameter bar: o botão fixo no fim da tela. O que está atrás dele só se lê depois de rolar.
+    private func audit(above bar: XCUIElement? = nil) throws {
         let tabBarTop = app.tabBars.firstMatch.frame.minY
+        // A barra cobre também a margem em cima do botão.
+        let barTop = bar.map { $0.frame.minY - 16 }
         // Sem `.dynamicType`: quando a letra cresce, o que está embaixo sai da tela, e a auditoria
         // não consegue medi-lo. `testHomeFitsTheScreenWithTheLargestText` cobre a letra máxima.
         try app.performAccessibilityAudit(for: .all.subtracting(.dynamicType)) { issue in
@@ -97,6 +217,7 @@ final class AccessibilityUITests: UITestCase {
 
             // O iOS esmaece o conteúdo que rola por baixo da barra de abas.
             if issue.auditType == .contrast, frame.maxY > tabBarTop - 48 { return true }
+            if issue.auditType == .contrast, let barTop, frame.maxY > barTop { return true }
             // "Quase passou" é erro de medida em letra pequena, e varia a cada execução.
             // O contraste exato de cada cor é conferido em `ColorContrastTests`.
             if issue.auditType == .contrast, issue.compactDescription.contains("nearly passed") { return true }

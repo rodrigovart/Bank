@@ -7,31 +7,59 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 > **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhuma transação é processada e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
 
 <p>
-  <img src="docs/images/inicio.png" width="19%" alt="Tela inicial com saldo, atalhos e últimas transações">
+  <img src="docs/images/inicio.png" width="19%" alt="Tela do mês com o saldo, as entradas, os gastos e o saldo nos bancos">
   <img src="docs/images/pix-revisao.png" width="19%" alt="Revisão do Pix antes do envio">
   <img src="docs/images/pix-comprovante.png" width="19%" alt="Comprovante do Pix">
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
   <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
 </p>
 <p>
-  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo dos últimos 30 dias e filtro">
+  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo do mês e filtro por banco">
   <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
   <img src="docs/images/inicio-azul.png" width="19%" alt="Tela inicial com a paleta azul">
   <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
   <img src="docs/images/credito-laranja.png" width="19%" alt="Simulação de crédito com a paleta laranja">
 </p>
+<p>
+  <img src="docs/images/contas-fixas.png" width="19%" alt="Contas fixas do mês, com o que falta pagar e uma sugestão">
+  <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
+  <img src="docs/images/ano.png" width="19%" alt="Últimos 12 meses, com o saldo dos meses fechados e as entradas e os gastos de cada um">
+  <img src="docs/images/gastos-por-conta.png" width="19%" alt="Gastos do mês em cada conta e cartão">
+</p>
 
 ## O que o app faz
 
-- **Início:** saldo, atalhos e últimas transações
+- **Mês:** quanto entrou, quanto saiu e o que sobrou, com o saldo de cada banco, as faturas abertas e um gráfico de para onde o dinheiro foi
+- **Lançar à mão:** registre um gasto ou uma entrada em dinheiro, ou o que o banco não traz. O que você lançou também pode ser apagado, e o saldo do banco não muda
+- **Contas fixas:** o que falta pagar no mês e quando vence. O app marca sozinho a que aparece no Extrato com o mesmo nome e pergunta sobre um gasto que se repete
+- **Orçamento:** quanto ainda dá para gastar no mês e por dia, já separando as contas fixas a pagar, e como está cada categoria
+- **Ano:** entradas e gastos dos últimos 12 meses, no total ou de uma categoria, com a média dos meses fechados
 - **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
-- **Extrato:** transações por dia, busca, filtro e gastos por categoria
+- **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e os gastos por categoria ou por conta e cartão
+- **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
+- **Categorias:** 15 para começar, cada uma com seu ícone. Em Ajustes, dá para criar, mudar, pôr um limite por mês e apagar sem perder lançamentos
+- **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas
+- **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
+- **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
 - **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
 - **Crédito:** simulação de consignado com parcela e total (tabela Price)
-- **Ocultar valores:** um toque esconde saldo, extrato, gastos, faturas e limites em todas as telas
-- **Ajustes:** aparência clara, escura ou automática e quatro cores para o app
+- **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
+- **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
+
+## Novidades da 0.2.0
+
+O Bank vira um controle de finanças:
+
+- **Mês:** entradas, gastos e saldo na tela inicial, com o que há em cada banco e para onde o dinheiro foi
+- **Lançamentos à mão, contas fixas e orçamento por categoria**
+- **Ano:** os últimos 12 meses lado a lado, e os gastos do mês por conta e cartão
+- **Extrato:** um mês por vez, com filtro por banco, parcelas e compras pendentes
+- **Categorias editáveis**, com ícone, limite por mês e a opção de usar sempre a mesma em um lugar
+- **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas ficam fora das somas
+
+Quem já usava o app mantém os dados que tinha. Os exemplos de 12 meses só aparecem em uma instalação nova.
 
 ## Novidades da 0.1.2
 
@@ -58,11 +86,11 @@ Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, chave Pix
-│   ├── Services/         # Contratos: BankRepository, UserAuthenticator
+│   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como PixRepository
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
-│   └── Utils/            # Moeda e centavos
-├── Components/           # Componentes que usam os modelos do banco
-├── Features/             # Home, Pix, Statement, Cards, Credit, Settings
+│   └── Utils/            # Moeda, centavos, datas e textos
+├── Components/           # Traduzem os modelos do banco para componentes
+├── Features/             # Home, Pix, Statement, TransactionDetail, NewTransaction, Bills, Budget, Cards, Credit, Settings, Categories
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
@@ -100,7 +128,7 @@ Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No si
 
 ## Stack
 
-Swift 6, SwiftUI, SwiftData, Swift Charts, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
@@ -130,7 +158,7 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
-- [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`
+- [ ] Backend próprio e BFF, os dois em Node com TypeScript e em repositórios separados, consumidos por um `RemoteBankRepository`
 
 ## Autor
 

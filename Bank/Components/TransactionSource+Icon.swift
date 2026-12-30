@@ -1,0 +1,15 @@
+import BankDesignSystem
+
+extension TransactionSource {
+    var icon: BankIcon { kind.icon }
+}
+
+extension TransactionSource.Kind {
+    var icon: BankIcon {
+        switch self {
+        case .account: .bank
+        case .card: .card
+        case .cash: .cash
+        }
+    }
+}

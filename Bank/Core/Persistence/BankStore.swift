@@ -5,7 +5,10 @@ import SwiftData
 /// Cria o armazenamento SwiftData do banco.
 enum BankStore {
     /// Calculado, e não guardado: `Schema` não é `Sendable` em todos os SDKs que compilam o app.
-    private static var schema: Schema { Schema([AccountRecord.self, TransactionRecord.self, CardRecord.self]) }
+    private static var schema: Schema {
+        Schema([AccountRecord.self, TransactionRecord.self, CardRecord.self, CategoryRecord.self, PlaceRuleRecord.self,
+                BillRecord.self, DismissedBillRecord.self])
+    }
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let configuration = configuration(inMemory: inMemory)

@@ -22,10 +22,10 @@ final class PixViewModel: ObservableObject {
     @Published private(set) var isWorking = false
     @Published private(set) var errorMessage: String?
 
-    private let repository: BankRepository
+    private let repository: any BankRepository & PixRepository
     private let authenticator: UserAuthenticator
 
-    init(repository: BankRepository, authenticator: UserAuthenticator) {
+    init(repository: any BankRepository & PixRepository, authenticator: UserAuthenticator) {
         self.repository = repository
         self.authenticator = authenticator
     }

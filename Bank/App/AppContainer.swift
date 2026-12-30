@@ -2,14 +2,17 @@ import Foundation
 import os
 
 /// Composition root: resolve as dependências do app em um só lugar.
-/// Todas as telas recebem o mesmo `BankRepository`; para plugar uma API
+/// Todas as telas recebem o mesmo repositório; para plugar uma API
 /// real, basta trocar a implementação aqui, sem tocar nas Features.
 @MainActor
 final class AppContainer: ObservableObject {
-    private let repository: BankRepository
+    typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository
+        & TransactionRepository & NewTransactionRepository & BillRepository
+
+    private let repository: any Repository
     private let authenticator: UserAuthenticator
 
-    init(repository: BankRepository, authenticator: UserAuthenticator) {
+    init(repository: any Repository, authenticator: UserAuthenticator) {
         self.repository = repository
         self.authenticator = authenticator
     }
@@ -48,10 +51,42 @@ final class AppContainer: ObservableObject {
         CreditSimulatorViewModel()
     }
 
+    func makeCategoriesViewModel() -> CategoriesViewModel {
+        CategoriesViewModel(repository: repository)
+    }
+
+    func makeCategoryEditorViewModel(category: TransactionCategory?) -> CategoryEditorViewModel {
+        CategoryEditorViewModel(category: category, repository: repository)
+    }
+
+    func makeTransactionDetailViewModel(id: UUID) -> TransactionDetailViewModel {
+        TransactionDetailViewModel(id: id, repository: repository)
+    }
+
+    func makeNewTransactionViewModel() -> NewTransactionViewModel {
+        NewTransactionViewModel(repository: repository)
+    }
+
+    func makeBillsViewModel() -> BillsViewModel {
+        BillsViewModel(bank: repository, repository: repository)
+    }
+
+    func makeBillEditorViewModel(bill: RecurringBill?) -> BillEditorViewModel {
+        BillEditorViewModel(bill: bill, repository: repository, options: repository)
+    }
+
+    func makeBudgetViewModel() -> BudgetViewModel {
+        BudgetViewModel(bank: repository, categories: repository, bills: repository)
+    }
+
+    func makeYearViewModel() -> YearViewModel {
+        YearViewModel(repository: repository)
+    }
+
     private static func makeLocalRepository(
         inMemory: Bool = false,
         latency: Duration = .milliseconds(400)
-    ) -> BankRepository {
+    ) -> any Repository {
         do {
             let store = try BankStore.makeContainer(inMemory: inMemory)
             return SwiftDataBankRepository(modelContainer: store, latency: latency)
