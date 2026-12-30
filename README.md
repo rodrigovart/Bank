@@ -48,6 +48,19 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 
 Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
 
+## Novidades da 0.2.0
+
+O Bank vira um controle de finanças:
+
+- **Mês:** entradas, gastos e saldo na tela inicial, com o que há em cada banco e para onde o dinheiro foi
+- **Lançamentos à mão, contas fixas e orçamento por categoria**
+- **Ano:** os últimos 12 meses lado a lado, e os gastos do mês por conta e cartão
+- **Extrato:** um mês por vez, com filtro por banco, parcelas e compras pendentes
+- **Categorias editáveis**, com ícone, limite por mês e a opção de usar sempre a mesma em um lugar
+- **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas ficam fora das somas
+
+Quem já usava o app mantém os dados que tinha. Os exemplos de 12 meses só aparecem em uma instalação nova.
+
 ## Novidades da 0.1.2
 
 - "Ocultar valores" vale em todas as telas, e não só no Início
@@ -145,7 +158,7 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
-- [ ] Backend próprio (Java/Spring) e BFF (Node/TypeScript), em repositório separado, consumidos por um `RemoteBankRepository`
+- [ ] Backend próprio e BFF, os dois em Node com TypeScript e em repositórios separados, consumidos por um `RemoteBankRepository`
 
 ## Autor
 
