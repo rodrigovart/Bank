@@ -167,7 +167,7 @@ A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não s
 | Defeito que já existia, em arquivo que o PR não altera | Issue |
 
 - Abra só se as três respostas forem sim: você confirmou no código? Alguém perceberia a diferença, no app ou na manutenção? O PR fica correto sem isso?
-- Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
+- Não abra para gosto pessoal, hipótese ("e se um dia") ou abstração sem uso.
 - O mesmo assunto não vira comentário e issue.
 - O título diz a melhoria, como em `Avisar quando o lançamento falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
 - Toda issue tem o campo Type do GitHub preenchido, além das labels: `Bug` para defeito, `Feature` para melhoria que o usuário percebe e `Task` para o resto, como refatoração, testes, documentação e CI.
