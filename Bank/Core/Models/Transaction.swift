@@ -13,6 +13,7 @@ struct Transaction: Identifiable, Equatable {
     /// Só vale para gasto. Uma entrada fica com a de reserva, que não aparece.
     let category: TransactionCategory
     let amount: Decimal
+    var currency = CurrencyFormatter.realCode
     let kind: TransactionKind
     let date: Date
     /// `nil` quando a conta ou o cartão não está mais no app.
@@ -31,6 +32,9 @@ struct Transaction: Identifiable, Equatable {
 
     var countsInTotals: Bool { countsInTotalsChoice ?? purpose.countsInTotals }
 
+    /// Em outra moeda, o valor não se soma aos outros.
+    var isForeign: Bool { currency != CurrencyFormatter.realCode }
+
     /// Como a transação aparece. Uma fatura que a pessoa mandou contar passa a ser um gasto comum.
     var visiblePurpose: TransactionPurpose { countsInTotals ? .regular : purpose }
 
@@ -48,8 +52,11 @@ struct Transaction: Identifiable, Equatable {
         kind == .income ? amount : -amount
     }
 
+    /// Sem sinal.
+    var plainAmount: String { CurrencyFormatter.string(from: amount, currency: currency) }
+
     var formattedAmount: String {
         let sign = kind == .income ? "+" : "-"
-        return sign + " " + CurrencyFormatter.string(from: amount)
+        return sign + " " + plainAmount
     }
 }

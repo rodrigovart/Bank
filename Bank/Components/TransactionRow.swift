@@ -26,15 +26,15 @@ struct TransactionRow: View {
             installment,
             transaction.isPending ? "Pendente" : nil,
             transaction.billID != nil ? "Conta fixa" : nil,
-            // Na fatura e na transferência, o próprio nome já diz. Aqui foi a pessoa que tirou.
-            transaction.purpose == .regular && !transaction.countsInTotals ? "Fora das somas" : nil,
+            // Na fatura e na transferência, o próprio nome já diz. Aqui foi a pessoa que tirou, ou é outra moeda.
+            transaction.purpose == .regular && (!transaction.countsInTotals || transaction.isForeign) ? "Fora das somas" : nil,
         ].compactMap { $0 }
     }
 }
 
 extension Transaction {
     /// Para o VoiceOver: diz se entrou ou saiu, em vez de depender do sinal.
-    var spokenAmount: String { "\(kind.rawValue) de \(CurrencyFormatter.string(from: amount))" }
+    var spokenAmount: String { "\(kind.rawValue) de \(plainAmount)" }
 
     var icon: BankIcon {
         switch visiblePurpose {
