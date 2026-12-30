@@ -44,6 +44,23 @@ final class FetchTests: XCTestCase {
         XCTAssertTrue(server.requests.isEmpty)
     }
 
+    func testABodyThatCannotBeWrittenNeverLeaves() async throws {
+        struct Broken: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                throw EncodingError.invalidValue("saldo secreto", .init(codingPath: [], debugDescription: ""))
+            }
+        }
+        let server = FakeServer(status: 204)
+        let fetch = try server.fetch()
+        await assertFails(.invalidRequest(status: nil)) {
+            try await fetch("/v1/categories") {
+                $0.method = .post
+                $0.body = Broken()
+            }
+        }
+        XCTAssertTrue(server.requests.isEmpty)
+    }
+
     func testWithoutAKeyOnlyPairingGoesOut() async throws {
         let server = FakeServer(json: #"{"month": "2026-12"}"#)
         let fetch = try server.fetch(key: nil)

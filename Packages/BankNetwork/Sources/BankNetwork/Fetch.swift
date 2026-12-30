@@ -110,7 +110,11 @@ public struct Fetch: Sendable {
         request.httpMethod = options.method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body = options.body {
-            request.httpBody = try JSONEncoder().encode(body)
+            do {
+                request.httpBody = try JSONEncoder().encode(body)
+            } catch {
+                throw FetchError.invalidRequest(status: nil)
+            }
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         if options.sendsDeviceKey {
