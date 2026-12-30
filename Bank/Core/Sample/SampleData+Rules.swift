@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// O que cada mudança faz nos dados de exemplo. Nenhuma destas funções espera: ou muda tudo, ou falha.

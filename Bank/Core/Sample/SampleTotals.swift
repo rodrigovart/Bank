@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 // As contas que o servidor faz e manda prontas. Aqui elas servem só aos dados de exemplo.

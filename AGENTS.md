@@ -21,12 +21,12 @@ Procure nesta ordem:
 ## Arquitetura
 
 ```
-Features (View → ViewModel) → contratos em Core/Services ← Core/BFF
+Features (View → ViewModel) → contratos no BankCore ← Core/BFF
 ```
 
 - **View** só mostra estado e repassa ações. Não tem regra de negócio nem acessa repositório.
 - **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI.
-- **Core/Models** são structs e enums simples. Não importam SwiftUI.
+- **BankCore** (`Packages/BankCore`) tem o que todas as telas usam: modelos, que são structs e enums simples, contratos e textos de moeda e data. Não conhece SwiftUI, rede nem o app. O que só uma tela usa fica com ela. Mudança no que entra nele atualiza o [README](Packages/BankCore/README.md) do pacote.
 - **Core/Sample** responde às telas quando não há servidor: demonstração e testes de interface. Os dados são inventados e só existem na memória. As contas que o servidor faz, como o orçamento, ficam só ali.
 - **Core/BFF** é o único lugar que conhece caminho, JSON e centavos do Bank-BFF. Os tipos de `BFF` não chegam a uma tela. O contrato daqui muda junto com o de lá, e as respostas em `BankTests/Fixtures` são gravadas do servidor com dados inventados, nunca escritas à mão nem copiadas de dado real.
 - **Core/Device** é o único lugar que usa o Keychain. A chave do aparelho só existe ali e na memória do `DeviceSession`, que a esquece quando o app sai da tela. Quem confere a pessoa é o sistema, ao entregar a chave.

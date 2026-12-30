@@ -1,3 +1,4 @@
+import BankCore
 import BankNetwork
 import XCTest
 @testable import Bank

@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// Dados fictícios, só na memória: para conhecer o app sem um servidor, e para os testes de interface.

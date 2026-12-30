@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 enum BillEditResult: Equatable {

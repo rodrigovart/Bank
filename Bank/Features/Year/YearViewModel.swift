@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// Os últimos 12 meses, e qual mês e categoria a pessoa está olhando.

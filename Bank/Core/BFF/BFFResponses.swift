@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// O contrato com o Bank-BFF, campo a campo. Muda junto com `src/routes/schemas.ts` de lá.
