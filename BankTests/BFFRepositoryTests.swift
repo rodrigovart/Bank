@@ -247,6 +247,18 @@ final class BFFRepositoryTests: XCTestCase {
         XCTAssertFalse(overview.isIncomplete)
     }
 
+    /// Sem a sugestão, não falta nada que a pessoa espere ver. Sem os bancos ou as categorias, faltam nomes.
+    func testOnlyTheMissingNamesAreTold() async throws {
+        for (missing, isIncomplete) in [("suggestion", false), ("banks", true), ("categories", true)] {
+            let server = BFFServerStub(status: 200, data: Data("""
+            {"month": "2026-12", "pending": [], "paid": [], "pendingTotalCents": 0, "totalCents": 0, "suggestion": null,
+             "missing": ["\(missing)"]}
+            """.utf8))
+            let overview = try await BFFRepository(client: server.client()).fetchBillsOverview()
+            XCTAssertEqual(overview.isIncomplete, isIncomplete, missing)
+        }
+    }
+
     func testABillInAnotherCurrencyStaysOutOfTheTotals() {
         var foreign = RecurringBill.sample("Nuvem", 9)
         foreign.currency = "USD"
