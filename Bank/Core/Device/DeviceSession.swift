@@ -15,7 +15,9 @@ final class DeviceSession: Sendable {
 
     private let vault: any DeviceKeyVault
     private let state = OSAllocatedUnfairLock(initialState: State())
-    private let revoked = OSAllocatedUnfairLock(initialState: false)
+    /// Trava de quem troca a chave, na memória e no Keychain: apagar a antiga não pode se misturar com guardar a nova.
+    /// Dentro dela fica se foi o servidor que recusou a última chave.
+    private let pairing = OSAllocatedUnfairLock(initialState: false)
     private let broadcaster = ChangeBroadcaster()
 
     init(vault: any DeviceKeyVault) {
@@ -27,7 +29,7 @@ final class DeviceSession: Sendable {
     func isPaired() throws -> Bool { try vault.hasKey() }
 
     /// O servidor recusou a chave que estava aqui, e não foi a pessoa que desconectou.
-    var wasRevoked: Bool { revoked.withLock { $0 } }
+    var wasRevoked: Bool { pairing.withLock { $0 } }
 
     /// Avisa quando o aparelho é pareado ou deixa de ser.
     func pairingChanges() -> AsyncStream<Void> { broadcaster.stream() }
@@ -46,25 +48,36 @@ final class DeviceSession: Sendable {
     }
 
     func pair(with key: String) throws {
-        try vault.save(key)
-        state.withLock { $0 = State(key: key, generation: $0.generation + 1) }
-        revoked.withLock { $0 = false }
+        try pairing.withLock { wasRevoked in
+            try vault.save(key)
+            state.withLock { $0 = State(key: key, generation: $0.generation + 1) }
+            wasRevoked = false
+        }
         broadcaster.send()
     }
 
     /// Apaga a chave deste aparelho. No servidor, ela continua até ser cancelada lá.
     func forget() throws {
-        lock()
-        try vault.delete()
+        try pairing.withLock { _ in try eraseKey() }
         broadcaster.send()
     }
 
     /// O servidor não aceita mais esta chave: ela não serve para nada.
     /// Uma resposta atrasada não pode apagar a chave nova de quem já pareou de novo.
     func revoke(_ key: String) throws {
-        guard state.withLock({ $0.key == key }) else { return }
-        revoked.withLock { $0 = true }
-        try forget()
+        let wasErased = try pairing.withLock { wasRevoked in
+            guard state.withLock({ $0.key == key }) else { return false }
+            wasRevoked = true
+            try eraseKey()
+            return true
+        }
+        if wasErased { broadcaster.send() }
+    }
+
+    /// Só com `pairing` travado.
+    private func eraseKey() throws {
+        lock()
+        try vault.delete()
     }
 
     func lock() {

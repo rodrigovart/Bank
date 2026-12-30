@@ -122,6 +122,21 @@ final class DeviceSessionTests: XCTestCase {
         XCTAssertFalse(session.wasRevoked)
     }
 
+    /// A recusa da chave antiga e o novo pareamento ao mesmo tempo, em qualquer ordem: a nova sempre fica.
+    func testARefusalAtTheSameTimeAsAPairingKeepsTheNewKey() async throws {
+        for _ in 0..<500 {
+            let vault = DeviceKeyVaultStub()
+            let session = DeviceSession(vault: vault)
+            try session.pair(with: "antiga")
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { try? session.revoke("antiga") }
+                group.addTask { try? session.pair(with: "nova") }
+            }
+            XCTAssertEqual(vault.key, "nova")
+            XCTAssertFalse(session.wasRevoked)
+        }
+    }
+
     func testOnlyWhoLostTheKeyIsToldWhy() async throws {
         let session = DeviceSession(vault: DeviceKeyVaultStub())
         let client = try BFFServerStub().client()
