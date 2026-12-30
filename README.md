@@ -2,27 +2,21 @@
 
 [![CI](https://github.com/rodrigovart/Bank/actions/workflows/ci.yml/badge.svg)](https://github.com/rodrigovart/Bank/actions/workflows/ci.yml)
 
-Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais de um banco digital, do saldo ao comprovante do Pix.
+Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e cartões e mostra para onde o dinheiro foi.
 
-> **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhuma transação é processada e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
+> **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhum dinheiro é movimentado e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
 
 <p>
   <img src="docs/images/inicio.png" width="19%" alt="Tela do mês com o saldo, as entradas, os gastos e o saldo nos bancos">
-  <img src="docs/images/pix-revisao.png" width="19%" alt="Revisão do Pix antes do envio">
-  <img src="docs/images/pix-comprovante.png" width="19%" alt="Comprovante do Pix">
+  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo do mês e filtro por banco">
+  <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
-  <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura, limite e bloqueio">
+  <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura e limite">
 </p>
 <p>
-  <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo do mês e filtro por banco">
   <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
   <img src="docs/images/inicio-azul.png" width="19%" alt="Tela inicial com a paleta azul">
-  <img src="docs/images/cartoes-roxo.png" width="19%" alt="Cartões com a paleta roxa no modo escuro">
-  <img src="docs/images/credito-laranja.png" width="19%" alt="Simulação de crédito com a paleta laranja">
-</p>
-<p>
   <img src="docs/images/contas-fixas.png" width="19%" alt="Contas fixas do mês, com o que falta pagar e uma sugestão">
-  <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
   <img src="docs/images/ano.png" width="19%" alt="Últimos 12 meses, com o saldo dos meses fechados e as entradas e os gastos de cada um">
   <img src="docs/images/gastos-por-conta.png" width="19%" alt="Gastos do mês em cada conta e cartão">
 </p>
@@ -34,19 +28,17 @@ Banco simulado em SwiftUI: um app de portfólio iOS com as jornadas principais d
 - **Contas fixas:** o que falta pagar no mês e quando vence. O app marca sozinho a que aparece no Extrato com o mesmo nome e pergunta sobre um gasto que se repete
 - **Orçamento:** quanto ainda dá para gastar no mês e por dia, já separando as contas fixas a pagar, e como está cada categoria
 - **Ano:** entradas e gastos dos últimos 12 meses, no total ou de uma categoria, com a média dos meses fechados
-- **Pix:** chave, valor, revisão, confirmação com Face ID e comprovante para compartilhar
 - **Extrato:** transações do mês escolhido, por dia, com busca em todos os meses, filtro e os gastos por categoria ou por conta e cartão
 - **Várias contas:** cada transação mostra a conta ou o cartão de onde saiu, e o Extrato filtra por banco
 - **Categorias:** 15 para começar, cada uma com seu ícone. Em Ajustes, dá para criar, mudar, pôr um limite por mês e apagar sem perder lançamentos
 - **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas
 - **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
-- **Cartões:** cartão físico e virtual, fatura, limite e bloqueio
-- **Crédito:** simulação de consignado com parcela e total (tabela Price)
+- **Cartões:** fatura atual e quanto do limite já foi usado
 - **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
 - **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
-Um Pix enviado muda o saldo e o extrato na hora, e tudo continua lá depois de fechar o app. O app funciona com VoiceOver e com a maior letra do sistema.
+O app só mostra o que está nos bancos: não move dinheiro nem muda cartão. Ele funciona com VoiceOver e com a maior letra do sistema.
 
 ## Novidades da 0.2.0
 
@@ -85,12 +77,12 @@ MVVM com camadas separadas. As telas dependem do contrato `BankRepository`, nunc
 Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
-│   ├── Models/           # Conta, transação, cartão, chave Pix
-│   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como PixRepository
+│   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
+│   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como BillRepository
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Pix, Statement, TransactionDetail, NewTransaction, Bills, Budget, Cards, Credit, Settings, Categories
+├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Cards, Settings, Categories
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
@@ -102,10 +94,9 @@ Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rod
 
 | Decisão | Motivo |
 |---|---|
-| Repositório é um `ModelActor` | A checagem do saldo e o débito acontecem sem interrupção: dois Pix simultâneos nunca gastam o mesmo dinheiro |
+| Repositório é um `ModelActor` | Conferir e gravar acontecem sem interrupção: dois toques ao mesmo tempo não pagam a mesma conta fixa duas vezes |
 | Dinheiro salvo em centavos inteiros | O SQLite guarda decimais como ponto flutuante |
 | Repositório avisa quando algo muda (`changes()`) | Cada tela se atualiza sozinha, sem conhecer as outras |
-| `PixKey` só existe se for válida | A validação acontece uma vez, na entrada, com os dígitos verificadores do CPF |
 | Testes usam o repositório real em memória | As regras testadas são as mesmas que rodam no app |
 
 O plano completo está em [docs/plans](docs/plans/2026-12-24-evolucao-bank.md).
@@ -124,11 +115,9 @@ O comando gera o `Bank.xcodeproj` e já o abre no Xcode. Para só gerar, use `CI
 
 Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cmd + U` roda os testes.
 
-Para testar o Pix, use uma chave como `ana@email.com` ou `123.456.789-09`. No simulador sem Face ID cadastrado, a confirmação é automática; para ver o fluxo com biometria, ative *Features > Face ID > Enrolled*.
-
 ## Stack
 
-Swift 6, SwiftUI, SwiftData, LocalAuthentication, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
@@ -151,14 +140,13 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 ## Roadmap
 
 - [x] Persistência com SwiftData
-- [x] Biometria para confirmar o Pix
 - [x] CI com GitHub Actions
 - [x] Modo escuro e cores à escolha
 - [x] Design system em repositório próprio
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
-- [ ] Backend próprio e BFF, os dois em Node com TypeScript e em repositórios separados, consumidos por um `RemoteBankRepository`
+- [ ] Dados pelo [Bank-BFF](https://github.com/rodrigovart/Bank-BFF) e pela [Bank-API](https://github.com/rodrigovart/Bank-API), sem banco de dados no app
 
 ## Autor
 

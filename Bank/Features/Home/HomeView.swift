@@ -12,7 +12,6 @@ struct HomeView: View {
     @State private var isShowingBills = false
     @State private var isShowingYear = false
     @State private var isShowingSpending = false
-    @State private var isShowingPix = false
     @State private var isShowingInvestments = false
     @State private var notice: BankNotice?
 
@@ -45,9 +44,6 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $isShowingSpending) {
                 if let overview = viewModel.overview { SpendingView(summary: overview.summary) }
-            }
-            .sheet(isPresented: $isShowingPix) {
-                PixView(viewModel: container.makePixViewModel())
             }
             .bottomSheet(isPresented: $isShowingInvestments) { investmentsSheet }
         }
@@ -85,7 +81,7 @@ struct HomeView: View {
             BankQuickAction(title: "Lançar", icon: .add, isProminent: true) { isAddingTransaction = true }
             BankQuickAction(title: "Contas fixas", icon: .recurring) { isShowingBills = true }
             BankQuickAction(title: "Ano", icon: .chart) { isShowingYear = true }
-            BankQuickAction(title: "Pix", icon: .transfer) { isShowingPix = true }
+            BankQuickAction(title: "Faturas", icon: .card) { onSelectTab(.cards) }
         }
     }
 

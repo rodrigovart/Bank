@@ -33,13 +33,6 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
-    func testSendingPixWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        try await assertFast(within: .milliseconds(100), "Enviar um Pix") {
-            _ = try await repository.sendPix(to: .ana, amount: 1)
-        }
-    }
-
     func testCorrectingATransactionWithYearsOfHistory() async throws {
         let repository = try makeRepository()
         let id = try XCTUnwrap(Self.history.last).id

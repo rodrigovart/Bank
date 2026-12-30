@@ -4,7 +4,7 @@ import SwiftUI
 /// Cobre o app quando ele vai para segundo plano: o iOS guarda uma imagem da tela para o seletor
 /// de apps, e ela mostraria saldo, agência e conta a quem pegasse o aparelho.
 ///
-/// Usa uma janela própria porque uma view na raiz ficaria embaixo das sheets, como a do Pix. E usa as
+/// Usa uma janela própria porque uma view na raiz ficaria embaixo das folhas que o app abre. E usa as
 /// notificações do UIKit, em vez do `scenePhase`, porque o iOS tira a imagem logo depois delas.
 @MainActor
 final class PrivacyShield: NSObject {

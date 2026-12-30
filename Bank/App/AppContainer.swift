@@ -6,15 +6,13 @@ import os
 /// real, basta trocar a implementação aqui, sem tocar nas Features.
 @MainActor
 final class AppContainer: ObservableObject {
-    typealias Repository = BankRepository & PixRepository & CardRepository & CategoryRepository
-        & TransactionRepository & NewTransactionRepository & BillRepository
+    typealias Repository = BankRepository & CategoryRepository & TransactionRepository
+        & NewTransactionRepository & BillRepository
 
     private let repository: any Repository
-    private let authenticator: UserAuthenticator
 
-    init(repository: any Repository, authenticator: UserAuthenticator) {
+    init(repository: any Repository) {
         self.repository = repository
-        self.authenticator = authenticator
     }
 
     convenience init() {
@@ -24,11 +22,11 @@ final class AppContainer: ObservableObject {
             if let domain = Bundle.main.bundleIdentifier {
                 UserDefaults.standard.removePersistentDomain(forName: domain)
             }
-            self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero), authenticator: AutomaticApproval())
+            self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero))
             return
         }
         #endif
-        self.init(repository: Self.makeLocalRepository(), authenticator: DeviceAuthenticator())
+        self.init(repository: Self.makeLocalRepository())
     }
 
     func makeHomeViewModel() -> HomeViewModel {
@@ -39,16 +37,8 @@ final class AppContainer: ObservableObject {
         StatementViewModel(repository: repository)
     }
 
-    func makePixViewModel() -> PixViewModel {
-        PixViewModel(repository: repository, authenticator: authenticator)
-    }
-
     func makeCardsViewModel() -> CardsViewModel {
-        CardsViewModel(repository: repository, authenticator: authenticator)
-    }
-
-    func makeCreditViewModel() -> CreditSimulatorViewModel {
-        CreditSimulatorViewModel()
+        CardsViewModel(repository: repository)
     }
 
     func makeCategoriesViewModel() -> CategoriesViewModel {
@@ -102,10 +92,3 @@ final class AppContainer: ObservableObject {
         }
     }
 }
-
-#if DEBUG
-/// Só para os testes de interface, que não conseguem usar o Face ID.
-private struct AutomaticApproval: UserAuthenticator {
-    func authenticate(reason: String) async throws {}
-}
-#endif

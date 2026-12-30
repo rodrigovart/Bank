@@ -10,7 +10,8 @@ final class OldStoreTests: XCTestCase {
         try writeOldStore(at: url, transactions: [Old.TransactionRecord(id: purchase)])
 
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: url))
-        let account = try await repository.fetchAccount()
+        let accounts = try await repository.fetchAccounts()
+        let account = try XCTUnwrap(accounts.first)
         let transactions = try await repository.fetchTransactions()
         let cards = try await repository.fetchCards()
 
@@ -52,11 +53,6 @@ final class OldStoreTests: XCTestCase {
         try await repository.setBill(id: bill.id, isPaid: true)
         let paid = try await repository.fetchTransactions().first { $0.billID == bill.id }
         XCTAssertEqual(paid?.title, bill.name)
-
-        let sent = try await repository.sendPix(to: .ana, amount: 23)
-        let after = try await repository.fetchAccount()
-        XCTAssertEqual(sent.source, account.source)
-        XCTAssertEqual(after.balance, Decimal(string: "100.45"))
     }
 
     /// Até a 0.0.1, a transação guardava o nome da categoria mostrado na tela.
@@ -146,7 +142,7 @@ private enum Old {
         var holderName = "TESTE"
         var invoiceInCents = 0
         var availableLimitInCents = 0
-        var isBlocked = false
+        var isBlocked = true
 
         init() {}
     }

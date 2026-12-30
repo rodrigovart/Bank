@@ -16,7 +16,7 @@ final class AccountRecord {
     var balanceInCents: Int
     var creditLimitInCents: Int
     var institution: String = "Bank"
-    /// A conta do próprio Bank, de onde sai o Pix. Antes das várias contas, só ela existia.
+    /// A conta do próprio Bank. Antes das várias contas, só ela existia.
     var isMain: Bool = true
 
     init(_ account: Account, isMain: Bool) {
@@ -59,7 +59,7 @@ final class TransactionRecord {
     var installmentTotal: Int?
     var isPending: Bool = false
     var countsInTotalsChoice: Bool?
-    /// O identificador no banco, que só vale junto com `sourceID`. `nil` no que nasceu no app, como um Pix ou um lançamento à mão.
+    /// O identificador no banco, que só vale junto com `sourceID`. `nil` no que nasceu no app, como um lançamento à mão.
     var externalID: String?
     var isManual: Bool = false
     /// A conta fixa que este lançamento pagou.
@@ -259,7 +259,6 @@ final class CardRecord {
     var holderName: String
     var invoiceInCents: Int
     var availableLimitInCents: Int
-    var isBlocked: Bool
     var institution: String = "Bank"
 
     init(_ card: PaymentCard) {
@@ -270,7 +269,6 @@ final class CardRecord {
         holderName = card.holderName
         invoiceInCents = card.invoiceAmount.cents
         availableLimitInCents = card.availableLimit.cents
-        isBlocked = card.isBlocked
     }
 
     var model: PaymentCard {
@@ -281,8 +279,7 @@ final class CardRecord {
             lastDigits: lastDigits,
             holderName: holderName,
             invoiceAmount: Decimal(cents: invoiceInCents),
-            availableLimit: Decimal(cents: availableLimitInCents),
-            isBlocked: isBlocked
+            availableLimit: Decimal(cents: availableLimitInCents)
         )
     }
 }

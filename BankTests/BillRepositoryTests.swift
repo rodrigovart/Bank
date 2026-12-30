@@ -15,7 +15,7 @@ final class BillRepositoryTests: XCTestCase {
     func testPayingAddsTheExpenseAndUndoingRemovesIt() async throws {
         let bill = RecurringBill.sample(source: main)
         try await repository.addBill(bill)
-        let balance = try await repository.fetchAccount().balance
+        let accounts = try await repository.fetchAccounts()
         let before = try await repository.fetchTransactions()
 
         try await repository.setBill(id: bill.id, isPaid: true)
@@ -29,8 +29,8 @@ final class BillRepositoryTests: XCTestCase {
         XCTAssertEqual(payment.source, main)
         XCTAssertTrue(payment.isManual)
         XCTAssertTrue(payment.countsInTotals)
-        let balanceAfter = try await repository.fetchAccount().balance
-        XCTAssertEqual(balanceAfter, balance, "Só o banco muda o saldo")
+        let accountsAfter = try await repository.fetchAccounts()
+        XCTAssertEqual(accountsAfter, accounts, "Só o banco muda o saldo")
 
         try await repository.setBill(id: bill.id, isPaid: false)
         let after = try await repository.fetchTransactions()

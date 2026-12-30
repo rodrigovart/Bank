@@ -12,7 +12,7 @@ enum SeedData {
         creditLimit: 8_000
     )
 
-    /// De outro banco: o Pix sai sempre da conta principal.
+    /// De outro banco.
     static let secondAccount = Account(
         id: UUID(),
         institution: "Banco Horizonte",
@@ -24,8 +24,8 @@ enum SeedData {
     )
 
     static let cards = [
-        PaymentCard(id: UUID(), institution: "Bank", type: .physical, lastDigits: "4825", holderName: "RODRIGO VART", invoiceAmount: 1_284.30, availableLimit: 6_715.70, isBlocked: false),
-        PaymentCard(id: UUID(), institution: "Bank", type: .virtual, lastDigits: "9012", holderName: "RODRIGO VART", invoiceAmount: 0, availableLimit: 8_000, isBlocked: false),
+        PaymentCard(id: UUID(), institution: "Bank", type: .physical, lastDigits: "4825", holderName: "RODRIGO VART", invoiceAmount: 1_284.30, availableLimit: 6_715.70),
+        PaymentCard(id: UUID(), institution: "Bank", type: .virtual, lastDigits: "9012", holderName: "RODRIGO VART", invoiceAmount: 0, availableLimit: 8_000),
     ]
 
     static let bills = [

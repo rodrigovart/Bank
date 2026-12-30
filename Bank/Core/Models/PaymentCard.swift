@@ -13,7 +13,6 @@ struct PaymentCard: Identifiable, Equatable {
     let holderName: String
     var invoiceAmount: Decimal
     var availableLimit: Decimal
-    var isBlocked: Bool
 
     var source: TransactionSource {
         TransactionSource(id: id, kind: .card, institution: institution)
