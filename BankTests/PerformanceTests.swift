@@ -1,6 +1,9 @@
 import BankCore
+import BankTestSupport
 import XCTest
 @testable import Bank
+@testable import BankSample
+@testable import BankTransactions
 
 /// Tempo das operações com anos de histórico.
 ///

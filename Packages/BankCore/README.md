@@ -21,6 +21,7 @@ O que todas as telas do Bank usam: os modelos, os contratos e os textos de moeda
 - O que o app usa precisa ser `public`. Uma struct precisa também do `init` escrito: o Swift só cria o automático para dentro do módulo.
 - Uma propriedade nova com valor padrão entra no `init` com o mesmo padrão. Sem isso, quem cria não consegue preenchê-la.
 - Tipo público precisa dizer que é `Sendable`: fora do módulo, o Swift não descobre sozinho.
+- `BankSample` é o app sem servidor: dados inventados, só na memória, e as contas que o servidor faria. Os testes dos módulos também o usam.
 - Os exemplos e dublês de teste que mais de um módulo usa ficam em `BankTestSupport`. O app não o inclui.
 - O SwiftUI também tem um `Transaction`. Quem importa os dois declara `typealias Transaction = BankCore.Transaction` uma vez no módulo.
 

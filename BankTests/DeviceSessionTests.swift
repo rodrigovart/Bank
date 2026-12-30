@@ -3,6 +3,7 @@ import BankNetwork
 import BankTestSupport
 import XCTest
 @testable import Bank
+@testable import BankSettings
 
 @MainActor
 final class DeviceSessionTests: XCTestCase {

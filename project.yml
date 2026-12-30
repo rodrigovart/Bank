@@ -35,9 +35,10 @@ targets:
           - "**/*.md"
     dependencies:
       - package: BankCore
+        products: [BankCore, BankSample]
       - package: BankDesignSystem
       - package: BankFeatures
-        products: [BankBills, BankComponents]
+        products: [BankHome, BankTransactions, BankBills, BankBudget, BankCategories, BankYear, BankBanks, BankSettings]
       - package: BankNetwork
     settings:
       base:
@@ -53,7 +54,15 @@ targets:
       testTargets:
         - BankTests
         - package: BankCore/BankCoreTests
+        - package: BankCore/BankSampleTests
+        - package: BankFeatures/BankComponentsTests
+        - package: BankFeatures/BankHomeTests
+        - package: BankFeatures/BankTransactionsTests
         - package: BankFeatures/BankBillsTests
+        - package: BankFeatures/BankBudgetTests
+        - package: BankFeatures/BankCategoriesTests
+        - package: BankFeatures/BankYearTests
+        - package: BankFeatures/BankBanksTests
         - package: BankNetwork/BankNetworkTests
         - BankUITests
     info:

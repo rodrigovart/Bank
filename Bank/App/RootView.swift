@@ -1,4 +1,5 @@
 import BankDesignSystem
+import BankSettings
 import SwiftUI
 
 enum AppTab: Hashable {
@@ -14,9 +15,8 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if container.needsConnection, let connection = container.makeConnectionViewModel() {
-                // Sem a chave, nenhuma aba teria o que mostrar.
-                NavigationStack { ConnectionView(viewModel: connection) }
+            if let connection = container.makeRequiredConnectionView() {
+                NavigationStack { connection }
             } else {
                 tabs
             }
@@ -29,19 +29,19 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $selectedTab) {
-            HomeView(viewModel: container.makeHomeViewModel(), onSelectTab: { selectedTab = $0 })
+            container.makeHomeView(onShowBanks: { selectedTab = .banks })
                 .tabItem { tabLabel("Mês", icon: .home) }
                 .tag(AppTab.home)
 
-            StatementView(viewModel: container.makeStatementViewModel())
+            container.makeStatementView()
                 .tabItem { tabLabel("Extrato", icon: .statement) }
                 .tag(AppTab.statement)
 
-            BudgetView(viewModel: container.makeBudgetViewModel())
+            container.makeBudgetView()
                 .tabItem { tabLabel("Orçamento", icon: .budget) }
                 .tag(AppTab.budget)
 
-            BanksView(viewModel: container.makeBanksViewModel())
+            container.makeBanksView()
                 .tabItem { tabLabel("Bancos", icon: .bank) }
                 .tag(AppTab.banks)
         }
