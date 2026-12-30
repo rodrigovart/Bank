@@ -12,6 +12,11 @@ struct SettingsView: View {
                 NavigationLink { CategoriesView(viewModel: container.makeCategoriesViewModel()) } label: {
                     BankListRow("Categorias", subtitle: "Nome, ícone e limite por mês", icon: .tag)
                 }
+                if let connection = container.makeConnectionViewModel() {
+                    NavigationLink { ConnectionView(viewModel: connection) } label: {
+                        BankListRow("Seus dados", subtitle: "Conectar este iPhone ao servidor", icon: .bank)
+                    }
+                }
             }
 
             Section {

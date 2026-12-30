@@ -37,6 +37,11 @@ final class AccessibilityUITests: UITestCase {
         try audit()
     }
 
+    func testConnection() throws {
+        openConnection()
+        try audit(above: app.buttons["Conectar"])
+    }
+
     func testNewTransaction() throws {
         app.buttons["Lançar"].tap()
         let save = app.buttons["Salvar lançamento"]

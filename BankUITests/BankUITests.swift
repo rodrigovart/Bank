@@ -466,6 +466,30 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(element.exists, "Não apareceu ao rolar: \(element)")
     }
 
+    func testThePhoneCanBeConnectedAndDisconnected() {
+        openConnection()
+        capture("conectar")
+        let code = app.textFields["Código"]
+        code.tap()
+        code.typeText("ERRADO\n")
+        XCTAssertTrue(app.staticTexts["Código errado ou vencido. Gere outro."].waitForExistence(timeout: 5))
+        capture("conectar-codigo-recusado")
+
+        code.tap()
+        code.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "ABCD-EFGH-JKMN\n")
+        XCTAssertTrue(app.staticTexts["iPhone conectado"].waitForExistence(timeout: 5))
+        app.buttons["Conferir conexão"].tap()
+        XCTAssertTrue(app.staticTexts["Conexão funcionando"].waitForExistence(timeout: 5))
+        capture("conectado")
+
+        app.buttons["Desconectar este iPhone"].tap()
+        let confirm = app.buttons["Desconectar"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("desconectar")
+        confirm.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+    }
+
     func testAppearanceAndColorCanBeChangedInSettings() {
         let settings = app.buttons["Ajustes"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))

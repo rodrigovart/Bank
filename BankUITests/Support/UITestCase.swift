@@ -73,6 +73,13 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.buttons[restaurants].waitForExistence(timeout: 5))
     }
 
+    func openConnection() {
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
+        tap(link, toOpen: app.navigationBars["Seus dados"])
+        XCTAssertTrue(app.textFields["Código"].waitForExistence(timeout: 5))
+    }
+
     func openBills() {
         tap(app.buttons["Contas fixas"], toOpen: app.navigationBars["Contas fixas"])
         XCTAssertTrue(app.staticTexts["A pagar"].waitForExistence(timeout: 5))
