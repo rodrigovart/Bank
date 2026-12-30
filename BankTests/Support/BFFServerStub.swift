@@ -24,7 +24,7 @@ final class BFFServerStub: Sendable {
 
     var requests: [URLRequest] { received.withLock { $0 } }
 
-    func client() throws -> BankClient {
+    func client(deviceKey: @escaping Fetch.DeviceKey = { "chave-falsa" }) throws -> BankClient {
         guard let url = URL(string: "https://bff.exemplo") else { throw URLError(.badURL) }
         let fetch = try Fetch(baseURL: url, transport: { [self] request in
             received.withLock { $0.append(request) }
@@ -32,7 +32,7 @@ final class BFFServerStub: Sendable {
                 throw URLError(.badServerResponse)
             }
             return (data, response)
-        }, deviceKey: { "chave-falsa" })
+        }, deviceKey: deviceKey)
         return BankClient(fetch: fetch)
     }
 }

@@ -19,3 +19,6 @@ DerivedData/
 .qa/
 /report/
 BankUITests/Exploration/
+
+# Endereço do Bank-BFF de cada um (veja Config/Local.xcconfig.example)
+Config/Local.xcconfig

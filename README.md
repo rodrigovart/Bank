@@ -80,10 +80,11 @@ Bank/
 │   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
 │   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como BillRepository
 │   ├── BFF/              # As rotas do Bank-BFF: uma função por rota e o que vai e volta em cada uma
+│   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Cards, Settings, Categories
+├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Cards, Settings, Categories, Connection
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
@@ -116,6 +117,17 @@ xcodegen
 ```
 
 O comando gera o `Bank.xcodeproj` e já o abre no Xcode. Para só gerar, use `CI=1 xcodegen`.
+
+### Conectar ao servidor (opcional)
+
+Sem isto, o app abre normalmente e não mostra a opção de conectar.
+
+1. Copie `Config/Local.xcconfig.example` para `Config/Local.xcconfig` e ponha o endereço do seu [Bank-BFF](https://github.com/rodrigovart/Bank-BFF). O Git ignora esse arquivo.
+2. Rode `xcodegen` e abra o app.
+3. No servidor, gere um código com `npm run pair`.
+4. No app, abra **Ajustes → Seus dados** e digite o código. Ele vale por 10 minutos e só uma vez.
+
+A chave fica no Keychain deste iPhone, liberada por Face ID ou pelo código do aparelho. Quando o app sai da tela, ela sai da memória.
 
 Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cmd + U` roda os testes.
 

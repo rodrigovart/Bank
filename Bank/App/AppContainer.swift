@@ -1,5 +1,7 @@
+import BankNetwork
 import Foundation
 import os
+import UIKit
 
 /// Composition root: resolve as dependências do app em um só lugar.
 /// Todas as telas recebem o mesmo repositório; para plugar uma API
@@ -10,9 +12,12 @@ final class AppContainer: ObservableObject {
         & NewTransactionRepository & BillRepository
 
     private let repository: any Repository
+    /// `nil` sem um servidor configurado.
+    private let connection: BFFConnectionService?
 
-    init(repository: any Repository) {
+    init(repository: any Repository, connection: BFFConnectionService? = nil) {
         self.repository = repository
+        self.connection = connection
     }
 
     convenience init() {
@@ -22,11 +27,29 @@ final class AppContainer: ObservableObject {
             if let domain = Bundle.main.bundleIdentifier {
                 UserDefaults.standard.removePersistentDomain(forName: domain)
             }
-            self.init(repository: Self.makeLocalRepository(inMemory: true, latency: .zero))
+            self.init(
+                repository: Self.makeLocalRepository(inMemory: true, latency: .zero),
+                connection: URL(string: "https://bff.exemplo").flatMap {
+                    Self.makeConnection(to: $0, vault: MemoryVault(), transport: DemoServer.transport)
+                }
+            )
             return
         }
         #endif
-        self.init(repository: Self.makeLocalRepository())
+        self.init(
+            repository: Self.makeLocalRepository(),
+            connection: BFFAddress.url().flatMap { Self.makeConnection(to: $0, vault: KeychainVault(server: $0)) }
+        )
+    }
+
+    /// Esquece a chave que estava na memória: na volta, a pessoa se identifica de novo.
+    func lock() {
+        connection?.session.lock()
+    }
+
+    /// `nil` sem um servidor configurado: não há a que se conectar.
+    func makeConnectionViewModel() -> ConnectionViewModel? {
+        connection.map(ConnectionViewModel.init)
     }
 
     func makeHomeViewModel() -> HomeViewModel {
@@ -71,6 +94,20 @@ final class AppContainer: ObservableObject {
 
     func makeYearViewModel() -> YearViewModel {
         YearViewModel(repository: repository)
+    }
+
+    private static func makeConnection(
+        to server: URL, vault: any DeviceKeyVault, transport: @escaping Fetch.Transport = Fetch.liveTransport
+    ) -> BFFConnectionService? {
+        let session = DeviceSession(vault: vault)
+        do {
+            let fetch = try Fetch(baseURL: server, transport: transport) { try await session.deviceKey() }
+            return BFFConnectionService(client: BankClient(fetch: fetch), session: session, deviceName: UIDevice.current.model)
+        } catch {
+            Logger(subsystem: "com.rodrigovart.Bank", category: "network")
+                .error("O endereço do servidor não é aceito: \(error)")
+            return nil
+        }
     }
 
     private static func makeLocalRepository(

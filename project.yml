@@ -14,6 +14,9 @@ packages:
     revision: 0a9ac8abcd874f41f18abd4d18709498b57afc08 # 0.7.0
   BankNetwork:
     path: Packages/BankNetwork
+configFiles:
+  Debug: Config/Bank.xcconfig
+  Release: Config/Bank.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -49,6 +52,9 @@ targets:
         CFBundleDisplayName: Bank
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Vazio sem o Config/Local.xcconfig.
+        BFFBaseURL: $(BFF_URL)
+        NSFaceIDUsageDescription: O Face ID protege o acesso aos seus dados.
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:

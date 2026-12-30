@@ -29,6 +29,8 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **Core/BFF** é o único lugar que conhece caminho, JSON e centavos do Bank-BFF. Os tipos de `BFF` não chegam a uma tela. O contrato daqui muda junto com o de lá, e as respostas em `BankTests/Fixtures` são gravadas do servidor com dados inventados, nunca escritas à mão nem copiadas de dado real.
+- **Core/Device** é o único lugar que usa o Keychain. A chave do aparelho só existe ali e na memória do `DeviceSession`, que a esquece quando o app sai da tela. Quem confere a pessoa é o sistema, ao entregar a chave.
+- O endereço do servidor vem de `Config/Local.xcconfig`, que não entra no repositório. Endereço escrito no código, em teste ou em documento é bloqueio.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
 - **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
 - **BankNetwork** (`Packages/BankNetwork`) é o único lugar que usa `URLSession`. Ele não conhece telas nem modelos do app. Mudança nele atualiza o [README](Packages/BankNetwork/README.md) do pacote.
