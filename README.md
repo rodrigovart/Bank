@@ -34,9 +34,9 @@ Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e ca
 - **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas
 - **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
-- **Bancos:** as contas e os cartões de cada um, a próxima fatura, quanto do limite já foi usado e quando os dados chegaram
+- **Bancos:** um cartão com a cor e o logo de cada um, com as contas, os cartões, a próxima fatura, quanto do limite já foi usado e quando os dados chegaram
 - **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
-- **Seus dados no seu servidor:** o app lê e grava no Bank-BFF. No iPhone fica só a chave de acesso, protegida por Face ID
+- **Seus dados no seu servidor:** o app lê e grava no Bank-BFF. No iPhone fica só a chave de acesso, protegida por Face ID. Um aparelho conectado gera o código para conectar outro
 - **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
 O app só mostra o que está nos bancos: não move dinheiro nem muda cartão. Ele funciona com VoiceOver e com a maior letra do sistema.
@@ -126,7 +126,7 @@ Sem isto, o app abre com dados de exemplo, e o que você mudar some quando ele f
 
 1. Copie `Config/Local.xcconfig.example` para `Config/Local.xcconfig` e ponha o endereço do seu [Bank-BFF](https://github.com/rodrigovart/Bank-BFF). O Git ignora esse arquivo.
 2. Rode `xcodegen` e abra o app.
-3. No servidor, gere um código com `npm run pair`.
+3. Gere um código: no servidor, com `npm run pair`, ou em um aparelho já conectado, em **Ajustes → Seus dados → Conectar outro aparelho**.
 4. O app abre na tela de conectar. Digite o código: ele vale por 10 minutos e só uma vez. Depois, a conexão fica em **Ajustes → Seus dados**.
 
 A chave fica no Keychain deste iPhone, liberada por Face ID ou pelo código do aparelho. Quando o app sai da tela, ela sai da memória.

@@ -38,6 +38,18 @@ struct BFFConnectionService: ConnectionService {
         }
     }
 
+    func newCode() async throws -> PairingCode {
+        try await session.confirmOwner()
+        do {
+            // Contado desde antes da chamada: o app nunca diz que vale um código que já venceu.
+            let start = Date()
+            let answer = try await client.newPairingCode()
+            return PairingCode(code: answer.code, expiresAt: start.addingTimeInterval(TimeInterval(answer.expiresInSeconds)))
+        } catch FetchError.notPaired {
+            throw ConnectionError.revoked
+        }
+    }
+
     func disconnect() throws { try session.forget() }
 }
 

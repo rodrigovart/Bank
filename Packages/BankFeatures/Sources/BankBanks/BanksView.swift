@@ -59,7 +59,6 @@ public struct BanksView: View {
             BankListRow(
                 bank.name,
                 subtitle: bank.stateText(),
-                subtitleColor: bank.state == .needsReconnection ? .danger : nil,
                 badge: .bank(bank.name)
             )
             ForEach(bank.accounts) { account in
@@ -70,7 +69,7 @@ public struct BanksView: View {
                 self.card(card, isIncomplete: isIncomplete)
             }
         }
-        .surfaceCard()
+        .brandCard(BankBrand(name: bank.name))
     }
 
     @ViewBuilder private func card(_ card: CardStatus, isIncomplete: Bool) -> some View {

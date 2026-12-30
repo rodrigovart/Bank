@@ -5,6 +5,7 @@ import XCTest
 
 @MainActor
 final class ConnectionViewModelTests: XCTestCase {
+    private let code = "ABCDEFGHJKMN"
     private let refusal = Data(#"{"error": "Código errado ou vencido. Gere outro."}"#.utf8)
     private let token = Data(#"{"token": "chave-nova"}"#.utf8)
 
@@ -14,7 +15,7 @@ final class ConnectionViewModelTests: XCTestCase {
         let viewModel = try makeViewModel(server, vault)
         _ = await viewModel.load()
         XCTAssertEqual(viewModel.state, .unpaired)
-        viewModel.code = " abcd-efgh-jkmn "
+        viewModel.code = code
         let result = await viewModel.pair()
         XCTAssertEqual(result, .paired)
         XCTAssertEqual(viewModel.state, .paired)
@@ -25,7 +26,7 @@ final class ConnectionViewModelTests: XCTestCase {
     func testAWrongCodeIsShownInTheField() async throws {
         let vault = DeviceKeyVaultStub()
         let viewModel = try makeViewModel(BFFServerStub(status: 401, data: refusal), vault)
-        viewModel.code = "ERRADO"
+        viewModel.code = "ERRADAERRADA"
         let result = await viewModel.pair()
         XCTAssertNil(result)
         XCTAssertEqual(viewModel.codeError, "Código errado ou vencido. Gere outro.")
@@ -34,12 +35,14 @@ final class ConnectionViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.codeError)
     }
 
-    func testAnEmptyCodeDoesNotReachTheServer() async throws {
+    func testAnIncompleteCodeDoesNotReachTheServer() async throws {
         let server = BFFServerStub()
         let viewModel = try makeViewModel(server, DeviceKeyVaultStub())
-        viewModel.code = "  "
         _ = await viewModel.pair()
         XCTAssertEqual(viewModel.codeError, "Digite o código.")
+        viewModel.code = "ABCD"
+        _ = await viewModel.pair()
+        XCTAssertEqual(viewModel.codeError, "O código tem 12 letras e números.")
         XCTAssertTrue(server.requests.isEmpty)
     }
 
@@ -49,7 +52,7 @@ final class ConnectionViewModelTests: XCTestCase {
         let vault = DeviceKeyVaultStub()
         vault.failProtection(with: .noPasscode)
         let viewModel = try makeViewModel(server, vault)
-        viewModel.code = "ABCD"
+        viewModel.code = code
         let result = await viewModel.pair()
         XCTAssertEqual(result, .failed(DeviceKeyError.noPasscode.localizedDescription))
         XCTAssertTrue(server.requests.isEmpty)
@@ -61,7 +64,7 @@ final class ConnectionViewModelTests: XCTestCase {
         vault.failSaving(with: .keychain(-34018))
         let viewModel = try makeViewModel(BFFServerStub(status: 201, data: token), vault)
         _ = await viewModel.load()
-        viewModel.code = "ABCD"
+        viewModel.code = code
         let result = await viewModel.pair()
         XCTAssertNil(result)
         XCTAssertEqual(viewModel.codeError, ConnectionError.keyNotSaved.localizedDescription)
@@ -71,7 +74,7 @@ final class ConnectionViewModelTests: XCTestCase {
     func testTwoTapsAtOnceSpendTheCodeOnce() async throws {
         let server = BFFServerStub(status: 201, data: token)
         let viewModel = try makeViewModel(server, DeviceKeyVaultStub())
-        viewModel.code = "ABCD"
+        viewModel.code = code
         async let first = viewModel.pair()
         async let second = viewModel.pair()
         let results = await [first, second]

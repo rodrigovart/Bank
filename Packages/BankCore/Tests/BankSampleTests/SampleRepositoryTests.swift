@@ -41,11 +41,11 @@ final class SampleRepositoryTests: XCTestCase {
         XCTAssertEqual(detail.placeCategoryID, "gifts")
         let options = try await repository.fetchNewTransactionOptions()
         XCTAssertEqual(options.categoryIDsByPlace, ["padaria": "gifts"])
-        XCTAssertEqual(options.sources.map(\.name), ["Dinheiro", "Bank", "Banco Horizonte", "Cartão Bank"])
+        XCTAssertEqual(options.sources.map(\.name), ["Dinheiro", "Bank", "Nubank", "Cartão Bank"])
     }
 
     func testBillsOfTheCardAndTransfersStayOutOfTheTotals() async throws {
-        for title in ["Pagamento da fatura", "Transferência para o Banco Horizonte", "Transferência do Bank"] {
+        for title in ["Pagamento da fatura", "Transferência para o Nubank", "Transferência do Bank"] {
             let transaction = try await find(title)
             XCTAssertFalse(transaction.countsInTotals, title)
         }

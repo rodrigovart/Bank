@@ -1,5 +1,6 @@
 import Foundation
-import LocalAuthentication
+// O `LAContext` não é `Sendable`, mas aqui só uma thread o usa de cada vez: ele é entregue à leitura e não é mais tocado.
+@preconcurrency import LocalAuthentication
 
 /// A chave no Keychain, só neste aparelho e liberada por Face ID, Touch ID ou pelo código do iPhone.
 ///
@@ -28,10 +29,40 @@ struct KeychainVault: DeviceKeyVault {
     }
 
     func read() async throws -> String? {
+        let context = LAContext()
+        context.localizedReason = "Abrir seus dados"
+        return try await read(with: context)
+    }
+
+    func readWithBiometrics() async throws -> String? {
+        let context = LAContext()
+        #if !targetEnvironment(simulator)
+        // Sem o botão de usar o código do iPhone.
+        context.localizedFallbackTitle = ""
+        do {
+            try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Gerar um código de conexão")
+        } catch {
+            throw Self.translate(error)
+        }
+        #endif
+        // Quem entrega a chave continua sendo o sistema, que aceita a identificação que acabou de acontecer.
+        return try await read(with: context)
+    }
+
+    static func translate(_ error: any Error) -> DeviceKeyError {
+        switch (error as? LAError)?.code {
+        case .userCancel, .appCancel, .systemCancel: .cancelled
+        case .biometryNotAvailable, .biometryNotEnrolled, .passcodeNotSet: .noBiometrics
+        case .biometryLockout: .biometricsLocked
+        default: .notConfirmed
+        }
+    }
+
+    private func read(with context: LAContext) async throws -> String? {
         // O Keychain segura a thread enquanto o Face ID está na tela. As do async/await são poucas e não podem parar.
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(with: Result { try readBlocking() })
+                continuation.resume(with: Result { try readBlocking(context) })
             }
         }
     }
@@ -47,9 +78,7 @@ struct KeychainVault: DeviceKeyVault {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw DeviceKeyError.keychain(status) }
     }
 
-    private func readBlocking() throws -> String? {
-        let context = LAContext()
-        context.localizedReason = "Abrir seus dados"
+    private func readBlocking(_ context: LAContext) throws -> String? {
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query([kSecReturnData: true, kSecUseAuthenticationContext: context]), &item)
         switch status {

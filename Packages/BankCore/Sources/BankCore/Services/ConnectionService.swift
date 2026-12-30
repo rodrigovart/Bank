@@ -10,8 +10,25 @@ public protocol ConnectionService: Sendable {
     func pair(code: String) async throws
     /// Falha com `ConnectionError.revoked` se o servidor não aceita mais a chave.
     func check() async throws
+    /// Pede o Face ID, sempre, e devolve um código para conectar outro aparelho. O anterior deixa de valer.
+    /// Falha com `ConnectionError.revoked` se o servidor não aceita mais a chave.
+    func newCode() async throws -> PairingCode
     /// Apaga a chave deste aparelho.
     func disconnect() throws
+}
+
+/// O que outro aparelho digita para se conectar. Vale uma vez.
+public struct PairingCode: Equatable, Sendable {
+    /// Sem contar os traços.
+    public static let length = 12
+
+    public let code: String
+    public let expiresAt: Date
+
+    public init(code: String, expiresAt: Date) {
+        self.code = code
+        self.expiresAt = expiresAt
+    }
 }
 
 public enum ConnectionError: LocalizedError, Equatable {

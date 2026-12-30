@@ -11,7 +11,7 @@ As telas do Bank, um módulo para cada jornada. Cada um compila e é testado sem
 | `BankCategories` | `CategoriesView` | As categorias e o limite de cada uma |
 | `BankYear` | `YearView` | Os últimos 12 meses |
 | `BankBanks` | `BanksView` | Contas, cartões e faturas de cada banco |
-| `BankSettings` | `SettingsView`, `ConnectionView` | Aparência, cor e a conexão com o servidor |
+| `BankSettings` | `SettingsView`, `ConnectionView` | Aparência, cor, a conexão com o servidor e o código para conectar outro aparelho |
 | `BankComponents` | | O que mais de uma tela mostra: `TransactionRow`, `SpendingView` e os ícones das categorias, feitos com o [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem) |
 
 ```

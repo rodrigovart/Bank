@@ -8,8 +8,10 @@ public struct ConnectionView: View {
     @StateObject private var viewModel: ConnectionViewModel
     @State private var notice: BankNotice?
     @State private var isAskingToDisconnect = false
+    private let service: any ConnectionService
 
     public init(service: any ConnectionService) {
+        self.service = service
         _viewModel = StateObject(wrappedValue: ConnectionViewModel(service: service))
     }
 
@@ -39,14 +41,12 @@ public struct ConnectionView: View {
     @ViewBuilder private var pairing: some View {
         BankScreenHeader(
             "Conectar este iPhone",
-            message: "Gere um código no servidor e digite aqui. Ele vale por 10 minutos e só uma vez.",
+            message: "Gere um código em um aparelho já conectado, em Ajustes, ou no servidor. Ele vale por 10 minutos e só uma vez.",
             badge: .icon(.bank)
         )
-        BankInputField("Código", text: $viewModel.code, error: viewModel.codeError)
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .onSubmit { run { await viewModel.pair() } }
+        BankCodeField("Código", code: $viewModel.code, length: PairingCode.length, error: viewModel.codeError) {
+            run { await viewModel.pair() }
+        }
         BankIconNote("A chave fica só neste iPhone, protegida por Face ID ou pelo código dele.", icon: .locked)
     }
 
@@ -56,6 +56,13 @@ public struct ConnectionView: View {
             message: "O Face ID ou o código do iPhone protege o acesso aos seus dados.",
             badge: .icon(.locked)
         )
+        NavigationLink { PairingCodeView(service: service) } label: {
+            BankListRow(
+                "Conectar outro aparelho", subtitle: "Gera um código, depois do Face ID", badge: .icon(.phone), showsDisclosure: true
+            )
+            .surfaceCard()
+        }
+        .buttonStyle(.plain)
         Button("Desconectar este iPhone", role: .destructive) { isAskingToDisconnect = true }
             .buttonStyle(.text)
     }
