@@ -108,7 +108,10 @@ struct HomeView: View {
     private func unavailable(_ title: String, _ message: String) -> some View {
         BankCard(title) {
             BankText(message, .detail)
-            Button("Tentar novamente") { Task { await refresh() } }.buttonStyle(.text)
+            // `Task` porque a ação do botão não é assíncrona. Ela termina com a leitura, e só há uma por vez.
+            Button("Tentar novamente") { Task { await refresh() } }
+                .buttonStyle(.text)
+                .disabled(viewModel.isLoading)
         }
     }
 
