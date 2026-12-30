@@ -32,7 +32,8 @@ Features (View → ViewModel) → contratos no BankCore ← Core/BFF
 - **Core/Device** é o único lugar que usa o Keychain. A chave do aparelho só existe ali e na memória do `DeviceSession`, que a esquece quando o app sai da tela. Quem confere a pessoa é o sistema, ao entregar a chave.
 - O endereço do servidor vem de `Config/Local.xcconfig`, que não entra no repositório. Endereço real escrito no código, em teste ou em documento é bloqueio. `localhost` e domínios inventados, como `bff.exemplo`, podem.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
-- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
+- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica no módulo `BankComponents`.
+- **BankFeatures** (`Packages/BankFeatures`) tem as telas que já são módulos, como `BankBills`. Um módulo não conhece o app nem outra tela, recebe os contratos pelo `init` e só deixa `public` a entrada. As regras de tela valem igual em `Bank/` e aqui. Tela que vira módulo segue o [README](Packages/BankFeatures/README.md) do pacote.
 - **BankNetwork** (`Packages/BankNetwork`) é o único lugar que usa `URLSession`. Ele não conhece telas nem modelos do app. Mudança nele atualiza o [README](Packages/BankNetwork/README.md) do pacote.
 - Tela que vem do Figma segue o [guia do Figma](docs/figma.md): quais tokens, componentes e ícones usar.
 
@@ -63,8 +64,8 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
-- O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` é bloqueio. `Text`, `Label` ou `Image` no lugar do componente equivalente, ou `Button` sem um estilo do pacote, é sugestão. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
-- **Acessibilidade é obrigação do `BankDesignSystem`:** área de toque de 44 pt, nome e leitura do VoiceOver, layout que resiste à maior letra do sistema, vibração e valor oculto vêm prontos nos componentes. `accessibilityLabel`, `accessibilityElement`, `dynamicTypeSize`, `sensoryFeedback` ou parecido em `Bank/` é bloqueio, a não ser que só o app saiba aquilo e um comentário diga por quê. Antes, procure um parâmetro do componente, como `spokenValue`. Se não existe, a correção entra no pacote.
+- O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` ou em `Packages/BankFeatures` é bloqueio. `Text`, `Label` ou `Image` no lugar do componente equivalente, ou `Button` sem um estilo do pacote, é sugestão. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
+- **Acessibilidade é obrigação do `BankDesignSystem`:** área de toque de 44 pt, nome e leitura do VoiceOver, layout que resiste à maior letra do sistema, vibração e valor oculto vêm prontos nos componentes. `accessibilityLabel`, `accessibilityElement`, `dynamicTypeSize`, `sensoryFeedback` ou parecido em `Bank/` ou em `Packages/BankFeatures` é bloqueio, a não ser que só o app saiba aquilo e um comentário diga por quê. Antes, procure um parâmetro do componente, como `spokenValue`. Se não existe, a correção entra no pacote.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.
 
@@ -133,7 +134,7 @@ Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passo
 ## Testes
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
-- Regra de finanças mora no servidor e se testa lá. Aqui, o que vem dele se testa no `BFFRepository`, com as respostas gravadas. ViewModel se testa com os dublês de `BankTests/Support`, como `ScreenRepositoryStub`.
+- Regra de finanças mora no servidor e se testa lá. Aqui, o que vem dele se testa no `BFFRepository`, com as respostas gravadas. ViewModel se testa com um dublê, como `ScreenRepositoryStub`. O que mais de um módulo usa fica em `BankTestSupport`, no pacote `BankCore`.
 - Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testTwoTapsAtOnceAddOneExpense`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
 - Operação que cresce com o histórico tem teste em `PerformanceTests`. O limite tem folga para a máquina do CI, mas pega código que ficou várias vezes mais lento.

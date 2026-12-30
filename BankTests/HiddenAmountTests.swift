@@ -1,3 +1,4 @@
+import BankComponents
 import BankCore
 import XCTest
 @testable import Bank

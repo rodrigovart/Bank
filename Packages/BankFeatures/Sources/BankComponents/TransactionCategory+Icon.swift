@@ -2,11 +2,11 @@ import BankCore
 import BankDesignSystem
 
 extension TransactionCategory {
-    var icon: BankIcon { symbol.icon }
+    public var icon: BankIcon { symbol.icon }
 }
 
 extension CategorySymbol {
-    var icon: BankIcon {
+    public var icon: BankIcon {
         switch self {
         case .groceries: return .groceries
         case .food: return .food
@@ -34,7 +34,7 @@ extension CategorySymbol {
     }
 
     /// O nome do desenho, para o VoiceOver.
-    var title: String {
+    public var title: String {
         switch self {
         case .groceries: return "Carrinho"
         case .food: return "Talheres"

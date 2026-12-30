@@ -1,14 +1,24 @@
+import BankComponents
 import BankCore
 import BankDesignSystem
 import SwiftUI
 
-struct BillsView: View {
-    @EnvironmentObject private var container: AppContainer
-    @StateObject var viewModel: BillsViewModel
+/// As contas fixas do mês. É a entrada do módulo: o resto dele não aparece para o app.
+public struct BillsView: View {
+    private let repository: any BillRepository
+    private let options: any NewTransactionRepository
+    @StateObject private var viewModel: BillsViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var notice: BankNotice?
 
-    var body: some View {
+    /// - Parameter options: as categorias e as origens que a pessoa pode escolher em uma conta.
+    public init(repository: any BillRepository, options: any NewTransactionRepository) {
+        self.repository = repository
+        self.options = options
+        _viewModel = StateObject(wrappedValue: BillsViewModel(repository: repository))
+    }
+
+    public var body: some View {
         Group {
             if let overview = viewModel.overview {
                 content(overview)
@@ -124,7 +134,7 @@ struct BillsView: View {
     }
 
     private func editor(for bill: RecurringBill?) -> some View {
-        BillEditorView(viewModel: container.makeBillEditorViewModel(bill: bill)) { notice = $0 }
+        BillEditorView(viewModel: BillEditorViewModel(bill: bill, repository: repository, options: options)) { notice = $0 }
     }
 
     private func isPaid(_ item: MonthBill) -> Binding<Bool> {
@@ -145,10 +155,4 @@ struct BillsView: View {
     private func text(_ amount: Decimal, currency: String = CurrencyFormatter.realCode) -> String {
         HiddenAmount.text(for: amount, currency: currency, isHidden: hidesAmounts)
     }
-}
-
-#Preview {
-    let container = AppContainer()
-    NavigationStack { BillsView(viewModel: container.makeBillsViewModel()) }
-        .environmentObject(container)
 }

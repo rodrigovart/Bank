@@ -1,10 +1,10 @@
 import XCTest
 
-struct WaitTimeout: Error {}
+public struct WaitTimeout: Error {}
 
 /// Espera uma condição assíncrona sem depender de um tempo fixo.
 @MainActor
-func waitUntil(
+public func waitUntil(
     timeout: Duration = .seconds(5),
     file: StaticString = #filePath,
     line: UInt = #line,

@@ -109,7 +109,7 @@ Arquivos: `Components/BankText.swift` e `Components/TextRole.swift`. Todo texto 
 | Aviso passageiro | `.notice($notice)` |
 | Carregando, vazio e erro | `skeleton()` ou `BankLoadingState`, `BankEmptyState` e `BankErrorState` |
 
-Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow` é do app e fica em `Bank/Components`: só escolhe o que uma `BankListRow` mostra.
+Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow` é do app e fica no módulo `BankComponents`: só escolhe o que uma `BankListRow` mostra.
 
 O catálogo, em `Example/` no design system, mostra cada componente em todos os estados e paletas. É o equivalente ao Storybook.
 

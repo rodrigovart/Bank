@@ -1,3 +1,4 @@
+import BankBills
 import BankCore
 import BankNetwork
 import Foundation
@@ -106,12 +107,8 @@ final class AppContainer: ObservableObject {
         NewTransactionViewModel(repository: repository)
     }
 
-    func makeBillsViewModel() -> BillsViewModel {
-        BillsViewModel(repository: repository)
-    }
-
-    func makeBillEditorViewModel(bill: RecurringBill?) -> BillEditorViewModel {
-        BillEditorViewModel(bill: bill, repository: repository, options: repository)
+    func makeBillsView() -> BillsView {
+        BillsView(repository: repository, options: repository)
     }
 
     func makeBudgetViewModel() -> BudgetViewModel {
