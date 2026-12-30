@@ -67,6 +67,14 @@ final class MonthBudgetTests: XCTestCase {
         XCTAssertEqual(budget.spent, 10)
     }
 
+    /// Somar dólar com real daria um número errado. O servidor faz igual.
+    func testAnotherCurrencyStaysOut() throws {
+        var foreign = expense(.groceries, 40)
+        foreign.currency = "USD"
+        let budget = try makeBudget([limited(.groceries, 100)], [expense(.groceries, 10), foreign])
+        XCTAssertEqual(budget.spent, 10)
+    }
+
     func testWithoutLimitsThereIsNoBudget() throws {
         let budget = try makeBudget([limited(.groceries, nil)], [expense(.groceries, 10)])
         XCTAssertEqual(budget.limit, 0)

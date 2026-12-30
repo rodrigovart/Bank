@@ -130,12 +130,16 @@ extension BFF.TransactionChoices {
 extension MonthOverview {
     init(_ home: BFF.Home) throws {
         let month = try BFF.month(from: home.month)
+        // Bancos sem o total contam como não lidos: um zero no lugar dele seria mentira.
+        let banks = try home.banks.flatMap { banks in
+            try home.accountsTotalCents.map { try BanksOverview(banks, totalCents: $0) }
+        }
         self.init(
             month: month,
             summary: home.summary.map { StatementSummary($0, month: month) },
-            banks: try home.banks.map { try BanksOverview($0, totalCents: home.accountsTotalCents ?? 0) },
+            banks: banks,
             // O que já tem um aviso próprio na tela não precisa de outro.
-            isIncomplete: home.summary != nil && home.banks != nil && !home.missing.isEmpty
+            isIncomplete: home.summary != nil && banks != nil && !home.missing.isEmpty
         )
     }
 }

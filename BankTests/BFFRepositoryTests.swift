@@ -100,6 +100,15 @@ final class BFFRepositoryTests: XCTestCase {
         XCTAssertFalse(home.isIncomplete, "O cartão do saldo já avisa")
     }
 
+    func testBanksWithoutTheTotalCountAsNotRead() async throws {
+        let server = BFFServerStub(status: 200, data: Data("""
+        {"month": "2026-12", "summary": null, "accountsTotalCents": null, "missing": [], "banks": [
+            {"id": "a", "name": "Banco A", "state": "connected", "lastUpdatedAt": null, "accounts": [], "cards": []}]}
+        """.utf8))
+        let home = try await BFFRepository(client: server.client()).fetchHome()
+        XCTAssertNil(home.banks)
+    }
+
     /// O app refaz as médias quando a pessoa filtra por categoria: precisam bater com as do servidor.
     func testTheYearHasTheSameAveragesAsTheServer() async throws {
         let server = try BFFServerStub(fixture: "year")
