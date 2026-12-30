@@ -5,6 +5,7 @@ struct CategoryBudgetView: View {
     @StateObject var viewModel: CategoryBudgetViewModel
 
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         ScrollView {
@@ -23,7 +24,13 @@ struct CategoryBudgetView: View {
                     .containerRelativeFrame(.vertical)
             }
         }
+        .refreshable {
+            await viewModel.load()
+            // Com algo na tela, a falha vira um aviso. Sem nada, quem mostra o erro é ela.
+            if viewModel.detail != nil, let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+        }
         .appBackground()
+        .notice($notice)
         .navigationTitle("Gastos da categoria")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }

@@ -186,4 +186,17 @@ final class BillViewModelTests: XCTestCase {
         XCTAssertNil(removed.detail)
         XCTAssertEqual(removed.errorMessage, BankError.categoryNotFound.errorDescription)
     }
+
+    /// Sem rede, o que já foi lido continua na tela, e ela tem o que avisar.
+    func testAFailedRefreshKeepsTheCategoryOnScreen() async {
+        let budgets = LocalBudgetRepository(bank: bank, categories: CategoryRepositoryStub(), bills: bills)
+        let viewModel = CategoryBudgetViewModel(id: TransactionCategory.groceries.id, repository: budgets)
+        await viewModel.load()
+        XCTAssertNotNil(viewModel.detail)
+
+        bills.error = BankError.unavailable
+        await viewModel.load()
+        XCTAssertNotNil(viewModel.detail)
+        XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
+    }
 }
