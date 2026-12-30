@@ -211,6 +211,23 @@ final class BFFRepositoryTests: XCTestCase {
         }
     }
 
+    func testACategorySavedWithOtherDataIsNotADuplicateName() async throws {
+        let id = UUID()
+        // O servidor devolve o `id` em minúsculas, e o Swift o escreve em maiúsculas.
+        let list = String(decoding: try BFFServerStub.fixture("categories"), as: UTF8.self)
+            .replacingOccurrences(of: #""id": "groceries""#, with: #""id": "\#(id.uuidString.lowercased())""#)
+        let server = BFFServerStub { request in
+            request.httpMethod == "GET" ? (200, Data(list.utf8)) : (409, Data(#"{"error": "Já salvo com outros dados."}"#.utf8))
+        }
+        let repository = BFFRepository(client: try server.client())
+        do {
+            try await repository.addCategory(TransactionCategory(id: id.uuidString, name: "Pets", symbol: .pets))
+            XCTFail("Deveria falhar")
+        } catch {
+            XCTAssertEqual(error as? FetchError, .refused(status: 409, message: "Já salvo com outros dados."))
+        }
+    }
+
     // MARK: - Bancos
 
     func testBanks() async throws {
