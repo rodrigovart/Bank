@@ -38,7 +38,7 @@ final class AccessibilityUITests: UITestCase {
     }
 
     func testConnection() throws {
-        openConnection()
+        relaunchWithAServer()
         try audit(above: app.buttons["Conectar"])
     }
 
@@ -78,7 +78,7 @@ final class AccessibilityUITests: UITestCase {
     }
 
     func testStatement() throws { try audit(tab: "Extrato") }
-    func testCards() throws { try audit(tab: "Cartões") }
+    func testBanks() throws { try audit(tab: "Bancos") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
@@ -103,7 +103,7 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(spending.isHittable)
         app.swipeUp()
         capture("letra-maxima-Mês-gráfico")
-        for tab in ["Extrato", "Orçamento", "Cartões"] {
+        for tab in ["Extrato", "Orçamento", "Bancos"] {
             app.tabBars.buttons[tab].tap()
             capture("letra-maxima-\(tab)")
         }
@@ -202,7 +202,9 @@ final class AccessibilityUITests: UITestCase {
 
     /// - Parameter bar: o botão fixo no fim da tela. O que está atrás dele só se lê depois de rolar.
     private func audit(above bar: XCUIElement? = nil) throws {
-        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        // A tela de conectar aparece no lugar das abas.
+        let tabBar = app.tabBars.firstMatch
+        let tabBarTop = tabBar.exists ? tabBar.frame.minY : .infinity
         // A barra cobre também a margem em cima do botão.
         let barTop = bar.map { $0.frame.minY - 16 }
         // Sem `.dynamicType`: quando a letra cresce, o que está embaixo sai da tela, e a auditoria

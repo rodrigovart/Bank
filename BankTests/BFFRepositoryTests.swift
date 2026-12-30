@@ -178,7 +178,13 @@ final class BFFRepositoryTests: XCTestCase {
     }
 
     func testARepeatedNameBecomesTheErrorOfTheField() async throws {
-        let server = BFFServerStub(status: 409, data: Data(#"{"error": "Já existe."}"#.utf8))
+        let lists = ["/v1/categories": try BFFServerStub.fixture("categories"), "/v1/recurring-bills": try BFFServerStub.fixture("recurring-bills")]
+        let server = BFFServerStub { request in
+            guard request.httpMethod == "GET", let list = lists[request.url?.path() ?? ""] else {
+                return (409, Data(#"{"error": "Já existe."}"#.utf8))
+            }
+            return (200, list)
+        }
         let repository = BFFRepository(client: try server.client())
         let category = TransactionCategory(id: UUID().uuidString, name: "Pets", symbol: .pets)
         let bill = RecurringBill.sample(source: .cash)
@@ -186,6 +192,50 @@ final class BFFRepositoryTests: XCTestCase {
         await assertThrows(BankError.duplicateCategoryName) { try await repository.updateCategory(category) }
         await assertThrows(BankError.duplicateBillName) { try await repository.addBill(bill) }
         await assertThrows(BankError.duplicateBillName) { try await repository.updateBill(bill) }
+    }
+
+    /// A primeira resposta se perdeu, e a pessoa mudou o valor antes de repetir: dizer "nome repetido" não ajudaria.
+    func testWhatWasSavedWithOtherDataIsNotADuplicateName() async throws {
+        let list = try BFFServerStub.fixture("recurring-bills")
+        let server = BFFServerStub { request in
+            request.httpMethod == "GET" ? (200, list) : (409, Data(#"{"error": "Já salvo com outros dados."}"#.utf8))
+        }
+        let repository = BFFRepository(client: try server.client())
+        let saved = try await repository.fetchBillsOverview().bills.pending.first
+        let bill = try XCTUnwrap(saved?.bill)
+        do {
+            try await repository.addBill(bill)
+            XCTFail("Deveria falhar")
+        } catch {
+            XCTAssertEqual(error as? FetchError, .refused(status: 409, message: "Já salvo com outros dados."))
+        }
+    }
+
+    // MARK: - Bancos
+
+    func testBanks() async throws {
+        let overview = try await BFFRepository(client: try BFFServerStub(fixture: "banks").client()).fetchBanks()
+        XCTAssertEqual(overview.banks.map(\.name), ["banco-a", "banco-b"])
+        XCTAssertEqual(overview.total, overview.banks.flatMap(\.accounts).reduce(0) { $0 + $1.amount })
+        XCTAssertEqual(overview.invoicesTotal.cents, 35_026)
+        XCTAssertFalse(overview.isIncomplete)
+        let card = try XCTUnwrap(overview.banks.first?.cards.first)
+        XCTAssertEqual(card.invoice?.dueDate, try BFF.date(fromDay: "2027-01-09"))
+        XCTAssertEqual(try XCTUnwrap(card.usedLimitFraction), 0.18, accuracy: 0.0001)
+        XCTAssertNil(overview.banks.last?.cards.first?.invoice)
+    }
+
+    func testABankThatStoppedAndABillThatWasNotRead() async throws {
+        let server = BFFServerStub(status: 200, data: Data("""
+        {"accountsTotalCents": 0, "missing": ["bills"], "banks": [
+            {"id": "a", "name": "Banco A", "state": "needs_reconnection", "lastUpdatedAt": null, "accounts": [], "cards": [
+                {"id": "10e49f4b-c010-4a84-a670-53c233fd261a", "name": "Cartão", "currency": "BRL", "limitCents": null,
+                 "usedLimitCents": 100, "nextBill": null}]}]}
+        """.utf8))
+        let overview = try await BFFRepository(client: server.client()).fetchBanks()
+        XCTAssertTrue(overview.isIncomplete)
+        XCTAssertEqual(overview.banks.first?.state, .needsReconnection)
+        XCTAssertNil(overview.banks.first?.cards.first?.usedLimitFraction, "Sem o limite, não há proporção")
     }
 
     /// O que já se sabe que está errado nem sai do aparelho.

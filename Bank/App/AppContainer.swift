@@ -4,42 +4,66 @@ import os
 import UIKit
 
 /// Composition root: resolve as dependências do app em um só lugar.
-/// Todas as telas recebem o mesmo repositório; para plugar uma API
-/// real, basta trocar a implementação aqui, sem tocar nas Features.
+///
+/// Com um servidor configurado, todas as telas leem e gravam nele. Sem um, o app abre com dados de exemplo, só na memória.
 @MainActor
 final class AppContainer: ObservableObject {
-    typealias Repository = BankRepository & CategoryRepository & TransactionRepository
-        & NewTransactionRepository & BillRepository
+    typealias Repository = HomeRepository & StatementRepository & BanksRepository & YearRepository & BudgetRepository
+        & TransactionRepository & NewTransactionRepository & CategoryRepository & BillRepository
+
+    /// O servidor está configurado, e este iPhone não tem a chave.
+    @Published private(set) var needsConnection = false
 
     private let repository: any Repository
     /// `nil` sem um servidor configurado.
     private let connection: BFFConnectionService?
 
-    init(repository: any Repository, connection: BFFConnectionService? = nil) {
+    init(repository: any Repository) {
         self.repository = repository
+        connection = nil
+    }
+
+    init(connection: BFFConnectionService) {
+        repository = BFFRepository(client: connection.client)
         self.connection = connection
+        updateConnection()
     }
 
     convenience init() {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-ui-testing") {
             // Cada teste começa com as preferências de fábrica, sem herdar as do anterior.
             if let domain = Bundle.main.bundleIdentifier {
                 UserDefaults.standard.removePersistentDomain(forName: domain)
             }
-            self.init(
-                repository: Self.makeLocalRepository(inMemory: true, latency: .zero),
-                connection: URL(string: "https://bff.exemplo").flatMap {
-                    Self.makeConnection(to: $0, vault: MemoryVault(), transport: DemoServer.transport)
-                }
-            )
+            if arguments.contains("-ui-testing-server"), let server = URL(string: "https://bff.exemplo"),
+               let connection = Self.makeConnection(to: server, vault: MemoryVault(), transport: DemoServer.transport) {
+                self.init(connection: connection)
+            } else {
+                self.init(repository: Self.makeSampleRepository(latency: .zero))
+            }
             return
         }
         #endif
-        self.init(
-            repository: Self.makeLocalRepository(),
-            connection: BFFAddress.url().flatMap { Self.makeConnection(to: $0, vault: KeychainVault(server: $0)) }
-        )
+        if let server = BFFAddress.url(), let connection = Self.makeConnection(to: server, vault: KeychainVault(server: server)) {
+            self.init(connection: connection)
+        } else {
+            self.init(repository: Self.makeSampleRepository())
+        }
+    }
+
+    /// A chave chega e sai por outras telas, ou porque o servidor a cancelou.
+    func observeConnection() async {
+        guard let connection else { return }
+        let changes = connection.session.pairingChanges()
+        updateConnection()
+        for await _ in changes { updateConnection() }
+    }
+
+    private func updateConnection() {
+        // Se o Keychain não respondeu, não dá para dizer que falta a chave: as telas mostram o erro da leitura.
+        needsConnection = (try? connection?.isPaired()) == false
     }
 
     /// Esquece a chave que estava na memória: na volta, a pessoa se identifica de novo.
@@ -53,15 +77,15 @@ final class AppContainer: ObservableObject {
     }
 
     func makeHomeViewModel() -> HomeViewModel {
-        HomeViewModel(repository: LocalHomeRepository(bank: repository))
+        HomeViewModel(repository: repository)
     }
 
     func makeStatementViewModel() -> StatementViewModel {
-        StatementViewModel(repository: LocalStatementRepository(bank: repository))
+        StatementViewModel(repository: repository)
     }
 
-    func makeCardsViewModel() -> CardsViewModel {
-        CardsViewModel(repository: repository)
+    func makeBanksViewModel() -> BanksViewModel {
+        BanksViewModel(repository: repository)
     }
 
     func makeCategoriesViewModel() -> CategoriesViewModel {
@@ -89,19 +113,15 @@ final class AppContainer: ObservableObject {
     }
 
     func makeBudgetViewModel() -> BudgetViewModel {
-        BudgetViewModel(repository: budgetRepository)
+        BudgetViewModel(repository: repository)
     }
 
     func makeCategoryBudgetViewModel(id: String) -> CategoryBudgetViewModel {
-        CategoryBudgetViewModel(id: id, repository: budgetRepository)
-    }
-
-    private var budgetRepository: any BudgetRepository {
-        LocalBudgetRepository(bank: repository, categories: repository, bills: repository)
+        CategoryBudgetViewModel(id: id, repository: repository)
     }
 
     func makeYearViewModel() -> YearViewModel {
-        YearViewModel(repository: LocalYearRepository(bank: repository))
+        YearViewModel(repository: repository)
     }
 
     private static func makeConnection(
@@ -109,7 +129,7 @@ final class AppContainer: ObservableObject {
     ) -> BFFConnectionService? {
         let session = DeviceSession(vault: vault)
         do {
-            let fetch = try Fetch(baseURL: server, transport: transport) { try await session.deviceKey() }
+            let fetch = try Fetch(baseURL: server, transport: session.revokingRefusedKeys(transport)) { try await session.deviceKey() }
             return BFFConnectionService(client: BankClient(fetch: fetch), session: session, deviceName: UIDevice.current.model)
         } catch {
             Logger(subsystem: "com.rodrigovart.Bank", category: "network")
@@ -118,22 +138,11 @@ final class AppContainer: ObservableObject {
         }
     }
 
-    private static func makeLocalRepository(
-        inMemory: Bool = false,
-        latency: Duration = .milliseconds(400)
-    ) -> any Repository {
+    private static func makeSampleRepository(latency: Duration = .milliseconds(400)) -> any Repository {
         do {
-            let store = try BankStore.makeContainer(inMemory: inMemory)
-            return SwiftDataBankRepository(modelContainer: store, latency: latency)
+            return SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true), latency: latency)
         } catch {
-            // Sem o arquivo, o app ainda abre: os dados valem só para esta sessão.
-            Logger(subsystem: "com.rodrigovart.Bank", category: "persistence")
-                .error("Falha ao abrir o banco local: \(error)")
-            do {
-                return SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true), latency: latency)
-            } catch {
-                fatalError("Não foi possível criar o banco em memória: \(error)")
-            }
+            fatalError("Não foi possível criar os dados de exemplo na memória: \(error)")
         }
     }
 }

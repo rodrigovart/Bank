@@ -10,6 +10,8 @@ struct BFFConnectionService: ConnectionService {
 
     func isPaired() throws -> Bool { try session.isPaired() }
 
+    var wasRevoked: Bool { session.wasRevoked }
+
     func pair(code: String) async throws {
         // Antes da chamada: depois dela o código já foi gasto.
         try session.checkProtection()
@@ -36,4 +38,24 @@ struct BFFConnectionService: ConnectionService {
     }
 
     func disconnect() throws { try session.forget() }
+}
+
+extension DeviceSession {
+    /// Em qualquer chamada, um 401 quer dizer que a chave enviada não vale mais. O app então volta para a tela de conectar.
+    func revokingRefusedKeys(_ transport: @escaping Fetch.Transport) -> Fetch.Transport {
+        { [self] request in
+            let answer = try await transport(request)
+            let prefix = "Bearer "
+            // O pareamento vai sem chave: lá, o recusado é o código.
+            if (answer.1 as? HTTPURLResponse)?.statusCode == 401,
+               let header = request.value(forHTTPHeaderField: "Authorization"), header.hasPrefix(prefix) {
+                do {
+                    try revoke(String(header.dropFirst(prefix.count)))
+                } catch {
+                    Logger(subsystem: "com.rodrigovart.Bank", category: "network").error("A chave recusada não saiu do aparelho: \(error)")
+                }
+            }
+            return answer
+        }
+    }
 }

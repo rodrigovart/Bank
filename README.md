@@ -4,14 +4,14 @@
 
 Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e cartões e mostra para onde o dinheiro foi.
 
-> **Aviso:** projeto de estudo e portfólio. Nenhum dado é real, nenhum dinheiro é movimentado e não há integração com nenhuma instituição financeira. Os dados são fictícios e ficam salvos só no aparelho.
+> **Aviso:** projeto de estudo e portfólio. O app não movimenta dinheiro. Sem um servidor configurado, ele abre com dados fictícios, que ficam só na memória. Com um, mostra os dados que estão nele e não guarda cópia no aparelho.
 
 <p>
   <img src="docs/images/inicio.png" width="19%" alt="Tela do mês com o saldo, as entradas, os gastos e o saldo nos bancos">
   <img src="docs/images/extrato.png" width="19%" alt="Extrato com busca, resumo do mês e filtro por banco">
   <img src="docs/images/orcamento.png" width="19%" alt="Orçamento do mês, com o que ainda dá para gastar e cada categoria">
   <img src="docs/images/gastos.png" width="19%" alt="Gráfico de gastos por categoria">
-  <img src="docs/images/cartoes.png" width="19%" alt="Cartão com fatura e limite">
+  <img src="docs/images/bancos.png" width="19%" alt="Bancos, com as contas, os cartões, a próxima fatura e o limite de cada um">
 </p>
 <p>
   <img src="docs/images/inicio-escuro.png" width="19%" alt="Tela inicial no modo escuro">
@@ -34,8 +34,9 @@ Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e ca
 - **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas
 - **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
-- **Cartões:** fatura atual e quanto do limite já foi usado
+- **Bancos:** as contas e os cartões de cada um, a próxima fatura, quanto do limite já foi usado e quando os dados chegaram
 - **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
+- **Seus dados no seu servidor:** o app lê e grava no Bank-BFF. No iPhone fica só a chave de acesso, protegida por Face ID
 - **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias
 
 O app só mostra o que está nos bancos: não move dinheiro nem muda cartão. Ele funciona com VoiceOver e com a maior letra do sistema.
@@ -79,16 +80,16 @@ Bank/
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
 │   ├── Services/         # Contratos: um por tela ou ação, como HomeRepository e BillRepository
-│   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas
+│   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas (BFFRepository)
 │   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
-│   ├── Persistence/      # Implementação com SwiftData e dados iniciais
+│   ├── Persistence/      # Dados de exemplo, só na memória. Usa SwiftData e vai sair
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
-├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Cards, Settings, Categories, Connection
+├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Banks, Settings, Categories, Connection
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
-Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF. Ainda não ligado às telas
+Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF
 ```
 
 Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
@@ -99,10 +100,12 @@ As chamadas ao servidor ficam no pacote [BankNetwork](Packages/BankNetwork/READM
 
 | Decisão | Motivo |
 |---|---|
-| Repositório é um `ModelActor` | Conferir e gravar acontecem sem interrupção: dois toques ao mesmo tempo não pagam a mesma conta fixa duas vezes |
+| Nenhum dado fica no aparelho, nem para leitura | Um iPhone perdido não leva junto o histórico, e só há um lugar para corrigir |
+| Sem chave, ou com uma cancelada, o app abre na tela de conectar | Nenhuma aba teria o que mostrar |
+| Quem cria escolhe o `id` e o repete se a resposta se perder | O servidor não grava duas vezes |
 | Dinheiro salvo em centavos inteiros | O SQLite guarda decimais como ponto flutuante |
 | Repositório avisa quando algo muda (`changes()`) | Cada tela se atualiza sozinha, sem conhecer as outras |
-| Testes usam o repositório real em memória | As regras testadas são as mesmas que rodam no app |
+| Os testes do BFF usam respostas gravadas do servidor | Uma mudança no contrato aparece no teste, e não na tela |
 
 O plano completo está em [docs/plans](docs/plans/2026-12-24-evolucao-bank.md).
 
@@ -120,12 +123,12 @@ O comando gera o `Bank.xcodeproj` e já o abre no Xcode. Para só gerar, use `CI
 
 ### Conectar ao servidor (opcional)
 
-Sem isto, o app abre normalmente e não mostra a opção de conectar.
+Sem isto, o app abre com dados de exemplo, e o que você mudar some quando ele fechar.
 
 1. Copie `Config/Local.xcconfig.example` para `Config/Local.xcconfig` e ponha o endereço do seu [Bank-BFF](https://github.com/rodrigovart/Bank-BFF). O Git ignora esse arquivo.
 2. Rode `xcodegen` e abra o app.
 3. No servidor, gere um código com `npm run pair`.
-4. No app, abra **Ajustes → Seus dados** e digite o código. Ele vale por 10 minutos e só uma vez.
+4. O app abre na tela de conectar. Digite o código: ele vale por 10 minutos e só uma vez. Depois, a conexão fica em **Ajustes → Seus dados**.
 
 A chave fica no Keychain deste iPhone, liberada por Face ID ou pelo código do aparelho. Quando o app sai da tela, ela sai da memória.
 
@@ -155,14 +158,14 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 
 ## Roadmap
 
-- [x] Persistência com SwiftData
+- [x] Dados pelo [Bank-BFF](https://github.com/rodrigovart/Bank-BFF) e pela [Bank-API](https://github.com/rodrigovart/Bank-API)
 - [x] CI com GitHub Actions
 - [x] Modo escuro e cores à escolha
 - [x] Design system em repositório próprio
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
-- [ ] Dados pelo [Bank-BFF](https://github.com/rodrigovart/Bank-BFF) e pela [Bank-API](https://github.com/rodrigovart/Bank-API), sem banco de dados no app
+- [ ] Tirar o SwiftData, que hoje só guarda os dados de exemplo na memória
 
 ## Autor
 

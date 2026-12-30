@@ -15,6 +15,8 @@ final class DeviceSession: Sendable {
 
     private let vault: any DeviceKeyVault
     private let state = OSAllocatedUnfairLock(initialState: State())
+    private let revoked = OSAllocatedUnfairLock(initialState: false)
+    private let broadcaster = ChangeBroadcaster()
 
     init(vault: any DeviceKeyVault) {
         self.vault = vault
@@ -23,6 +25,12 @@ final class DeviceSession: Sendable {
     func checkProtection() throws { try vault.checkProtection() }
 
     func isPaired() throws -> Bool { try vault.hasKey() }
+
+    /// O servidor recusou a chave que estava aqui, e não foi a pessoa que desconectou.
+    var wasRevoked: Bool { revoked.withLock { $0 } }
+
+    /// Avisa quando o aparelho é pareado ou deixa de ser.
+    func pairingChanges() -> AsyncStream<Void> { broadcaster.stream() }
 
     /// `nil` quando o aparelho não foi pareado.
     func deviceKey() async throws -> String? {
@@ -40,12 +48,23 @@ final class DeviceSession: Sendable {
     func pair(with key: String) throws {
         try vault.save(key)
         state.withLock { $0 = State(key: key, generation: $0.generation + 1) }
+        revoked.withLock { $0 = false }
+        broadcaster.send()
     }
 
     /// Apaga a chave deste aparelho. No servidor, ela continua até ser cancelada lá.
     func forget() throws {
         lock()
         try vault.delete()
+        broadcaster.send()
+    }
+
+    /// O servidor não aceita mais esta chave: ela não serve para nada.
+    /// Uma resposta atrasada não pode apagar a chave nova de quem já pareou de novo.
+    func revoke(_ key: String) throws {
+        guard state.withLock({ $0.key == key }) else { return }
+        revoked.withLock { $0 = true }
+        try forget()
     }
 
     func lock() {

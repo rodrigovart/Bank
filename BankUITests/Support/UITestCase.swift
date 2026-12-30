@@ -73,11 +73,12 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.buttons[restaurants].waitForExistence(timeout: 5))
     }
 
-    func openConnection() {
-        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
-        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
-        tap(link, toOpen: app.navigationBars["Seus dados"])
-        XCTAssertTrue(app.textFields["Código"].waitForExistence(timeout: 5))
+    /// Abre o app ligado a um servidor de mentira. Ele aceita um código e um pedido de conferir, e o resto está fora do ar.
+    func relaunchWithAServer() {
+        app.terminate()
+        app.launchArguments.append("-ui-testing-server")
+        app.launch()
+        XCTAssertTrue(app.textFields["Código"].waitForExistence(timeout: 15), "Sem a chave, o app abre na tela de conectar")
     }
 
     func openBills() {

@@ -4,6 +4,8 @@ import Foundation
 protocol ConnectionService: Sendable {
     /// Não pede para a pessoa se identificar.
     func isPaired() throws -> Bool
+    /// O servidor cancelou a chave deste aparelho, e não foi a pessoa que desconectou.
+    var wasRevoked: Bool { get }
     /// Troca o código, que só vale uma vez, pela chave do aparelho. Falha com `ConnectionError` se ele não serviu.
     func pair(code: String) async throws
     /// Falha com `ConnectionError.revoked` se o servidor não aceita mais a chave.

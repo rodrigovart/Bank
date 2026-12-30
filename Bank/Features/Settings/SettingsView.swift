@@ -14,8 +14,10 @@ struct SettingsView: View {
                 }
                 if let connection = container.makeConnectionViewModel() {
                     NavigationLink { ConnectionView(viewModel: connection) } label: {
-                        BankListRow("Seus dados", subtitle: "Conectar este iPhone ao servidor", icon: .bank)
+                        BankListRow("Seus dados", subtitle: "A conexão deste iPhone com o servidor", icon: .bank)
                     }
+                } else {
+                    BankIconNote("O app está com dados de exemplo. O que você mudar some quando ele fechar.", icon: .empty)
                 }
             }
 

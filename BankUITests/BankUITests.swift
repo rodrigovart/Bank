@@ -7,7 +7,7 @@ final class BankUITests: UITestCase {
         capture("inicio")
 
         for (tab, title) in [
-            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Cartões", "Cartões"),
+            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Bancos", "Bancos"),
         ] {
             app.tabBars.buttons[tab].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "A aba \(tab) não abriu")
@@ -34,8 +34,8 @@ final class BankUITests: UITestCase {
         let bills = app.buttons["Ver faturas"]
         XCTAssertTrue(bills.waitForExistence(timeout: 5))
         bills.tap()
-        XCTAssertTrue(app.navigationBars["Cartões"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Cartões"].isSelected)
+        XCTAssertTrue(app.navigationBars["Bancos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Bancos"].isSelected)
     }
 
     func testABillCanBeCreatedPaidAndDeleted() {
@@ -203,9 +203,9 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Saldo do mês, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Mês")
 
-        app.tabBars.buttons["Cartões"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Fatura atual, Valor oculto"].waitForExistence(timeout: 10))
-        assertNoAmount("Cartões")
+        app.tabBars.buttons["Bancos"].tap()
+        XCTAssertTrue(app.staticTexts["Saldo nos bancos, Valor oculto"].waitForExistence(timeout: 10))
+        assertNoAmount("Bancos")
 
         app.tabBars.buttons["Extrato"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Entradas, Valor oculto"].waitForExistence(timeout: 10))
@@ -467,7 +467,7 @@ final class BankUITests: UITestCase {
     }
 
     func testThePhoneCanBeConnectedAndDisconnected() {
-        openConnection()
+        relaunchWithAServer()
         capture("conectar")
         let code = app.textFields["Código"]
         code.tap()
@@ -477,6 +477,16 @@ final class BankUITests: UITestCase {
 
         code.tap()
         code.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "ABCD-EFGH-JKMN\n")
+        // O servidor de mentira não tem o mês: a falha aparece, e os Ajustes continuam à mão.
+        XCTAssertTrue(app.buttons["Tentar novamente"].waitForExistence(timeout: 5))
+        capture("inicio-sem-servidor")
+        app.tabBars.buttons["Bancos"].tap()
+        XCTAssertTrue(app.staticTexts["Nenhum banco conectado"].waitForExistence(timeout: 5))
+        capture("bancos-nenhum")
+        app.tabBars.buttons["Mês"].tap()
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
+        tap(link, toOpen: app.navigationBars["Seus dados"])
         XCTAssertTrue(app.staticTexts["iPhone conectado"].waitForExistence(timeout: 5))
         app.buttons["Conferir conexão"].tap()
         XCTAssertTrue(app.staticTexts["Conexão funcionando"].waitForExistence(timeout: 5))

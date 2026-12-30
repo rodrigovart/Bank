@@ -2,7 +2,7 @@ import BankDesignSystem
 import SwiftUI
 
 enum AppTab: Hashable {
-    case home, statement, budget, cards
+    case home, statement, budget, banks
 }
 
 /// Navegação principal: uma aba por jornada do banco.
@@ -13,6 +13,21 @@ struct RootView: View {
     @State private var selectedTab = AppTab.home
 
     var body: some View {
+        Group {
+            if container.needsConnection, let connection = container.makeConnectionViewModel() {
+                // Sem a chave, nenhuma aba teria o que mostrar.
+                NavigationStack { ConnectionView(viewModel: connection) }
+            } else {
+                tabs
+            }
+        }
+        .tint(Color.brandPrimary)
+        .themePalette(palette)
+        .preferredColorScheme(appearance.colorScheme)
+        .task { await container.observeConnection() }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selectedTab) {
             HomeView(viewModel: container.makeHomeViewModel(), onSelectTab: { selectedTab = $0 })
                 .tabItem { tabLabel("Mês", icon: .home) }
@@ -26,13 +41,10 @@ struct RootView: View {
                 .tabItem { tabLabel("Orçamento", icon: .budget) }
                 .tag(AppTab.budget)
 
-            CardsView(viewModel: container.makeCardsViewModel())
-                .tabItem { tabLabel("Cartões", icon: .card) }
-                .tag(AppTab.cards)
+            BanksView(viewModel: container.makeBanksViewModel())
+                .tabItem { tabLabel("Bancos", icon: .bank) }
+                .tag(AppTab.banks)
         }
-        .tint(Color.brandPrimary)
-        .themePalette(palette)
-        .preferredColorScheme(appearance.colorScheme)
     }
 
     /// A barra de abas do sistema só aceita `Image`.

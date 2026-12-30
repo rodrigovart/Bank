@@ -25,7 +25,8 @@ final class ConnectionViewModel: ObservableObject {
     func load() async -> ConnectionResult? {
         do {
             state = try service.isPaired() ? .paired : .unpaired
-            return nil
+            // A pessoa chega aqui sem ter pedido: precisa saber por quê.
+            return state == .unpaired && service.wasRevoked ? .failed(ConnectionError.revoked.localizedDescription) : nil
         } catch {
             state = .unpaired
             return .failed(error.localizedDescription)
