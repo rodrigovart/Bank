@@ -1,14 +1,21 @@
 # BankFeatures
 
-As telas do Bank que já são módulos. Cada uma compila e é testada sem o app, e não conhece as outras.
+As telas do Bank, um módulo para cada jornada. Cada um compila e é testado sem o app, e nenhum conhece outro.
 
-| Módulo | O que tem |
-|---|---|
-| `BankComponents` | Traduz os modelos para os componentes do [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), como `TransactionRow` e os ícones das categorias |
-| `BankBills` | Contas fixas: a lista do mês, a sugestão e o editor |
+| Módulo | Entrada | O que tem |
+|---|---|---|
+| `BankHome` | `HomeView` | O mês: saldo, gastos, bancos e próximas faturas |
+| `BankTransactions` | `StatementView`, `NewTransactionView` | O Extrato, a busca, o detalhe e o lançamento à mão |
+| `BankBills` | `BillsView` | Contas fixas: a lista do mês, a sugestão e o editor |
+| `BankBudget` | `BudgetView` | O orçamento do mês e os gastos de uma categoria |
+| `BankCategories` | `CategoriesView` | As categorias e o limite de cada uma |
+| `BankYear` | `YearView` | Os últimos 12 meses |
+| `BankBanks` | `BanksView` | Contas, cartões e faturas de cada banco |
+| `BankSettings` | `SettingsView`, `ConnectionView` | Aparência, cor e a conexão com o servidor |
+| `BankComponents` | | O que mais de uma tela mostra: `TransactionRow`, `SpendingView` e os ícones das categorias, feitos com o [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem) |
 
 ```
-Bank (app) → BankBills → BankComponents → BankCore
+Bank (app) → um módulo por jornada → BankComponents → BankCore
 ```
 
 ## Usar no app
@@ -16,22 +23,30 @@ Bank (app) → BankBills → BankComponents → BankCore
 O módulo mostra só a porta de entrada. Ela recebe os contratos do [BankCore](../BankCore/README.md), e o `AppContainer` escolhe quem os cumpre:
 
 ```swift
-import BankBills
-
 BillsView(repository: repository, options: repository)
 ```
 
-## Levar outra tela para um módulo
+Quando uma tela abre a de outro módulo, ela recebe quem a cria. O app liga as duas:
 
-1. Crie `Sources/BankNome` com `git mv`, para o histórico continuar, e `Tests/BankNomeTests`.
-2. No `Package.swift`, acrescente o produto, o alvo e o alvo de teste, como os de `BankBills`.
+```swift
+BudgetView(repository: repository) { CategoriesView(repository: repository) }
+```
+
+`HomeView` abre várias, então pede por `HomeDestination`. Um destino novo entra lá como `case`, e o app não compila até dizer qual é a tela.
+
+## Criar um módulo
+
+1. Crie `Sources/BankNome` e `Tests/BankNomeTests`. Para uma tela que já existe, use `git mv`, para o histórico continuar.
+2. No `Package.swift`, acrescente o nome em `screens`.
 3. No `project.yml`, ponha o produto nas dependências do app e os testes em `testTargets`. Rode `xcodegen`.
 4. Deixe `public` só a tela de entrada. O `init` dela recebe os contratos e cria o ViewModel.
-5. Se ela usava o `AppContainer`, passe o que faltar pelo `init`. Um módulo não abre a tela de outro: ele avisa o app por uma closure.
-6. O dublê que só ela usa vai junto. O que outro módulo também usa fica em `BankTestSupport`, no pacote `BankCore`.
+5. No `AppContainer`, crie a tela e ligue às outras.
+6. O dublê que só ela usa fica com os testes dela. O que outro módulo também usa fica em `BankTestSupport`, no pacote `BankCore`.
 
 O commit do design system aparece aqui e no `project.yml`. Troque os dois juntos: com commits diferentes, o Xcode não resolve os pacotes.
 
 ## Testes
 
 O design system só existe no iOS, então eles rodam no simulador, com os do app: `Cmd + U` no Xcode, ou o CI.
+
+Os da conexão ficam em `BankTests`, porque passam pelo cliente do servidor e pela chave do aparelho, que são do app.

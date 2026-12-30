@@ -1,6 +1,7 @@
 import BankCore
 import XCTest
 @testable import Bank
+@testable import BankSettings
 
 @MainActor
 final class ConnectionViewModelTests: XCTestCase {

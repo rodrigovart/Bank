@@ -1,4 +1,5 @@
 import BankDesignSystem
+import BankSettings
 import SwiftUI
 
 /// Cobre o app quando ele vai para segundo plano: o iOS guarda uma imagem da tela para o seletor

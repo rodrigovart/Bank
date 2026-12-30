@@ -79,20 +79,18 @@ Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas (BFFRepository)
-│   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
-│   └── Sample/           # Dados de exemplo, só na memória, para usar o app sem servidor
-├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Budget, Year, Banks, Settings, Categories, Connection
+│   └── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
 └── Resources/            # Ícone e cor de destaque
-BankTests/                # Tradução das respostas do servidor, ViewModels e desempenho com anos de histórico
+BankTests/                # Tradução das respostas do servidor, conexão e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
-Packages/BankCore/        # Modelos, contratos (um por tela ou ação) e textos de moeda e data
-Packages/BankFeatures/    # As telas que já são módulos, como Contas fixas, e o que traduz os modelos para componentes
+Packages/BankCore/        # Modelos, contratos (um por tela ou ação), textos de moeda e data, e os dados de exemplo
+Packages/BankFeatures/    # As telas, um módulo por jornada, com os testes de cada uma
 Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF
 ```
 
 Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
 
-O que todas as telas usam fica no pacote [BankCore](Packages/BankCore/README.md), para cada tela poder virar um módulo sem depender do app. As que já viraram ficam no [BankFeatures](Packages/BankFeatures/README.md), que explica como levar a próxima.
+O que todas as telas usam fica no pacote [BankCore](Packages/BankCore/README.md), para as telas não dependerem do app. Elas ficam no [BankFeatures](Packages/BankFeatures/README.md): cada jornada é um módulo, nenhum conhece outro, e quem liga as telas é o `AppContainer`.
 
 As chamadas ao servidor ficam no pacote [BankNetwork](Packages/BankNetwork/README.md), dentro deste repositório, com receitas, erros e como testar.
 
@@ -165,7 +163,7 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 - [x] Design system em repositório próprio
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
-- [ ] Módulos em Swift Package por feature
+- [x] Módulos em Swift Package por feature
 - [x] Nenhum dado financeiro no aparelho
 
 ## Autor

@@ -3,15 +3,20 @@ import PackageDescription
 
 let designSystem = Target.Dependency.product(name: "BankDesignSystem", package: "Bank-DesignSystem")
 let core = Target.Dependency.product(name: "BankCore", package: "BankCore")
+let sample = Target.Dependency.product(name: "BankSample", package: "BankCore")
 let testSupport = Target.Dependency.product(name: "BankTestSupport", package: "BankCore")
+
+/// Um módulo para cada jornada. Nenhum depende de outro: quem liga as telas é o app.
+let screens = [
+    "BankHome", "BankTransactions", "BankBills", "BankBudget", "BankCategories", "BankYear", "BankBanks", "BankSettings",
+]
+/// Os testes de `BankSettings` ficam no app, porque passam pela conexão de verdade com o servidor.
+let testedScreens = screens.filter { $0 != "BankSettings" }
 
 let package = Package(
     name: "BankFeatures",
     platforms: [.iOS(.v17)],
-    products: [
-        .library(name: "BankComponents", targets: ["BankComponents"]),
-        .library(name: "BankBills", targets: ["BankBills"]),
-    ],
+    products: (["BankComponents"] + screens).map { .library(name: $0, targets: [$0]) },
     dependencies: [
         .package(path: "../BankCore"),
         // O mesmo commit do `project.yml`: com dois diferentes, o Xcode não resolve os pacotes.
@@ -22,7 +27,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "BankComponents", dependencies: [core, designSystem]),
-        .target(name: "BankBills", dependencies: [core, "BankComponents", designSystem]),
-        .testTarget(name: "BankBillsTests", dependencies: ["BankBills", core, testSupport]),
+        .testTarget(name: "BankComponentsTests", dependencies: ["BankComponents", core, designSystem]),
     ]
+        + screens.map { .target(name: $0, dependencies: [core, "BankComponents", designSystem]) }
+        + testedScreens.map {
+            .testTarget(name: "\($0)Tests", dependencies: [.init(stringLiteral: $0), core, sample, testSupport])
+        }
 )

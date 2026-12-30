@@ -1,9 +1,17 @@
+import BankBanks
 import BankBills
+import BankBudget
+import BankCategories
 import BankCore
+import BankHome
 import BankNetwork
+import BankSample
+import BankSettings
+import BankTransactions
+import BankYear
 import Foundation
 import os
-import UIKit
+import SwiftUI
 
 /// Composition root: resolve as dependências do app em um só lugar.
 ///
@@ -74,54 +82,37 @@ final class AppContainer: ObservableObject {
         connection?.session.lock()
     }
 
-    /// `nil` sem um servidor configurado: não há a que se conectar.
-    func makeConnectionViewModel() -> ConnectionViewModel? {
-        connection.map(ConnectionViewModel.init)
+    // MARK: - Telas
+
+    /// `nil` com os dados de exemplo ou com a chave no lugar. Sem ela, nenhuma aba teria o que mostrar.
+    func makeRequiredConnectionView() -> ConnectionView? {
+        needsConnection ? connection.map { ConnectionView(service: $0) } : nil
     }
 
-    func makeHomeViewModel() -> HomeViewModel {
-        HomeViewModel(repository: repository)
+    func makeHomeView(onShowBanks: @escaping () -> Void) -> some View {
+        HomeView(repository: repository, onShowBanks: onShowBanks) { [repository, connection] destination in
+            switch destination {
+            case .newTransaction(let onFinish): NewTransactionView(repository: repository, onFinish: onFinish)
+            case .bills: BillsView(repository: repository, options: repository)
+            case .year: YearView(repository: repository)
+            case .settings: SettingsView(connection: connection) { CategoriesView(repository: repository) }
+            }
+        }
     }
 
-    func makeStatementViewModel() -> StatementViewModel {
-        StatementViewModel(repository: repository)
+    func makeStatementView() -> some View {
+        StatementView(repository: repository, details: repository, newTransactions: repository)
     }
 
-    func makeBanksViewModel() -> BanksViewModel {
-        BanksViewModel(repository: repository)
+    func makeBudgetView() -> some View {
+        BudgetView(repository: repository) { [repository] in CategoriesView(repository: repository) }
     }
 
-    func makeCategoriesViewModel() -> CategoriesViewModel {
-        CategoriesViewModel(repository: repository)
+    func makeBanksView() -> some View {
+        BanksView(repository: repository)
     }
 
-    func makeCategoryEditorViewModel(category: TransactionCategory?) -> CategoryEditorViewModel {
-        CategoryEditorViewModel(category: category, repository: repository)
-    }
-
-    func makeTransactionDetailViewModel(id: UUID) -> TransactionDetailViewModel {
-        TransactionDetailViewModel(id: id, repository: repository)
-    }
-
-    func makeNewTransactionViewModel() -> NewTransactionViewModel {
-        NewTransactionViewModel(repository: repository)
-    }
-
-    func makeBillsView() -> BillsView {
-        BillsView(repository: repository, options: repository)
-    }
-
-    func makeBudgetViewModel() -> BudgetViewModel {
-        BudgetViewModel(repository: repository)
-    }
-
-    func makeCategoryBudgetViewModel(id: String) -> CategoryBudgetViewModel {
-        CategoryBudgetViewModel(id: id, repository: repository)
-    }
-
-    func makeYearViewModel() -> YearViewModel {
-        YearViewModel(repository: repository)
-    }
+    // MARK: - Servidor
 
     private static func makeConnection(
         to server: URL, vault: any DeviceKeyVault, transport: @escaping Fetch.Transport = Fetch.liveTransport
