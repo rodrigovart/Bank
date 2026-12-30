@@ -1,8 +1,7 @@
 import Foundation
 
 /// O que a transação representa. Nem toda saída é um gasto, e nem toda entrada é dinheiro novo.
-/// O valor do `case` fica gravado no banco local: mudar o texto da tela é em `title`.
-enum TransactionPurpose: String {
+enum TransactionPurpose {
     case regular
     /// As compras do cartão já contaram no mês em que foram feitas: pagar a fatura não conta de novo.
     case cardBill

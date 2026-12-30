@@ -4,12 +4,12 @@ import XCTest
 @MainActor
 final class BanksViewModelTests: XCTestCase {
     func testAccountsAndCardsOfABankStayTogether() async throws {
-        let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
+        let repository = SampleRepository()
         let overview = try await repository.fetchBanks()
-        XCTAssertEqual(overview.banks.map(\.name), [SeedData.account.institution, SeedData.secondAccount.institution])
-        XCTAssertEqual(overview.banks.first?.cards.count, SeedData.cards.count)
-        XCTAssertEqual(overview.invoicesTotal, SeedData.cards[0].invoiceAmount)
-        XCTAssertEqual(overview.total, SeedData.account.balance + SeedData.secondAccount.balance)
+        XCTAssertEqual(overview.banks.map(\.name), ["Bank", "Banco Horizonte"])
+        XCTAssertEqual(overview.banks.first?.cards.count, 2)
+        XCTAssertEqual(overview.invoicesTotal, Decimal(cents: 128_430))
+        XCTAssertEqual(overview.total, Decimal(cents: 1_479_145))
     }
 
     func testOtherCurrenciesStayOutOfTheInvoices() {
@@ -46,24 +46,24 @@ final class BanksViewModelTests: XCTestCase {
     }
 
     func testLateResponseDoesNotReplaceANewerOne() async throws {
-        let repository = BankRepositoryStub()
-        let viewModel = BanksViewModel(repository: LocalBanksRepository(bank: repository))
+        let repository = ScreenRepositoryStub()
+        let viewModel = BanksViewModel(repository: repository)
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }
-        try await waitUntil { repository.heldFetchCount == 2 }
+        try await waitUntil { repository.heldFetchCount == 1 }
 
         repository.holdsFetches = false
-        repository.account.balance = 20
+        repository.balance = 20
         await viewModel.load()
-        for _ in 0..<2 { repository.releaseFetch() }
+        repository.releaseFetch()
         await older.value
 
         XCTAssertEqual(viewModel.overview?.total, 20)
     }
 
     func testAFailureKeepsWhatWasRead() async {
-        let repository = BankRepositoryStub()
-        let viewModel = BanksViewModel(repository: LocalBanksRepository(bank: repository))
+        let repository = ScreenRepositoryStub()
+        let viewModel = BanksViewModel(repository: repository)
         await viewModel.load()
         repository.error = BankError.unavailable
         await viewModel.load()

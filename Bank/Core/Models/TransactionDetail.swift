@@ -26,7 +26,7 @@ struct TransactionEdit: Equatable {
 
 /// O nome de um lugar, para reconhecer o próximo lançamento dele.
 enum TransactionPlace {
-    /// O banco pode mandar "PADARIA  AURORA" em um dia e "Padaria Aurora" no outro. O resultado fica gravado no banco local.
+    /// O banco pode mandar "PADARIA  AURORA" em um dia e "Padaria Aurora" no outro.
     static func key(for title: String) -> String {
         title.withoutExtraSpaces.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "pt_BR"))
     }

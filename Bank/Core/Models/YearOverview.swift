@@ -24,22 +24,6 @@ struct YearOverview: Equatable {
             .map(\.key)
     }
 
-    /// - Parameter transactions: em qualquer ordem, mas por data é mais rápido.
-    init(transactions: [Transaction], now: Date = Date(), calendar: Calendar = .current) {
-        var month = CalendarMonth(containing: now, calendar: calendar)
-        var range = [month]
-        while range.count < Self.monthCount { range.append(range[range.count - 1].previous) }
-
-        // Perguntar o mês ao calendário a cada transação pesa em um histórico longo: só quando ele muda.
-        var byMonth: [CalendarMonth: [Transaction]] = [:]
-        for transaction in transactions {
-            if !month.contains(transaction.date) { month = CalendarMonth(containing: transaction.date, calendar: calendar) }
-            byMonth[month, default: []].append(transaction)
-        }
-
-        self.init(months: range.reversed().map { StatementSummary(transactions: byMonth[$0] ?? [], month: $0) })
-    }
-
     var isEmpty: Bool { months.allSatisfy(\.isEmpty) }
 
     var closedIncome: Decimal { closedMonths.reduce(0) { $0 + $1.income } }

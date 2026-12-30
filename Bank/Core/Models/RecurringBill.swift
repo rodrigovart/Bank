@@ -63,6 +63,13 @@ struct MonthBills: Equatable {
     }
 }
 
+/// Um gasto que parece uma conta fixa que a pessoa ainda não cadastrou.
+struct BillSuggestion: Equatable {
+    /// Em quantos meses seguidos apareceu.
+    let monthCount: Int
+    let bill: RecurringBill
+}
+
 /// O que a tela das contas fixas mostra, lido de uma vez só.
 struct BillsOverview: Equatable {
     let bills: MonthBills
@@ -70,23 +77,4 @@ struct BillsOverview: Equatable {
     let suggestion: BillSuggestion?
     /// Alguma parte, como o nome dos bancos, não pôde ser lida agora.
     var isIncomplete = false
-}
-
-// MARK: - Conta feita no app
-
-// O servidor faz a mesma. Sai junto com o banco local.
-
-extension MonthBills {
-    init(bills: [RecurringBill], transactions: [Transaction], month: CalendarMonth) {
-        let payments = Dictionary(
-            transactions.filter { month.contains($0.date) }.compactMap { transaction in
-                transaction.billID.map { ($0, BillPayment(date: transaction.date, amount: transaction.amount)) }
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-        let items = bills
-            .map { MonthBill(bill: $0, dueDate: month.date(ofDay: $0.dueDay), payment: payments[$0.id]) }
-            .sorted { ($0.dueDate, $0.bill.name) < ($1.dueDate, $1.bill.name) }
-        self.init(month: month, pending: items.filter { !$0.isPaid }, paid: items.filter(\.isPaid))
-    }
 }

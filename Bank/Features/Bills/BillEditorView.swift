@@ -128,6 +128,6 @@ struct BillEditorView: View {
 
 #Preview {
     NavigationStack {
-        BillEditorView(viewModel: AppContainer().makeBillEditorViewModel(bill: SeedData.bills[0])) { _ in }
+        BillEditorView(viewModel: AppContainer().makeBillEditorViewModel(bill: SampleData().bills[0])) { _ in }
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Contrato para consultar e corrigir um lançamento. Fica separado do `BankRepository` porque só o detalhe precisa dele.
+/// Contrato para consultar e corrigir um lançamento.
 protocol TransactionRepository: Sendable {
     func fetchTransactionDetail(id: UUID) async throws -> TransactionDetail
     func updateTransaction(id: UUID, with edit: TransactionEdit) async throws

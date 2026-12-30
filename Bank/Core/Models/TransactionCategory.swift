@@ -32,7 +32,7 @@ struct CategoryDeletion: Equatable {
     let destinations: [TransactionCategory]
 }
 
-/// O desenho da categoria. O valor do `case` fica gravado no banco local.
+/// O desenho da categoria. O valor do `case` é o que o servidor grava.
 enum CategorySymbol: String, CaseIterable {
     case groceries, food, transport, utilities, health, supplies, entertainment, subscriptions
     case clothing, beauty, gifts, electronics, housing, education, other

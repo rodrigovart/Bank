@@ -11,7 +11,7 @@ struct Transaction: Identifiable, Equatable {
     let id: UUID
     let title: String
     /// Só vale para gasto. Uma entrada fica com a de reserva, que não aparece.
-    let category: TransactionCategory
+    var category: TransactionCategory
     let amount: Decimal
     var currency = CurrencyFormatter.realCode
     let kind: TransactionKind

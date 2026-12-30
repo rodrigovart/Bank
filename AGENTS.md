@@ -21,13 +21,13 @@ Procure nesta ordem:
 ## Arquitetura
 
 ```
-Features (View → ViewModel) → contratos em Core/Services ← Core/Persistence
+Features (View → ViewModel) → contratos em Core/Services ← Core/BFF
 ```
 
 - **View** só mostra estado e repassa ações. Não tem regra de negócio nem acessa repositório.
-- **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI nem SwiftData.
-- **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
-- **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
+- **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI.
+- **Core/Models** são structs e enums simples. Não importam SwiftUI.
+- **Core/Sample** responde às telas quando não há servidor: demonstração e testes de interface. Os dados são inventados e só existem na memória. As contas que o servidor faz, como o orçamento, ficam só ali.
 - **Core/BFF** é o único lugar que conhece caminho, JSON e centavos do Bank-BFF. Os tipos de `BFF` não chegam a uma tela. O contrato daqui muda junto com o de lá, e as respostas em `BankTests/Fixtures` são gravadas do servidor com dados inventados, nunca escritas à mão nem copiadas de dado real.
 - **Core/Device** é o único lugar que usa o Keychain. A chave do aparelho só existe ali e na memória do `DeviceSession`, que a esquece quando o app sai da tela. Quem confere a pessoa é o sistema, ao entregar a chave.
 - O endereço do servidor vem de `Config/Local.xcconfig`, que não entra no repositório. Endereço real escrito no código, em teste ou em documento é bloqueio. `localhost` e domínios inventados, como `bff.exemplo`, podem.
@@ -44,18 +44,18 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 | Aberto/fechado | Caso novo entra como `case` ou implementação nova, com `switch` exaustivo. Evite `default` que esconda um caso futuro |
 | Substituição de Liskov | O dublê de teste e o repositório real cumprem o mesmo contrato, inclusive nos erros |
 | Segregação de interfaces | Protocolo pequeno, do tamanho de quem usa |
-| Inversão de dependência | Features dependem de protocolo. `SwiftDataBankRepository()` dentro de uma Feature é bloqueio |
+| Inversão de dependência | Features dependem de protocolo. `BFFRepository()` dentro de uma Feature é bloqueio |
 
 Não peça protocolo, camada ou padrão para algo que tem uma única implementação e nenhum teste que precise trocá-la. Abstração sem uso também é defeito.
 
 ## Regras que não se negociam
 
-- Dinheiro é `Decimal` no domínio e centavos inteiros no armazenamento. Nunca `Double` em saldo, limite ou lançamento. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`.
+- Dinheiro é `Decimal` no domínio e centavos inteiros no que vai e vem do servidor. Nunca `Double` em saldo, limite ou lançamento. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`.
 - O app não move dinheiro: não envia Pix, não paga e não bloqueia cartão. Um PR que traga isso precisa de decisão antes do código.
 - Entre conferir e gravar não pode haver `await`: o actor aceitaria outra operação no meio.
 - Um toque duplo grava uma vez só.
 - CPF nunca aparece completo na tela ou em log.
-- Mudança em um `@Model` precisa abrir bancos já existentes.
+- Nenhum dado financeiro fica no aparelho, nem como cópia para leitura: banco local, arquivo ou cache de rede é bloqueio. Ficam só a chave de acesso, no Keychain, e as preferências.
 - Atalhos de teste, como `-ui-testing`, ficam dentro de `#if DEBUG`.
 
 ## Swift e SwiftUI
@@ -79,7 +79,6 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Ação repetida: toque duplo ou nova tentativa não pode executar a operação duas vezes. A trava é ligada antes do primeiro `await`.
 - Quem observa mudanças assina antes de carregar, como em `observe()`. Na ordem inversa, um aviso se perde.
 - `@unchecked Sendable` e `nonisolated(unsafe)` exigem sincronização visível em todo acesso.
-- `ModelContext` e objetos `@Model` não atravessam actors. O que sai do repositório é struct.
 
 **Async/await**
 
@@ -134,7 +133,7 @@ Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passo
 ## Testes
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
-- Regra do banco se testa no `SwiftDataBankRepository` em memória. ViewModel se testa com `BankRepositoryStub`.
+- Regra de finanças mora no servidor e se testa lá. Aqui, o que vem dele se testa no `BFFRepository`, com as respostas gravadas. ViewModel se testa com os dublês de `BankTests/Support`, como `ScreenRepositoryStub`.
 - Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testTwoTapsAtOnceAddOneExpense`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
 - Operação que cresce com o histórico tem teste em `PerformanceTests`. O limite tem folga para a máquina do CI, mas pega código que ficou várias vezes mais lento.
