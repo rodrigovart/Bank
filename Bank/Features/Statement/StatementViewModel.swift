@@ -23,6 +23,8 @@ final class StatementViewModel: ObservableObject {
     private var months: [CalendarMonth] = []
     private var latestLoad = 0
     private var latestSearch = 0
+    /// O texto que trouxe `results`.
+    private var foundQuery: String?
 
     init(repository: any StatementRepository, typingPause: Duration = .milliseconds(300)) {
         self.repository = repository
@@ -101,16 +103,19 @@ final class StatementViewModel: ObservableObject {
     func findTransactions() async {
         latestSearch += 1
         let current = latestSearch
+        let query = query
         do {
             let found = try await repository.searchTransactions(query)
             guard current == latestSearch else { return }
             results = found
+            foundQuery = query
             searchErrorMessage = nil
         } catch is CancellationError {
             // A pessoa continuou digitando ou saiu da tela: não há erro para mostrar.
         } catch {
             guard current == latestSearch else { return }
-            results = nil
+            // Ao ler de novo a mesma busca, o que já está na tela continua valendo. O de outro texto enganaria.
+            if foundQuery != query { results = nil }
             searchErrorMessage = error.localizedDescription
         }
     }

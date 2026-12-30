@@ -302,6 +302,24 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Padaria"])
     }
 
+    func testRefreshingASearchThatFailsKeepsWhatWasFound() async {
+        let repository = BankRepositoryStub()
+        repository.transactions = [transaction("Hotel", at: Date())]
+        let viewModel = makeViewModel(repository)
+        viewModel.searchText = "hotel"
+        await viewModel.search()
+
+        repository.error = BankError.unavailable
+        await viewModel.findTransactions()
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Hotel"])
+        XCTAssertNotNil(viewModel.searchErrorMessage)
+
+        // Os do outro texto não podem ficar com o nome deste.
+        viewModel.searchText = "padaria"
+        await viewModel.search()
+        XCTAssertNil(viewModel.results)
+    }
+
     func testAFailedSearchIsNotAnEmptyResult() async {
         let repository = BankRepositoryStub()
         repository.error = BankError.unavailable

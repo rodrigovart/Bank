@@ -165,13 +165,17 @@ struct StatementView: View {
         }
     }
 
-    /// Com o mês na tela, a falha vira um aviso: o que já foi lido continua ali.
+    /// Com algo na tela, a falha vira um aviso: o que já foi lido continua ali.
     private func refresh() async {
+        let error: String?
         if viewModel.isSearching {
             await viewModel.findTransactions()
+            // Sem resultados na tela, quem mostra o erro é ela.
+            error = viewModel.results == nil ? nil : viewModel.searchErrorMessage
         } else {
             await viewModel.load()
-            if let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+            error = viewModel.errorMessage
         }
+        if let error { notice = BankNotice(.failure, error) }
     }
 }
