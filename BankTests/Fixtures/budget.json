@@ -1,0 +1,57 @@
+{
+  "month": "2026-12",
+  "lastDay": "2026-12-31",
+  "limitCents": 95000,
+  "spentCents": 14490,
+  "pendingCents": 150000,
+  "freeCents": -69490,
+  "freePerDayCents": null,
+  "nearLimit": [
+    {
+      "category": {
+        "id": "groceries",
+        "name": "Mercado",
+        "symbol": "groceries"
+      },
+      "limitCents": 5000,
+      "spentCents": 4500,
+      "pendingCents": 0
+    }
+  ],
+  "onTrack": [
+    {
+      "category": {
+        "id": "health",
+        "name": "Saúde",
+        "symbol": "health"
+      },
+      "limitCents": 90000,
+      "spentCents": 9990,
+      "pendingCents": 150000
+    }
+  ],
+  "withoutLimit": [
+    {
+      "category": {
+        "id": "rent",
+        "name": "Aluguel",
+        "symbol": "housing"
+      },
+      "limitCents": null,
+      "spentCents": 150000,
+      "pendingCents": 0
+    },
+    {
+      "category": {
+        "id": "other",
+        "name": "Despesas eventuais",
+        "symbol": "other"
+      },
+      "limitCents": null,
+      "spentCents": 41526,
+      "pendingCents": 0
+    }
+  ],
+  "unused": [],
+  "missing": []
+}

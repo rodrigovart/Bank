@@ -1,0 +1,435 @@
+{
+  "month": "2026-12",
+  "months": [
+    "2027-01",
+    "2026-12",
+    "2026-11",
+    "2026-10",
+    "2026-09"
+  ],
+  "summary": {
+    "incomeCents": 300000,
+    "expenseCents": 206016,
+    "balanceCents": 93984,
+    "spendingByCategory": [
+      {
+        "category": {
+          "id": "rent",
+          "name": "Aluguel",
+          "symbol": "housing"
+        },
+        "amountCents": 150000
+      },
+      {
+        "category": {
+          "id": "other",
+          "name": "Despesas eventuais",
+          "symbol": "other"
+        },
+        "amountCents": 41526
+      },
+      {
+        "category": {
+          "id": "health",
+          "name": "Saúde",
+          "symbol": "health"
+        },
+        "amountCents": 9990
+      },
+      {
+        "category": {
+          "id": "groceries",
+          "name": "Mercado",
+          "symbol": "groceries"
+        },
+        "amountCents": 4500
+      }
+    ],
+    "spendingBySource": [
+      {
+        "source": {
+          "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+          "kind": "account",
+          "name": "banco-a",
+          "bankName": "banco-a"
+        },
+        "amountCents": 162490
+      },
+      {
+        "source": {
+          "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+          "kind": "card",
+          "name": "Cartão banco-a",
+          "bankName": "banco-a"
+        },
+        "amountCents": 35026
+      },
+      {
+        "source": {
+          "id": null,
+          "kind": "cash",
+          "name": "Dinheiro",
+          "bankName": null
+        },
+        "amountCents": 4500
+      },
+      {
+        "source": {
+          "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+          "kind": "account",
+          "name": "banco-b",
+          "bankName": "banco-b"
+        },
+        "amountCents": 4000
+      }
+    ],
+    "foreignCount": 0
+  },
+  "days": [
+    {
+      "day": "2026-12-30",
+      "transactions": [
+        {
+          "id": "ed3de249-aefe-4867-8c34-a799be3dbcc9",
+          "day": "2026-12-30",
+          "description": "Aluguel",
+          "amountCents": 150000,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "rent",
+            "name": "Aluguel",
+            "symbol": "housing"
+          },
+          "countsInTotals": true,
+          "recurringBillId": "a7bae681-7677-49ed-bea2-92aa3353ede7",
+          "isManual": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-05",
+      "transactions": [
+        {
+          "id": "f6079423-7bd4-4597-aa2d-f1ec3d2889c8",
+          "day": "2026-12-05",
+          "description": "Academia",
+          "amountCents": 9990,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "health",
+            "name": "Saúde",
+            "symbol": "health"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-01",
+      "transactions": [
+        {
+          "id": "fda0a081-8157-4055-8124-521858927f2d",
+          "day": "2026-12-01",
+          "description": "Pagamento recebido",
+          "amountCents": 50000,
+          "currency": "BRL",
+          "direction": "in",
+          "status": "posted",
+          "purpose": "card_bill",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "10e49f4b-c010-4a84-a670-53c233fd261a",
+            "kind": "card",
+            "name": "Cartão banco-b",
+            "bankName": "banco-b"
+          },
+          "category": null,
+          "countsInTotals": false,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "f96e1890-5b89-423d-863e-408d8cf7712b",
+          "day": "2026-12-01",
+          "description": "Padaria",
+          "amountCents": 1250,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "c89db6eb-6957-443f-b43c-076c6a41ec76",
+          "day": "2026-12-01",
+          "description": "Loja no exterior",
+          "amountCents": 25025,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+            "kind": "card",
+            "name": "Cartão banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "8fbf3a8b-9a63-4340-88cd-f5bef35069df",
+          "day": "2026-12-01",
+          "description": "Padaria",
+          "amountCents": 1250,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "808c1d5a-8c55-4ffe-8864-9dce0667daaf",
+          "day": "2026-12-01",
+          "description": "Boleto 0231",
+          "amountCents": 50000,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "card_bill",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": false,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "6d8f62af-1b0b-4e1c-b645-bf0aeef20bdc",
+          "day": "2026-12-01",
+          "description": "Pix para ***.***.***-**",
+          "amountCents": 20000,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "own_transfer",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": false,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "6070b150-859a-4bd9-8583-69b71e907e41",
+          "day": "2026-12-01",
+          "description": "Pix recebido",
+          "amountCents": 20000,
+          "currency": "BRL",
+          "direction": "in",
+          "status": "posted",
+          "purpose": "own_transfer",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+            "kind": "account",
+            "name": "banco-b",
+            "bankName": "banco-b"
+          },
+          "category": null,
+          "countsInTotals": false,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "57851af7-138d-4b1f-9fad-a2ecfe7efb1f",
+          "day": "2026-12-01",
+          "description": "Feira",
+          "amountCents": 4500,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": null,
+            "kind": "cash",
+            "name": "Dinheiro",
+            "bankName": null
+          },
+          "category": {
+            "id": "groceries",
+            "name": "Mercado",
+            "symbol": "groceries"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": true
+        },
+        {
+          "id": "483d706e-a551-49f1-a8aa-042bc133579c",
+          "day": "2026-12-01",
+          "description": "Loja parcelada",
+          "amountCents": 10001,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": {
+            "number": 1,
+            "total": 2
+          },
+          "billMonth": null,
+          "source": {
+            "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+            "kind": "card",
+            "name": "Cartão banco-a",
+            "bankName": "banco-a"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "2e5a7473-1c12-40a8-9b62-d26a198005f5",
+          "day": "2026-12-01",
+          "description": "Salário",
+          "amountCents": 300000,
+          "currency": "BRL",
+          "direction": "in",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+            "kind": "account",
+            "name": "banco-a",
+            "bankName": "banco-a"
+          },
+          "category": null,
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        },
+        {
+          "id": "24451cd5-8ff9-4d58-92a9-3b375a8f8344",
+          "day": "2026-12-01",
+          "description": "Farmácia",
+          "amountCents": 4000,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+            "kind": "account",
+            "name": "banco-b",
+            "bankName": "banco-b"
+          },
+          "category": {
+            "id": "other",
+            "name": "Despesas eventuais",
+            "symbol": "other"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": false
+        }
+      ]
+    }
+  ],
+  "missing": []
+}

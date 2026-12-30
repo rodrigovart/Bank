@@ -1,0 +1,37 @@
+{
+  "days": [
+    {
+      "day": "2026-12-01",
+      "transactions": [
+        {
+          "id": "57851af7-138d-4b1f-9fad-a2ecfe7efb1f",
+          "day": "2026-12-01",
+          "description": "Feira",
+          "amountCents": 4500,
+          "currency": "BRL",
+          "direction": "out",
+          "status": "posted",
+          "purpose": "regular",
+          "installment": null,
+          "billMonth": null,
+          "source": {
+            "id": null,
+            "kind": "cash",
+            "name": "Dinheiro",
+            "bankName": null
+          },
+          "category": {
+            "id": "groceries",
+            "name": "Mercado",
+            "symbol": "groceries"
+          },
+          "countsInTotals": true,
+          "recurringBillId": null,
+          "isManual": true
+        }
+      ]
+    }
+  ],
+  "hasMore": false,
+  "missing": []
+}

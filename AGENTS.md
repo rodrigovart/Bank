@@ -28,6 +28,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI nem SwiftData.
 - **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
+- **Core/BFF** é o único lugar que conhece caminho, JSON e centavos do Bank-BFF. Os tipos de `BFF` não chegam a uma tela. O contrato daqui muda junto com o de lá, e as respostas em `BankTests/Fixtures` são gravadas do servidor com dados inventados, nunca escritas à mão nem copiadas de dado real.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
 - **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
 - **BankNetwork** (`Packages/BankNetwork`) é o único lugar que usa `URLSession`. Ele não conhece telas nem modelos do app. Mudança nele atualiza o [README](Packages/BankNetwork/README.md) do pacote.

@@ -1,0 +1,137 @@
+{
+  "month": "2026-12",
+  "summary": {
+    "incomeCents": 300000,
+    "expenseCents": 206016,
+    "balanceCents": 93984,
+    "spendingByCategory": [
+      {
+        "category": {
+          "id": "rent",
+          "name": "Aluguel",
+          "symbol": "housing"
+        },
+        "amountCents": 150000
+      },
+      {
+        "category": {
+          "id": "other",
+          "name": "Despesas eventuais",
+          "symbol": "other"
+        },
+        "amountCents": 41526
+      },
+      {
+        "category": {
+          "id": "health",
+          "name": "Saúde",
+          "symbol": "health"
+        },
+        "amountCents": 9990
+      },
+      {
+        "category": {
+          "id": "groceries",
+          "name": "Mercado",
+          "symbol": "groceries"
+        },
+        "amountCents": 4500
+      }
+    ],
+    "spendingBySource": [
+      {
+        "source": {
+          "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+          "kind": "account",
+          "name": "banco-a",
+          "bankName": "banco-a"
+        },
+        "amountCents": 162490
+      },
+      {
+        "source": {
+          "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+          "kind": "card",
+          "name": "Cartão banco-a",
+          "bankName": "banco-a"
+        },
+        "amountCents": 35026
+      },
+      {
+        "source": {
+          "id": null,
+          "kind": "cash",
+          "name": "Dinheiro",
+          "bankName": null
+        },
+        "amountCents": 4500
+      },
+      {
+        "source": {
+          "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+          "kind": "account",
+          "name": "banco-b",
+          "bankName": "banco-b"
+        },
+        "amountCents": 4000
+      }
+    ],
+    "foreignCount": 0
+  },
+  "accountsTotalCents": 148005,
+  "banks": [
+    {
+      "id": "banco-a",
+      "name": "banco-a",
+      "state": "connected",
+      "lastUpdatedAt": "2026-12-30T06:00:00.000Z",
+      "accounts": [
+        {
+          "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+          "name": "Conta A",
+          "currency": "BRL",
+          "balanceCents": 150010
+        }
+      ],
+      "cards": [
+        {
+          "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+          "name": "Cartão A",
+          "currency": "BRL",
+          "limitCents": 500000,
+          "usedLimitCents": 90000,
+          "nextBill": {
+            "dueDay": "2027-01-09",
+            "totalCents": 35026,
+            "currency": "BRL"
+          }
+        }
+      ]
+    },
+    {
+      "id": "banco-b",
+      "name": "banco-b",
+      "state": "connected",
+      "lastUpdatedAt": "2026-12-30T06:00:00.000Z",
+      "accounts": [
+        {
+          "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+          "name": "Conta B",
+          "currency": "BRL",
+          "balanceCents": -2005
+        }
+      ],
+      "cards": [
+        {
+          "id": "10e49f4b-c010-4a84-a670-53c233fd261a",
+          "name": "Cartão B",
+          "currency": "BRL",
+          "limitCents": 100000,
+          "usedLimitCents": 0,
+          "nextBill": null
+        }
+      ]
+    }
+  ],
+  "missing": []
+}

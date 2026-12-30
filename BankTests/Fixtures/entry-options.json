@@ -1,0 +1,117 @@
+{
+  "categories": [
+    {
+      "id": "groceries",
+      "name": "Mercado",
+      "symbol": "groceries"
+    },
+    {
+      "id": "restaurants",
+      "name": "Restaurante",
+      "symbol": "food"
+    },
+    {
+      "id": "transport",
+      "name": "Transporte",
+      "symbol": "transport"
+    },
+    {
+      "id": "utilities",
+      "name": "Contas",
+      "symbol": "utilities"
+    },
+    {
+      "id": "health",
+      "name": "Saúde",
+      "symbol": "health"
+    },
+    {
+      "id": "supplies",
+      "name": "Necessidades",
+      "symbol": "supplies"
+    },
+    {
+      "id": "entertainment",
+      "name": "Lazer",
+      "symbol": "entertainment"
+    },
+    {
+      "id": "subscriptions",
+      "name": "Assinaturas",
+      "symbol": "subscriptions"
+    },
+    {
+      "id": "clothing",
+      "name": "Roupa",
+      "symbol": "clothing"
+    },
+    {
+      "id": "beauty",
+      "name": "Beleza",
+      "symbol": "beauty"
+    },
+    {
+      "id": "gifts",
+      "name": "Presentes",
+      "symbol": "gifts"
+    },
+    {
+      "id": "electronics",
+      "name": "Eletrônicos",
+      "symbol": "electronics"
+    },
+    {
+      "id": "rent",
+      "name": "Aluguel",
+      "symbol": "housing"
+    },
+    {
+      "id": "education",
+      "name": "Desenvolvimento",
+      "symbol": "education"
+    },
+    {
+      "id": "other",
+      "name": "Despesas eventuais",
+      "symbol": "other"
+    }
+  ],
+  "sources": [
+    {
+      "id": null,
+      "kind": "cash",
+      "name": "Dinheiro",
+      "bankName": null
+    },
+    {
+      "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+      "kind": "account",
+      "name": "banco-a",
+      "bankName": "banco-a"
+    },
+    {
+      "id": "3b3381c4-b6ac-48d2-99fd-a57ccf1908fd",
+      "kind": "account",
+      "name": "banco-b",
+      "bankName": "banco-b"
+    },
+    {
+      "id": "4a0465da-c112-48f7-89ab-e02d2450bef0",
+      "kind": "card",
+      "name": "Cartão banco-a",
+      "bankName": "banco-a"
+    },
+    {
+      "id": "10e49f4b-c010-4a84-a670-53c233fd261a",
+      "kind": "card",
+      "name": "Cartão banco-b",
+      "bankName": "banco-b"
+    }
+  ],
+  "placeRules": [
+    {
+      "place": "feira",
+      "categoryId": "groceries"
+    }
+  ]
+}

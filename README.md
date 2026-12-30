@@ -79,6 +79,7 @@ Bank/
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
 │   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como BillRepository
+│   ├── BFF/              # As rotas do Bank-BFF: uma função por rota e o que vai e volta em cada uma
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
@@ -86,7 +87,7 @@ Bank/
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
-Packages/BankNetwork/     # As chamadas ao Bank-BFF. Ainda não ligado às telas
+Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF. Ainda não ligado às telas
 ```
 
 Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
