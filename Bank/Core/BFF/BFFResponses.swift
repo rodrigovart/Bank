@@ -12,6 +12,11 @@ enum BFF {
         let token: String
     }
 
+    struct PairingCode: Decodable, Equatable {
+        let code: String
+        let expiresInSeconds: Int
+    }
+
     // MARK: - Partes que se repetem
 
     struct Category: Decodable, Equatable {

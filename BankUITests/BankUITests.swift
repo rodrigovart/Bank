@@ -36,6 +36,7 @@ final class BankUITests: UITestCase {
         bills.tap()
         XCTAssertTrue(app.navigationBars["Bancos"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Bancos"].isSelected)
+        capture("bancos")
     }
 
     func testABillCanBeCreatedPaidAndDeleted() {
@@ -308,7 +309,7 @@ final class BankUITests: UITestCase {
 
     func testStatementCanBeFilteredByBank() {
         app.tabBars.buttons["Extrato"].tap()
-        let bank = app.buttons["Banco Horizonte"]
+        let bank = app.buttons["Nubank"]
         XCTAssertTrue(bank.waitForExistence(timeout: 10))
         let expense = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Saídas, ")).firstMatch
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
@@ -471,12 +472,15 @@ final class BankUITests: UITestCase {
         capture("conectar")
         let code = app.textFields["Código"]
         code.tap()
-        code.typeText("ERRADO\n")
+        code.typeText("abc\n")
+        XCTAssertTrue(app.staticTexts["O código tem 12 letras e números."].waitForExistence(timeout: 5))
+        code.tap()
+        code.typeText("defghjkm2\n")
         XCTAssertTrue(app.staticTexts["Código errado ou vencido. Gere outro."].waitForExistence(timeout: 5))
         capture("conectar-codigo-recusado")
 
         code.tap()
-        code.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "ABCD-EFGH-JKMN\n")
+        code.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "abcdefghjkmn\n")
         // O servidor de mentira não tem o mês: a falha aparece, e os Ajustes continuam à mão.
         XCTAssertTrue(app.buttons["Tentar novamente"].waitForExistence(timeout: 5))
         capture("inicio-sem-servidor")
@@ -491,6 +495,14 @@ final class BankUITests: UITestCase {
         app.buttons["Conferir conexão"].tap()
         XCTAssertTrue(app.staticTexts["Conexão funcionando"].waitForExistence(timeout: 5))
         capture("conectado")
+
+        let another = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conectar outro aparelho'")).firstMatch
+        tap(another, toOpen: app.navigationBars["Conectar outro aparelho"])
+        app.buttons["Gerar código com Face ID"].tap()
+        XCTAssertTrue(app.staticTexts["A, B, C, D, E, F, G, H, J, K, M, N"].waitForExistence(timeout: 5))
+        capture("codigo-gerado")
+        app.navigationBars.buttons["Seus dados"].tap()
+        XCTAssertTrue(app.staticTexts["iPhone conectado"].waitForExistence(timeout: 5))
 
         app.buttons["Desconectar este iPhone"].tap()
         let confirm = app.buttons["Desconectar"]

@@ -22,6 +22,7 @@ enum DemoServer {
             let body = request.httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
             let typed = body?["code"]?.replacingOccurrences(of: "-", with: "").uppercased()
             return typed == code ? (201, #"{"token": "demonstracao"}"#) : (401, #"{"error": "Código errado ou vencido. Gere outro."}"#)
+        case "/v1/devices/codes": return (201, #"{"code": "ABCD-EFGH-JKMN", "expiresInSeconds": 600}"#)
         case "/v1/banks": return (200, #"{"accountsTotalCents": 0, "banks": [], "missing": []}"#)
         default: return (503, #"{"error": "Não foi possível carregar seus dados agora."}"#)
         }
@@ -35,6 +36,7 @@ final class MemoryVault: DeviceKeyVault {
     func checkProtection() throws {}
     func hasKey() throws -> Bool { key.withLock { $0 != nil } }
     func read() async throws -> String? { key.withLock { $0 } }
+    func readWithBiometrics() async throws -> String? { try await read() }
     func save(_ new: String) throws { key.withLock { $0 = new } }
     func delete() throws { key.withLock { $0 = nil } }
 }

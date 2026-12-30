@@ -9,7 +9,7 @@ final class BanksViewModelTests: XCTestCase {
     func testAccountsAndCardsOfABankStayTogether() async throws {
         let repository = SampleRepository()
         let overview = try await repository.fetchBanks()
-        XCTAssertEqual(overview.banks.map(\.name), ["Bank", "Banco Horizonte"])
+        XCTAssertEqual(overview.banks.map(\.name), ["Bank", "Nubank"])
         XCTAssertEqual(overview.banks.first?.cards.count, 2)
         XCTAssertEqual(overview.invoicesTotal, Decimal(cents: 128_430))
         XCTAssertEqual(overview.total, Decimal(cents: 1_479_145))

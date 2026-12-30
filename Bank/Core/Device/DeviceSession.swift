@@ -48,6 +48,15 @@ final class DeviceSession: Sendable {
         return try await task?.value
     }
 
+    /// Pede o Face ID mesmo com a chave na memória, para o que só o dono pode fazer.
+    /// Quem está com o iPhone já aberto não passa daqui, nem com o código dele.
+    func confirmOwner() async throws {
+        let generation = state.withLock { $0.generation }
+        let key = try await vault.readWithBiometrics()
+        // A chave que veio poupa um segundo pedido se ela não estava na memória.
+        state.withLock { if $0.generation == generation, let key { $0.key = key } }
+    }
+
     func pair(with key: String) throws {
         try pairing.withLock { wasRevoked in
             try vault.save(key)

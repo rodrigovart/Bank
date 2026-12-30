@@ -22,7 +22,7 @@ let package = Package(
         // O mesmo commit do `project.yml`: com dois diferentes, o Xcode não resolve os pacotes.
         .package(
             url: "https://github.com/rodrigovart/Bank-DesignSystem",
-            revision: "0a9ac8abcd874f41f18abd4d18709498b57afc08" // 0.7.0
+            revision: "8dd6c28ddb8740ac4293672bc7aad697364fc922" // develop, depois da 0.7.0
         ),
     ],
     targets: [

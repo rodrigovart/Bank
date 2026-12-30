@@ -35,9 +35,8 @@ final class ConnectionViewModel: ObservableObject {
     }
 
     func pair() async -> ConnectionResult? {
-        let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !code.isEmpty else {
-            codeError = "Digite o código."
+        guard code.count == PairingCode.length else {
+            codeError = code.isEmpty ? "Digite o código." : "O código tem \(PairingCode.length) letras e números."
             return nil
         }
         return await perform {

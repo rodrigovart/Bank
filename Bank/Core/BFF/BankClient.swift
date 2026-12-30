@@ -20,6 +20,11 @@ struct BankClient: Sendable {
         }
     }
 
+    /// O código para conectar outro aparelho. Cancela o anterior.
+    func newPairingCode() async throws -> BFF.PairingCode {
+        try await fetch("/v1/devices/codes") { $0.method = .post }
+    }
+
     // MARK: - Telas
 
     func home() async throws -> BFF.Home {

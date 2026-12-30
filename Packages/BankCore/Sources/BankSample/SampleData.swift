@@ -30,20 +30,20 @@ struct SampleData {
 extension SampleData {
     static let account = TransactionSource(id: UUID(), kind: .account, institution: "Bank")
     /// De outro banco.
-    static let secondAccount = TransactionSource(id: UUID(), kind: .account, institution: "Banco Horizonte")
+    static let secondAccount = TransactionSource(id: UUID(), kind: .account, institution: "Nubank")
     static let card = TransactionSource(id: UUID(), kind: .card, institution: "Bank")
     /// O dinheiro vivo vem primeiro: é para ele que o lançamento à mão mais serve.
     static let sources = [TransactionSource.cash, account, secondAccount, card]
 
     static func banks(now: Date = Date()) -> ConnectedBanks {
-        let invoice = CardInvoice(id: card.id, bank: card.institution, cardName: "Final 4825", amount: 1_284.30)
+        let invoice = CardInvoice(id: card.id, bank: card.institution, cardName: "Final 1234", amount: 1_284.30)
         let banks = [
             ConnectedBank(
                 id: account.institution, name: account.institution, updatedAt: now,
                 accounts: [AccountBalance(id: account.id, bank: account.institution, name: "Conta 123456-7", amount: 12_480.90)],
                 cards: [
-                    CardStatus(id: card.id, name: "Cartão final 4825", limit: 8_000, usedLimit: invoice.amount, invoice: invoice),
-                    CardStatus(id: virtualCardID, name: "Cartão final 9012", limit: 8_000, usedLimit: 0),
+                    CardStatus(id: card.id, name: "Cartão final 1234", limit: 8_000, usedLimit: invoice.amount, invoice: invoice),
+                    CardStatus(id: virtualCardID, name: "Cartão final 5678", limit: 8_000, usedLimit: 0),
                 ]
             ),
             ConnectedBank(
@@ -116,7 +116,7 @@ extension SampleData {
             make("Corrida de aplicativo", .transport, 27.80, from: card, hoursAgo: 52),
             make("Loja de calçados", .clothing, 133.30, from: card, installment: Installment(number: 2, total: 3), hoursAgo: 60),
             make("Almoço", .restaurants, 96.70, from: card, hoursAgo: 75),
-            make("Transferência para o Banco Horizonte", .other, 300, from: account, purpose: .ownTransfer, hoursAgo: 96),
+            make("Transferência para o Nubank", .other, 300, from: account, purpose: .ownTransfer, hoursAgo: 96),
             make("Transferência do Bank", .other, 300, .income, from: secondAccount, purpose: .ownTransfer, hoursAgo: 96),
             make("Farmácia", .health, 64.35, from: secondAccount, hoursAgo: 121),
             make("Pix enviado — Bruno", .other, 120, from: account, hoursAgo: 146),
