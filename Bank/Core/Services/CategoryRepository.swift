@@ -6,7 +6,7 @@ protocol CategoryRepository: Sendable {
     func fetchCategories() async throws -> [TransactionCategory]
     func addCategory(_ category: TransactionCategory) async throws
     func updateCategory(_ category: TransactionCategory) async throws
-    func transactionCount(inCategory id: String) async throws -> Int
+    func fetchDeletion(ofCategory id: String) async throws -> CategoryDeletion
     /// As transações da categoria apagada passam para `destinationID`: nenhuma fica sem categoria.
     func deleteCategory(id: String, movingTransactionsTo destinationID: String) async throws
 

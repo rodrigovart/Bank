@@ -25,6 +25,13 @@ struct TransactionCategory: Identifiable, Hashable {
     }
 }
 
+/// O que a pessoa precisa saber antes de apagar uma categoria.
+struct CategoryDeletion: Equatable {
+    let transactionCount: Int
+    /// Para onde os lançamentos podem ir.
+    let destinations: [TransactionCategory]
+}
+
 /// O desenho da categoria. O valor do `case` fica gravado no banco local.
 enum CategorySymbol: String, CaseIterable {
     case groceries, food, transport, utilities, health, supplies, entertainment, subscriptions

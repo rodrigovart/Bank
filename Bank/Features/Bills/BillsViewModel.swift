@@ -3,18 +3,15 @@ import Foundation
 /// As contas fixas do mês atual: o que falta pagar e o que já foi pago.
 @MainActor
 final class BillsViewModel: ObservableObject {
-    @Published private(set) var bills: MonthBills?
-    @Published private(set) var suggestion: BillSuggestion?
+    @Published private(set) var overview: BillsOverview?
     @Published private(set) var errorMessage: String?
     @Published private(set) var isWorking = false
 
-    private let bank: BankRepository
     private let repository: BillRepository
     private let now: () -> Date
     private var latestLoad = 0
 
-    init(bank: BankRepository, repository: BillRepository, now: @escaping () -> Date = Date.init) {
-        self.bank = bank
+    init(repository: BillRepository, now: @escaping () -> Date = Date.init) {
         self.repository = repository
         self.now = now
     }
@@ -38,15 +35,9 @@ final class BillsViewModel: ObservableObject {
         latestLoad += 1
         let current = latestLoad
         do {
-            async let bills = repository.fetchBills()
-            async let transactions = bank.fetchTransactions()
-            async let suggestion = repository.fetchBillSuggestion()
-            let (newBills, newTransactions, newSuggestion) = try await (bills, transactions, suggestion)
+            let newOverview = try await repository.fetchBillsOverview()
             guard current == latestLoad else { return }
-            self.bills = MonthBills(
-                bills: newBills, transactions: newTransactions, month: CalendarMonth(containing: now())
-            )
-            self.suggestion = newSuggestion
+            overview = newOverview
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.
@@ -66,12 +57,12 @@ final class BillsViewModel: ObservableObject {
     }
 
     func acceptSuggestion() async -> String? {
-        guard let bill = suggestion?.bill else { return nil }
+        guard let bill = overview?.suggestion?.bill else { return nil }
         return await perform { try await repository.addBill(bill) }
     }
 
     func declineSuggestion() async -> String? {
-        guard let bill = suggestion?.bill else { return nil }
+        guard let bill = overview?.suggestion?.bill else { return nil }
         return await perform { try await repository.dismissBillSuggestion(name: bill.name) }
     }
 

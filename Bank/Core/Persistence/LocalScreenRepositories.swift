@@ -66,11 +66,9 @@ struct LocalBudgetRepository: BudgetRepository {
     private func fetchCategories() async throws -> [CategoryBudgetDetail] {
         async let categories = categories.fetchCategories()
         async let transactions = bank.fetchTransactions()
-        async let bills = bills.fetchBills()
-        let month = CalendarMonth(containing: now())
+        async let bills = bills.fetchBillsOverview()
         return try await CategoryBudgetDetail.all(
-            categories: categories, transactions: transactions,
-            bills: MonthBills(bills: bills, transactions: transactions, month: month)
+            categories: categories, transactions: transactions, bills: bills.bills
         )
     }
 }

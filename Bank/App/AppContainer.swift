@@ -81,7 +81,7 @@ final class AppContainer: ObservableObject {
     }
 
     func makeBillsViewModel() -> BillsViewModel {
-        BillsViewModel(bank: repository, repository: repository)
+        BillsViewModel(repository: repository)
     }
 
     func makeBillEditorViewModel(bill: RecurringBill?) -> BillEditorViewModel {

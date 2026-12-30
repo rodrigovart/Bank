@@ -2,7 +2,8 @@ import Foundation
 
 /// Contrato para consultar e mudar as contas fixas.
 protocol BillRepository: Sendable {
-    func fetchBills() async throws -> [RecurringBill]
+    /// As do mês atual.
+    func fetchBillsOverview() async throws -> BillsOverview
     /// Se o gasto deste mês já está no Extrato com o mesmo nome, a conta nasce paga.
     func addBill(_ bill: RecurringBill) async throws
     func updateBill(_ bill: RecurringBill) async throws
@@ -13,8 +14,6 @@ protocol BillRepository: Sendable {
     /// Se não tem, lança um: o dinheiro precisa entrar nas somas. Desmarcar apaga só o que foi lançado assim.
     func setBill(id: UUID, isPaid: Bool) async throws
 
-    /// Um gasto que se repete e ainda não é conta fixa.
-    func fetchBillSuggestion() async throws -> BillSuggestion?
     /// Não pergunta de novo sobre este nome.
     func dismissBillSuggestion(name: String) async throws
 

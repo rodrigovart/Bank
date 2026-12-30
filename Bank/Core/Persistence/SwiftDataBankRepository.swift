@@ -81,6 +81,13 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, T
         try commit()
     }
 
+    func fetchDeletion(ofCategory id: String) async throws -> CategoryDeletion {
+        CategoryDeletion(
+            transactionCount: try await transactionCount(inCategory: id),
+            destinations: try categoryRecords().map(\.model).filter { $0.id != id }
+        )
+    }
+
     func transactionCount(inCategory id: String) async throws -> Int {
         try await simulateLatency()
         try seedIfNeeded()
@@ -216,7 +223,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, T
         guard source.accepts(new.kind) else { throw BankError.incomeOnCard }
         guard let category = new.kind == .income ? .other : categories[new.categoryID] else { throw BankError.categoryNotFound }
         let transaction = Transaction(
-            id: UUID(), title: title, category: category, amount: new.amount, kind: new.kind, date: new.date,
+            id: new.id, title: title, category: category, amount: new.amount, kind: new.kind, date: new.date,
             source: source, isManual: true
         )
         try commit {

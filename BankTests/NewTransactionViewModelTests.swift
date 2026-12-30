@@ -13,7 +13,7 @@ final class NewTransactionViewModelTests: XCTestCase {
         return viewModel
     }
 
-    func testACashExpenseOfTodayNeedsOnlyTheAmountAndTheName() async {
+    func testACashExpenseOfTodayNeedsOnlyTheAmountAndTheName() async throws {
         let viewModel = await makeLoaded()
         viewModel.amount = 45
         viewModel.title = "Feira do bairro"
@@ -22,8 +22,9 @@ final class NewTransactionViewModelTests: XCTestCase {
         let result = await viewModel.save()
 
         XCTAssertEqual(result, .saved)
+        let added = try XCTUnwrap(repository.added.first)
         XCTAssertEqual(repository.added, [NewTransaction(
-            title: "Feira do bairro", amount: 45, kind: .expense, categoryID: "other", sourceID: TransactionSource.cash.id, date: now
+            id: added.id, title: "Feira do bairro", amount: 45, kind: .expense, categoryID: "other", sourceID: TransactionSource.cash.id, date: now
         )])
     }
 
@@ -103,6 +104,21 @@ final class NewTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(result, .failed(BankError.sourceNotFound.localizedDescription))
         XCTAssertEqual(viewModel.title, "Feira")
         XCTAssertFalse(viewModel.isSaving)
+    }
+
+    /// A resposta pode se perder depois de gravar: com o mesmo `id`, o servidor sabe que é o mesmo pedido.
+    func testTryingAgainAfterAFailureIsTheSameTransaction() async {
+        let viewModel = await makeLoaded()
+        viewModel.amount = 45
+        viewModel.title = "Feira"
+        repository.error = BankError.unavailable
+        _ = await viewModel.save()
+        repository.error = nil
+        _ = await viewModel.save()
+        _ = await viewModel.save()
+        XCTAssertEqual(repository.attempts.count, 3)
+        XCTAssertEqual(repository.attempts[0].id, repository.attempts[1].id)
+        XCTAssertNotEqual(repository.attempts[1].id, repository.attempts[2].id, "Depois de salvo, é outro lançamento")
     }
 
     func testTheOptionsCanBeLoadedAgainAfterAFailure() async {

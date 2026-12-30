@@ -26,6 +26,8 @@ final class NewTransactionViewModel: ObservableObject {
     @Published private var chosenCategoryID: String?
     @Published private var chosenSourceID: UUID?
 
+    /// O mesmo até dar certo: se a conexão cair no meio, tentar de novo não lança duas vezes.
+    private var id = UUID()
     private let repository: NewTransactionRepository
     private let now: () -> Date
 
@@ -78,12 +80,13 @@ final class NewTransactionViewModel: ObservableObject {
         isSaving = true
         defer { isSaving = false }
         let new = NewTransaction(
-            title: title, amount: amount, kind: kind, categoryID: categoryID, sourceID: sourceID, date: date,
+            id: id, title: title, amount: amount, kind: kind, categoryID: categoryID, sourceID: sourceID, date: date,
             // Escondido em uma entrada, não vale.
             repeatsMonthly: kind == .expense && repeatsMonthly
         )
         do {
             try await repository.addTransaction(new)
+            id = UUID()
             return .saved
         } catch is CancellationError {
             return nil

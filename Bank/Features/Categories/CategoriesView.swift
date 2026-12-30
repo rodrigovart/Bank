@@ -13,6 +13,11 @@ struct CategoriesView: View {
                 List(viewModel.categories) { category in
                     NavigationLink { editor(for: category) } label: { row(category) }
                 }
+                .refreshable {
+                    await viewModel.load()
+                    // O que já foi lido continua na tela.
+                    if let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+                }
             } else if let error = viewModel.errorMessage {
                 BankErrorState(message: error) { await viewModel.load() }
             } else {

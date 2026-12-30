@@ -71,14 +71,14 @@ Quem já usava o app mantém os dados que tinha. Os exemplos de 12 meses só apa
 
 ## Arquitetura
 
-MVVM com camadas separadas. As telas dependem do contrato `BankRepository`, nunca de onde os dados estão.
+MVVM com camadas separadas. Cada tela depende de um contrato do tamanho dela, como `HomeRepository`, nunca de onde os dados estão.
 
 ```
 Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
 │   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
-│   ├── Services/         # Contratos: um de leitura (BankRepository) e um por ação, como BillRepository
+│   ├── Services/         # Contratos: um por tela ou ação, como HomeRepository e BillRepository
 │   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas
 │   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
 │   ├── Persistence/      # Implementação com SwiftData e dados iniciais

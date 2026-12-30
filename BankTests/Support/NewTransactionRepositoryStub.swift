@@ -11,6 +11,8 @@ final class NewTransactionRepositoryStub: NewTransactionRepository {
     var categoryIDsByPlace: [String: String] = [:]
     var delay: Duration = .zero
     private(set) var added: [NewTransaction] = []
+    /// Com as que falharam.
+    private(set) var attempts: [NewTransaction] = []
 
     func fetchNewTransactionOptions() async throws -> NewTransactionOptions {
         try await respond()
@@ -22,6 +24,7 @@ final class NewTransactionRepositoryStub: NewTransactionRepository {
     }
 
     func addTransaction(_ new: NewTransaction) async throws {
+        attempts.append(new)
         try await respond()
         added.append(new)
     }
