@@ -142,7 +142,7 @@ private enum Old {
         var holderName = "TESTE"
         var invoiceInCents = 0
         var availableLimitInCents = 0
-        var isBlocked = false
+        var isBlocked = true
 
         init() {}
     }
