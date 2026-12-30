@@ -100,7 +100,7 @@ struct HomeView: View {
             BankQuickAction(title: "Lançar", icon: .add, isProminent: true) { isAddingTransaction = true }
             BankQuickAction(title: "Contas fixas", icon: .recurring) { isShowingBills = true }
             BankQuickAction(title: "Ano", icon: .chart) { isShowingYear = true }
-            BankQuickAction(title: "Faturas", icon: .card) { onSelectTab(.cards) }
+            BankQuickAction(title: "Faturas", icon: .card) { onSelectTab(.banks) }
         }
     }
 
@@ -152,7 +152,7 @@ struct HomeView: View {
     }
 
     private func invoices(_ banks: BanksOverview) -> some View {
-        BankCard("Próximas faturas", action: BankCardAction("Ver faturas") { onSelectTab(.cards) }) {
+        BankCard("Próximas faturas", action: BankCardAction("Ver faturas") { onSelectTab(.banks) }) {
             ForEach(banks.invoices) { invoice in
                 BankListRow(
                     "Cartão \(invoice.bank)",

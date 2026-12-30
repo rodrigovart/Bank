@@ -19,10 +19,16 @@ final class BFFRepository: Sendable {
     }
 
     /// Troca o "já existe" do servidor pelo erro que a tela mostra embaixo do nome.
-    private func change(orDuplicate error: BankError, _ action: () async throws -> Void) async throws {
+    ///
+    /// - Parameter wasSaved: ao criar, o servidor também recusa um `id` que já foi salvo com outros dados, quando a resposta da
+    ///   primeira vez se perdeu. Aí o nome não é o problema, e quem explica é a mensagem dele. Na dúvida, também.
+    private func change(
+        orDuplicate error: BankError, wasSaved: () async throws -> Bool = { false }, _ action: () async throws -> Void
+    ) async throws {
         do {
             try await change(action)
-        } catch FetchError.refused(status: 409, _) {
+        } catch let refusal as FetchError {
+            guard case .refused(status: 409, _) = refusal, (try? await wasSaved()) == false else { throw refusal }
             throw error
         }
     }
@@ -40,6 +46,10 @@ extension BFFRepository: StatementRepository {
 
 extension BFFRepository: HomeRepository {
     func fetchHome() async throws -> MonthOverview { try MonthOverview(try await client.home()) }
+}
+
+extension BFFRepository: BanksRepository {
+    func fetchBanks() async throws -> ConnectedBanks { try ConnectedBanks(try await client.banks()) }
 }
 
 extension BFFRepository: YearRepository {
@@ -88,7 +98,11 @@ extension BFFRepository: CategoryRepository {
         // Só as que já vêm prontas no servidor têm um `id` que não é um UUID.
         guard let id = UUID(uuidString: category.id) else { throw BankError.duplicateCategoryName }
         let fields = try BFF.CategoryFields(category)
-        try await change(orDuplicate: .duplicateCategoryName) { try await client.addCategory(id: id, fields) }
+        try await change(orDuplicate: .duplicateCategoryName) {
+            try await client.categories().categories.contains { UUID(uuidString: $0.id) == id }
+        } _: {
+            try await client.addCategory(id: id, fields)
+        }
     }
 
     func updateCategory(_ category: TransactionCategory) async throws {
@@ -115,7 +129,12 @@ extension BFFRepository: BillRepository {
 
     func addBill(_ bill: RecurringBill) async throws {
         let fields = try BFF.RecurringBillFields(bill)
-        try await change(orDuplicate: .duplicateBillName) { try await client.addRecurringBill(id: bill.id, fields) }
+        try await change(orDuplicate: .duplicateBillName) {
+            let saved = try await client.recurringBills()
+            return (saved.pending + saved.paid).contains { $0.id == bill.id }
+        } _: {
+            try await client.addRecurringBill(id: bill.id, fields)
+        }
     }
 
     func updateBill(_ bill: RecurringBill) async throws {

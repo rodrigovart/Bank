@@ -154,24 +154,75 @@ extension BanksOverview {
     init(_ banks: [BFF.Bank], totalCents: Int) throws {
         self.init(
             total: Decimal(cents: totalCents),
-            accounts: banks.flatMap { bank in
-                bank.accounts.map {
-                    AccountBalance(id: $0.id, bank: bank.name, name: $0.name, amount: Decimal(cents: $0.balanceCents), currency: $0.currency)
-                }
-            },
+            accounts: banks.flatMap { bank in bank.accounts.map { AccountBalance($0, bank: bank) } },
             invoices: try banks.flatMap { bank in
-                try bank.cards.compactMap { card in
-                    guard let bill = card.nextBill, bill.totalCents > 0 else { return nil }
-                    return CardInvoice(
-                        id: card.id, bank: bank.name, cardName: card.name, amount: Decimal(cents: bill.totalCents),
-                        currency: bill.currency, dueDate: try BFF.date(fromDay: bill.dueDay)
-                    )
-                }
+                try bank.cards.compactMap { try CardInvoice($0, bank: bank) }
             },
             outdatedBanks: banks.filter { $0.state == .outdated || $0.state == .needsReconnection }.map(\.name)
         )
     }
 }
+
+extension AccountBalance {
+    init(_ account: BFF.Bank.Account, bank: BFF.Bank) {
+        self.init(
+            id: account.id, bank: bank.name, name: account.name, amount: Decimal(cents: account.balanceCents),
+            currency: account.currency
+        )
+    }
+}
+
+extension CardInvoice {
+    /// `nil` sem nada a pagar.
+    init?(_ card: BFF.Bank.Card, bank: BFF.Bank) throws {
+        guard let bill = card.nextBill, bill.totalCents > 0 else { return nil }
+        self.init(
+            id: card.id, bank: bank.name, cardName: card.name, amount: Decimal(cents: bill.totalCents),
+            currency: bill.currency, dueDate: try BFF.date(fromDay: bill.dueDay)
+        )
+    }
+}
+
+// MARK: - Bancos
+
+extension ConnectedBanks {
+    init(_ screen: BFF.Banks) throws {
+        self.init(
+            total: Decimal(cents: screen.accountsTotalCents),
+            banks: try screen.banks.map(ConnectedBank.init),
+            isIncomplete: !screen.missing.isEmpty
+        )
+    }
+}
+
+extension ConnectedBank {
+    init(_ bank: BFF.Bank) throws {
+        self.init(
+            id: bank.id, name: bank.name, state: State(bank.state), updatedAt: bank.lastUpdatedAt,
+            accounts: bank.accounts.map { AccountBalance($0, bank: bank) },
+            cards: try bank.cards.map {
+                CardStatus(
+                    id: $0.id, name: $0.name, limit: $0.limitCents.map { Decimal(cents: $0) },
+                    usedLimit: $0.usedLimitCents.map { Decimal(cents: $0) }, currency: $0.currency,
+                    invoice: try CardInvoice($0, bank: bank)
+                )
+            }
+        )
+    }
+}
+
+extension ConnectedBank.State {
+    init(_ state: BFF.Bank.State) {
+        switch state {
+        case .connected: self = .connected
+        case .updating: self = .updating
+        case .outdated: self = .outdated
+        case .needsReconnection: self = .needsReconnection
+        }
+    }
+}
+
+// MARK: - Resumo do mês
 
 extension StatementSummary {
     init(_ summary: BFF.Summary, month: CalendarMonth) {

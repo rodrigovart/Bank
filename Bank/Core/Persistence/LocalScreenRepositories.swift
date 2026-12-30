@@ -35,6 +35,39 @@ extension BanksOverview {
     }
 }
 
+struct LocalBanksRepository: BanksRepository {
+    let bank: any BankRepository
+    var now: @Sendable () -> Date = { Date() }
+
+    func fetchBanks() async throws -> ConnectedBanks {
+        async let accounts = bank.fetchAccounts()
+        async let cards = bank.fetchCards()
+        return ConnectedBanks(accounts: try await accounts, cards: try await cards, now: now())
+    }
+
+    func changes() -> AsyncStream<Void> { bank.changes() }
+}
+
+extension ConnectedBanks {
+    init(accounts: [Account], cards: [PaymentCard], now: Date) {
+        let overview = BanksOverview(accounts: accounts, cards: cards)
+        var names: [String] = []
+        for name in accounts.map(\.institution) + cards.map(\.institution) where !names.contains(name) { names.append(name) }
+        self.init(total: overview.total, banks: names.map { name in
+            ConnectedBank(
+                id: name, name: name, updatedAt: now,
+                accounts: overview.accounts.filter { $0.bank == name },
+                cards: cards.filter { $0.institution == name }.map { card in
+                    CardStatus(
+                        id: card.id, name: "Cartão final \(card.lastDigits)", limit: card.totalLimit, usedLimit: card.invoiceAmount,
+                        invoice: overview.invoices.first { $0.id == card.id }
+                    )
+                }
+            )
+        })
+    }
+}
+
 struct LocalYearRepository: YearRepository {
     let bank: any BankRepository
     var now: @Sendable () -> Date = { Date() }
@@ -71,4 +104,29 @@ struct LocalBudgetRepository: BudgetRepository {
             categories: categories, transactions: transactions, bills: bills.bills
         )
     }
+}
+
+// Os dados de exemplo inteiros em um objeto só, como o `BFFRepository`.
+extension SwiftDataBankRepository: HomeRepository, StatementRepository, BanksRepository, YearRepository, BudgetRepository {
+    nonisolated func fetchHome() async throws -> MonthOverview { try await LocalHomeRepository(bank: self).fetchHome() }
+
+    nonisolated func fetchStatement(of month: CalendarMonth) async throws -> MonthStatement {
+        try await LocalStatementRepository(bank: self).fetchStatement(of: month)
+    }
+
+    nonisolated func searchTransactions(_ text: String) async throws -> StatementSearch {
+        try await LocalStatementRepository(bank: self).searchTransactions(text)
+    }
+
+    nonisolated func fetchBanks() async throws -> ConnectedBanks { try await LocalBanksRepository(bank: self).fetchBanks() }
+
+    nonisolated func fetchYear() async throws -> YearOverview { try await LocalYearRepository(bank: self).fetchYear() }
+
+    nonisolated func fetchBudget() async throws -> MonthBudget { try await budget.fetchBudget() }
+
+    nonisolated func fetchCategoryBudget(id: String) async throws -> CategoryBudgetDetail {
+        try await budget.fetchCategoryBudget(id: id)
+    }
+
+    private nonisolated var budget: LocalBudgetRepository { LocalBudgetRepository(bank: self, categories: self, bills: self) }
 }
