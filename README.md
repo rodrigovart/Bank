@@ -86,9 +86,12 @@ Bank/
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
+Packages/BankNetwork/     # As chamadas ao Bank-BFF. Ainda não ligado às telas
 ```
 
 Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
+
+As chamadas ao servidor ficam no pacote [BankNetwork](Packages/BankNetwork/README.md), dentro deste repositório, com receitas, erros e como testar.
 
 ### Decisões
 
@@ -117,7 +120,7 @@ Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cm
 
 ## Stack
 
-Swift 6, SwiftUI, SwiftData, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência é o Bank-DesignSystem.
+Swift 6, SwiftUI, SwiftData, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência externa é o Bank-DesignSystem.
 
 ## Fluxo de branches
 

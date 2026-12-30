@@ -1,6 +1,6 @@
 # Guia de revisão do Bank
 
-App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
+App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência externa é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
 
 ## Papel de quem revisa
 
@@ -30,6 +30,7 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 - **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
 - **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
+- **BankNetwork** (`Packages/BankNetwork`) é o único lugar que usa `URLSession`. Ele não conhece telas nem modelos do app. Mudança nele atualiza o [README](Packages/BankNetwork/README.md) do pacote.
 - Tela que vem do Figma segue o [guia do Figma](docs/figma.md): quais tokens, componentes e ícones usar.
 
 ## SOLID neste projeto
@@ -122,7 +123,7 @@ Pense como quem ataca: o que alguém consegue com o aparelho desbloqueado na mã
 - **Dados guardados:** dado pessoal, saldo ou credencial em `UserDefaults`, log, arquivo temporário ou área de transferência. Credencial fica no Keychain.
 - **Dados na tela:** saldo ou CPF na miniatura do seletor de apps ou na leitura do VoiceOver quando o valor está oculto.
 - **Entrada:** nome, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
-- **Rede, quando existir:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app.
+- **Rede:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app, resposta guardada no aparelho, texto digitado pela pessoa no endereço da chamada. A chave do aparelho só sai pelo `Fetch`.
 - **Cadeia de fornecimento:** dependência ou action nova, de quem é e se a versão está fixada.
 
 Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passos e o que ganha. Sem um caminho concreto, não é achado. Se encontrar um segredo exposto, diga onde está e nunca repita o valor.

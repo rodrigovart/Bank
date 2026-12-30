@@ -12,6 +12,8 @@ packages:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
     revision: 0a9ac8abcd874f41f18abd4d18709498b57afc08 # 0.7.0
+  BankNetwork:
+    path: Packages/BankNetwork
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -38,6 +40,7 @@ targets:
     scheme:
       testTargets:
         - BankTests
+        - package: BankNetwork/BankNetworkTests
         - BankUITests
     info:
       path: Bank/Info.plist
