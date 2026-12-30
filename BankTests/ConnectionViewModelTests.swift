@@ -53,6 +53,19 @@ final class ConnectionViewModelTests: XCTestCase {
         XCTAssertTrue(server.requests.isEmpty)
     }
 
+    /// "Tente de novo" enganaria: o mesmo código seria recusado.
+    func testAKeyThatCannotBeSavedAsksForAnotherCode() async throws {
+        let vault = DeviceKeyVaultStub()
+        vault.failSaving(with: .keychain(-34018))
+        let viewModel = try makeViewModel(BFFServerStub(status: 201, data: token), vault)
+        _ = await viewModel.load()
+        viewModel.code = "ABCD"
+        let result = await viewModel.pair()
+        XCTAssertNil(result)
+        XCTAssertEqual(viewModel.codeError, ConnectionError.keyNotSaved.localizedDescription)
+        XCTAssertEqual(viewModel.state, .unpaired)
+    }
+
     func testTwoTapsAtOnceSpendTheCodeOnce() async throws {
         let server = BFFServerStub(status: 201, data: token)
         let viewModel = try makeViewModel(server, DeviceKeyVaultStub())

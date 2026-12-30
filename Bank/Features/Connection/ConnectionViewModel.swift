@@ -1,4 +1,3 @@
-import BankNetwork
 import Foundation
 
 enum ConnectionResult: Equatable {
@@ -42,8 +41,8 @@ final class ConnectionViewModel: ObservableObject {
         return await perform {
             do {
                 try await service.pair(code: code)
-            } catch FetchError.notPaired(let message) {
-                codeError = message ?? "Código errado ou vencido. Gere outro."
+            } catch let error as ConnectionError {
+                codeError = error.localizedDescription
                 return nil
             }
             self.code = ""
@@ -58,11 +57,11 @@ final class ConnectionViewModel: ObservableObject {
             do {
                 try await service.check()
                 return .working
-            } catch FetchError.notPaired {
+            } catch let error as ConnectionError {
                 // O servidor cancelou a chave: ela não serve mais para nada.
                 try service.disconnect()
                 state = .unpaired
-                return .failed("Este iPhone foi desconectado no servidor. Gere outro código para conectar.")
+                return .failed(error.localizedDescription)
             }
         }
     }

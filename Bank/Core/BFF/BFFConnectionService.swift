@@ -1,4 +1,6 @@
+import BankNetwork
 import Foundation
+import os
 
 struct BFFConnectionService: ConnectionService {
     let client: BankClient
@@ -11,11 +13,27 @@ struct BFFConnectionService: ConnectionService {
     func pair(code: String) async throws {
         // Antes da chamada: depois dela o código já foi gasto.
         try session.checkProtection()
-        let pairing = try await client.pair(code: code, deviceName: deviceName)
-        try session.pair(with: pairing.token)
+        let pairing: BFF.Pairing
+        do {
+            pairing = try await client.pair(code: code, deviceName: deviceName)
+        } catch FetchError.notPaired {
+            throw ConnectionError.codeRefused
+        }
+        do {
+            try session.pair(with: pairing.token)
+        } catch {
+            Logger(subsystem: "com.rodrigovart.Bank", category: "network").error("A chave não foi guardada: \(error)")
+            throw ConnectionError.keyNotSaved
+        }
     }
 
-    func check() async throws { _ = try await client.banks() }
+    func check() async throws {
+        do {
+            _ = try await client.banks()
+        } catch FetchError.notPaired {
+            throw ConnectionError.revoked
+        }
+    }
 
     func disconnect() throws { try session.forget() }
 }

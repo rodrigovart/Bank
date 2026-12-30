@@ -8,6 +8,7 @@ final class DeviceKeyVaultStub: DeviceKeyVault {
         var reads = 0
         var protectionError: DeviceKeyError?
         var readError: DeviceKeyError?
+        var saveError: DeviceKeyError?
         var gate: AsyncStream<Void>?
     }
 
@@ -22,6 +23,7 @@ final class DeviceKeyVaultStub: DeviceKeyVault {
     var reads: Int { state.withLock { $0.reads } }
 
     func failProtection(with error: DeviceKeyError) { state.withLock { $0.protectionError = error } }
+    func failSaving(with error: DeviceKeyError) { state.withLock { $0.saveError = error } }
     func failReading(with error: DeviceKeyError?) { state.withLock { $0.readError = error } }
 
     /// A leitura fica parada, como o Face ID na tela, até a continuação terminar.
@@ -47,6 +49,10 @@ final class DeviceKeyVaultStub: DeviceKeyVault {
         return key
     }
 
-    func save(_ key: String) throws { state.withLock { $0.key = key } }
+    func save(_ key: String) throws {
+        if let error = state.withLock({ $0.saveError }) { throw error }
+        state.withLock { $0.key = key }
+    }
+
     func delete() throws { state.withLock { $0.key = nil } }
 }
