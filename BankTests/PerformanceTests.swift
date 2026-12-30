@@ -1,4 +1,3 @@
-import SwiftData
 import XCTest
 @testable import Bank
 
@@ -20,61 +19,16 @@ final class PerformanceTests: XCTestCase {
                 // A primeira, de agora, é uma saída: o mês atual tem gasto até na primeira hora do dia 1.
                 kind: index % 4 == 3 ? .income : .expense,
                 date: now.addingTimeInterval(-Double(index) * 86_400 / 5),
-                source: SeedData.account.source
+                source: SampleData.account
             )
         }
     }()
-
-    func testLoadingYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        try await assertFast(within: .seconds(5), "Buscar o histórico") {
-            let transactions = try await repository.fetchTransactions()
-            XCTAssertGreaterThanOrEqual(transactions.count, Self.history.count)
-        }
-    }
-
-    func testCorrectingATransactionWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        let id = try XCTUnwrap(Self.history.last).id
-        try await assertFast(within: .milliseconds(200), "Abrir e corrigir um lançamento") {
-            _ = try await repository.fetchTransactionDetail(id: id)
-            let edit = TransactionEdit(categoryID: "gifts", countsInTotals: true, placeRule: .set)
-            try await repository.updateTransaction(id: id, with: edit)
-        }
-    }
-
-    func testAddingAnEntryWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        try await assertFast(within: .milliseconds(300), "Lançar à mão") {
-            try await repository.addTransaction(NewTransaction(
-                title: "Feira", amount: 45, kind: .expense, categoryID: "groceries", sourceID: TransactionSource.cash.id, date: Date()
-            ))
-        }
-    }
-
-    func testPayingABillWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        let bill = RecurringBill.sample()
-        try await repository.addBill(bill)
-        var isPaid = false
-        try await assertFast(within: .milliseconds(300), "Marcar uma conta fixa") {
-            isPaid.toggle()
-            try await repository.setBill(id: bill.id, isPaid: isPaid)
-        }
-    }
-
-    func testSuggestingABillWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        try await assertFast(within: .seconds(2), "Procurar um gasto que se repete") {
-            _ = try await repository.fetchBillSuggestion()
-        }
-    }
 
     func testBudgetWithYearsOfHistory() async throws {
         let now = Date()
         let month = CalendarMonth(containing: now)
         try await assertFast(within: .milliseconds(200), "Montar o orçamento") {
-            let bills = MonthBills(bills: SeedData.bills, transactions: Self.history, month: month)
+            let bills = MonthBills(bills: SampleData().bills, transactions: Self.history, month: month)
             let budget = MonthBudget(categories: CategoryBudgetDetail.all(
                 categories: TransactionCategory.defaults, transactions: Self.history, bills: bills
             ), now: now)
@@ -85,32 +39,6 @@ final class PerformanceTests: XCTestCase {
     func testYearWithYearsOfHistory() async throws {
         try await assertFast(within: .milliseconds(500), "Montar o panorama do ano") {
             XCTAssertEqual(YearOverview(transactions: Self.history).closedMonths.count, 11)
-        }
-    }
-
-    /// A busca diária relê um ano inteiro e quase tudo já existe.
-    func testImportingAYearIntoYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        let year = Self.history.prefix(1_825).enumerated().map { index, transaction in
-            ImportedTransaction(
-                externalID: "\(index)", title: transaction.title, amount: transaction.amount, kind: transaction.kind,
-                date: transaction.date, source: SeedData.account.source
-            )
-        }
-        try await assertFast(within: .seconds(5), "Receber um ano de lançamentos") {
-            try await repository.importTransactions(year)
-        }
-        let count = try await repository.fetchTransactions().count
-        XCTAssertEqual(count, Self.history.count + year.count)
-    }
-
-    /// A cada repetição, as mesmas transações vão para outra categoria.
-    func testDeletingACategoryWithYearsOfHistory() async throws {
-        let repository = try makeRepository()
-        var remaining = TransactionCategory.defaults.filter { $0 != .other }.map(\.id)
-        try await assertFast(within: .seconds(5), "Apagar uma categoria") {
-            let id = remaining.removeFirst()
-            try await repository.deleteCategory(id: id, movingTransactionsTo: try XCTUnwrap(remaining.first))
         }
     }
 
@@ -139,7 +67,7 @@ final class PerformanceTests: XCTestCase {
 
     func testSummaryOfAMonthByBank() async throws {
         let viewModel = try await makeStatement()
-        viewModel.institution = SeedData.account.institution
+        viewModel.institution = SampleData.account.institution
         XCTAssertNotNil(viewModel.institution)
         try await assertFast(within: .milliseconds(100), "Somar o mês") {
             XCTAssertFalse(viewModel.summary.spending.isEmpty)
@@ -148,25 +76,10 @@ final class PerformanceTests: XCTestCase {
 
     // MARK: - Apoio
 
-    private func makeRepository() throws -> SwiftDataBankRepository {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
-        addTeardownBlock {
-            for suffix in ["", "-shm", "-wal"] {
-                try? FileManager.default.removeItem(atPath: url.path + suffix)
-            }
-        }
-        let container = try BankStore.makeContainer(url: url)
-        let context = ModelContext(container)
-        context.insert(AccountRecord(SeedData.account, isMain: true))
-        Self.history.forEach { context.insert(TransactionRecord($0)) }
-        try context.save()
-        return SwiftDataBankRepository(modelContainer: container)
-    }
-
     private func makeStatement() async throws -> StatementViewModel {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = Self.history
-        let viewModel = StatementViewModel(repository: LocalStatementRepository(bank: repository), typingPause: .zero)
+        let viewModel = StatementViewModel(repository: repository, typingPause: .zero)
         await viewModel.load()
         return viewModel
     }

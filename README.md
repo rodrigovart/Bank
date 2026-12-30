@@ -78,16 +78,16 @@ MVVM com camadas separadas. Cada tela depende de um contrato do tamanho dela, co
 Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
-│   ├── Models/           # Conta, transação, cartão, categoria, conta fixa
+│   ├── Models/           # Transação, categoria, conta fixa, orçamento, bancos
 │   ├── Services/         # Contratos: um por tela ou ação, como HomeRepository e BillRepository
 │   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas (BFFRepository)
 │   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
-│   ├── Persistence/      # Dados de exemplo, só na memória. Usa SwiftData e vai sair
+│   ├── Sample/           # Dados de exemplo, só na memória, para usar o app sem servidor
 │   └── Utils/            # Moeda, centavos, datas e textos
 ├── Components/           # Traduzem os modelos do banco para componentes
 ├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Banks, Settings, Categories, Connection
 └── Resources/            # Ícone e cor de destaque
-BankTests/                # Regras, persistência, ViewModels e desempenho com anos de histórico
+BankTests/                # Tradução das respostas do servidor, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
 Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF
 ```
@@ -103,7 +103,8 @@ As chamadas ao servidor ficam no pacote [BankNetwork](Packages/BankNetwork/READM
 | Nenhum dado fica no aparelho, nem para leitura | Um iPhone perdido não leva junto o histórico, e só há um lugar para corrigir |
 | Sem chave, ou com uma cancelada, o app abre na tela de conectar | Nenhuma aba teria o que mostrar |
 | Quem cria escolhe o `id` e o repete se a resposta se perder | O servidor não grava duas vezes |
-| Dinheiro salvo em centavos inteiros | O SQLite guarda decimais como ponto flutuante |
+| Dinheiro trocado com o servidor em centavos inteiros | Um número com vírgula no JSON pode perder centavos |
+| O banco local das versões até a 0.2.0 é apagado quando o app abre | O que o app não usa mais não pode sobrar no aparelho |
 | Repositório avisa quando algo muda (`changes()`) | Cada tela se atualiza sozinha, sem conhecer as outras |
 | Os testes do BFF usam respostas gravadas do servidor | Uma mudança no contrato aparece no teste, e não na tela |
 
@@ -136,7 +137,7 @@ Selecione o scheme **Bank** e um simulador de iPhone. `Cmd + R` roda o app e `Cm
 
 ## Stack
 
-Swift 6, SwiftUI, SwiftData, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência externa é o Bank-DesignSystem.
+Swift 6, SwiftUI, XCTest, XcodeGen e GitHub Actions. iOS 17+. A única dependência externa é o Bank-DesignSystem.
 
 ## Fluxo de branches
 
@@ -165,7 +166,7 @@ Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agen
 - [x] Swift 6
 - [ ] Widget com o saldo (WidgetKit)
 - [ ] Módulos em Swift Package por feature
-- [ ] Tirar o SwiftData, que hoje só guarda os dados de exemplo na memória
+- [x] Nenhum dado financeiro no aparelho
 
 ## Autor
 

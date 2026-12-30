@@ -1,6 +1,6 @@
 import Foundation
 
-/// Contrato para consultar e mudar as categorias. Fica separado do `BankRepository` porque só os Ajustes precisam dele.
+/// Contrato para consultar e mudar as categorias.
 protocol CategoryRepository: Sendable {
     /// Na ordem em que aparecem nas listas.
     func fetchCategories() async throws -> [TransactionCategory]

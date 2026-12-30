@@ -25,8 +25,8 @@ final class StatementTests: XCTestCase {
         Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date, source: source, purpose: purpose)
     }
 
-    private func makeViewModel(_ bank: BankRepositoryStub) -> StatementViewModel {
-        StatementViewModel(repository: LocalStatementRepository(bank: bank), typingPause: .zero)
+    private func makeViewModel(_ bank: ScreenRepositoryStub) -> StatementViewModel {
+        StatementViewModel(repository: bank, typingPause: .zero)
     }
 
     func testGroupsByLocalDayNewestFirst() {
@@ -96,13 +96,6 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(summary.spending, [CategorySpending(category: .restaurants, amount: 38)])
     }
 
-    /// Outro nome faria as transações já gravadas voltarem a contar nas somas.
-    func testStoredPurposesKeepTheirNames() {
-        XCTAssertEqual(TransactionPurpose(rawValue: "regular"), .regular)
-        XCTAssertEqual(TransactionPurpose(rawValue: "cardBill"), .cardBill)
-        XCTAssertEqual(TransactionPurpose(rawValue: "ownTransfer"), .ownTransfer)
-    }
-
     func testIncomeHasNoCategory() {
         XCTAssertEqual(transaction("Salário", .other, 900, .income, at: Date()).label, "Entrada")
         XCTAssertEqual(transaction("Livraria", .gifts, at: Date()).label, "Presentes")
@@ -110,7 +103,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testBillsAndOwnTransfersStayOutOfTheTotals() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction("Mercado", .groceries, 100, at: Date()),
             transaction("Salário", .other, 900, .income, at: Date()),
@@ -142,7 +135,7 @@ final class StatementTests: XCTestCase {
     func testChoosingAMonthChangesTheListAndTheSummary() async throws {
         let currentMonth = CalendarMonth(containing: Date())
         let earlier = currentMonth.start.addingTimeInterval(-1)
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction("Atual", .restaurants, 30, at: Date()),
             transaction("Anterior", .rent, 80, at: earlier),
@@ -163,7 +156,7 @@ final class StatementTests: XCTestCase {
     func testAvailableMonthsAreUniqueNewestFirstAndIncludeTheCurrent() async {
         let currentMonth = CalendarMonth(containing: Date())
         let earlier = CalendarMonth(containing: currentMonth.start.addingTimeInterval(-1))
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction(at: earlier.start),
             transaction(at: earlier.end.addingTimeInterval(-1)),
@@ -176,7 +169,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testSearchLooksInEveryMonth() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [transaction("Hotel", at: CalendarMonth(containing: Date()).start.addingTimeInterval(-1))]
         let viewModel = makeViewModel(repository)
         await viewModel.load()
@@ -188,7 +181,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testSearchIgnoresAccentsAndMatchesCategory() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction("Padaria", .restaurants, at: Date()),
             transaction("Farmácia", .health, at: Date()),
@@ -205,7 +198,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testFilterDoesNotChangeTheSummary() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction("Compra", .restaurants, 30, at: Date()),
             transaction("Pix", .other, 80, .income, at: Date()),
@@ -222,7 +215,7 @@ final class StatementTests: XCTestCase {
         let account = TransactionSource(id: UUID(), kind: .account, institution: "Banco Azul")
         let card = TransactionSource(id: UUID(), kind: .card, institution: "Banco Azul")
         let other = TransactionSource(id: UUID(), kind: .account, institution: "Água Clara")
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             transaction("Conta", .rent, 30, from: account, at: Date()),
             transaction("Cartão", .restaurants, 20, from: card, at: Date()),
@@ -266,7 +259,7 @@ final class StatementTests: XCTestCase {
     /// Trocar de mês duas vezes seguidas: a resposta do primeiro chega por último e não pode aparecer.
     func testASlowMonthDoesNotReplaceTheOneChosenAfter() async throws {
         let current = CalendarMonth(containing: Date())
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [transaction("Atual", at: Date()), transaction("Anterior", at: current.previous.start)]
         let viewModel = makeViewModel(repository)
         await viewModel.load()
@@ -286,7 +279,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testASlowSearchDoesNotReplaceANewerOne() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [transaction("Hotel", at: Date()), transaction("Padaria", at: Date())]
         let viewModel = makeViewModel(repository)
         repository.holdsFetches = true
@@ -303,7 +296,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testRefreshingASearchThatFailsKeepsWhatWasFound() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [transaction("Hotel", at: Date())]
         let viewModel = makeViewModel(repository)
         viewModel.searchText = "hotel"
@@ -321,7 +314,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testAFailedSearchIsNotAnEmptyResult() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.error = BankError.unavailable
         let viewModel = makeViewModel(repository)
         viewModel.searchText = "hotel"
@@ -335,7 +328,7 @@ final class StatementTests: XCTestCase {
     }
 
     func testLateFailureDoesNotReplaceANewerResponse() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         let viewModel = makeViewModel(repository)
         repository.error = BankError.unavailable
         repository.holdsFetches = true

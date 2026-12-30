@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class HomeViewModelTests: XCTestCase {
     func testObserveRefreshesTheMonthAfterAChange() async throws {
-        let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
-        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
+        let repository = SampleRepository()
+        let viewModel = HomeViewModel(repository: repository)
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
@@ -20,13 +20,14 @@ final class HomeViewModelTests: XCTestCase {
     }
 
     func testTheMonthChangesWithTheDay() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         let january = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 31, hour: 12)))
         repository.transactions = [
             Transaction(id: UUID(), title: "Feira", category: .groceries, amount: 40, kind: .expense, date: january),
         ]
         let clock = Clock(now: january)
-        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository, now: { clock.now }))
+        repository.now = { clock.now }
+        let viewModel = HomeViewModel(repository: repository)
         await viewModel.load()
         XCTAssertEqual(viewModel.overview?.summary?.expense, 40)
 
@@ -41,9 +42,9 @@ final class HomeViewModelTests: XCTestCase {
     }
 
     func testLoadExposesErrorAndRecovers() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.error = BankError.unavailable
-        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
+        let viewModel = HomeViewModel(repository: repository)
 
         await viewModel.load()
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
@@ -56,16 +57,16 @@ final class HomeViewModelTests: XCTestCase {
     }
 
     func testLateResponseDoesNotReplaceANewerOne() async throws {
-        let repository = BankRepositoryStub()
-        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
+        let repository = ScreenRepositoryStub()
+        let viewModel = HomeViewModel(repository: repository)
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }
-        try await waitUntil { repository.heldFetchCount == 3 }
+        try await waitUntil { repository.heldFetchCount == 1 }
 
         repository.holdsFetches = false
-        repository.account.balance = 20
+        repository.balance = 20
         await viewModel.load()
-        for _ in 0..<3 { repository.releaseFetch() }
+        repository.releaseFetch()
         await older.value
 
         XCTAssertEqual(viewModel.overview?.banks?.total, 20)
@@ -73,13 +74,6 @@ final class HomeViewModelTests: XCTestCase {
 }
 
 final class MonthOverviewTests: XCTestCase {
-    func testOnlyInvoicesToPayAppear() {
-        let banks = BanksOverview(accounts: [SeedData.account, SeedData.secondAccount], cards: SeedData.cards)
-        XCTAssertEqual(banks.invoices.map(\.id), [SeedData.cards[0].id])
-        XCTAssertEqual(banks.invoicesTotal, SeedData.cards[0].invoiceAmount)
-        XCTAssertEqual(banks.total, SeedData.account.balance + SeedData.secondAccount.balance)
-    }
-
     func testTheBalanceIsNegativeWhenMoreWentOut() {
         XCTAssertEqual(summary([.groceries: 30]).balance, -30)
     }

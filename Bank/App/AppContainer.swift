@@ -41,15 +41,16 @@ final class AppContainer: ObservableObject {
                let connection = Self.makeConnection(to: server, vault: MemoryVault(), transport: DemoServer.transport) {
                 self.init(connection: connection)
             } else {
-                self.init(repository: Self.makeSampleRepository(latency: .zero))
+                self.init(repository: SampleRepository())
             }
             return
         }
         #endif
+        OldStore.delete()
         if let server = BFFAddress.url(), let connection = Self.makeConnection(to: server, vault: KeychainVault(server: server)) {
             self.init(connection: connection)
         } else {
-            self.init(repository: Self.makeSampleRepository())
+            self.init(repository: SampleRepository(latency: .milliseconds(400)))
         }
     }
 
@@ -135,14 +136,6 @@ final class AppContainer: ObservableObject {
             Logger(subsystem: "com.rodrigovart.Bank", category: "network")
                 .error("O endereço do servidor não é aceito: \(error)")
             return nil
-        }
-    }
-
-    private static func makeSampleRepository(latency: Duration = .milliseconds(400)) -> any Repository {
-        do {
-            return SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true), latency: latency)
-        } catch {
-            fatalError("Não foi possível criar os dados de exemplo na memória: \(error)")
         }
     }
 }

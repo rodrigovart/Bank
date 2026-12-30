@@ -71,10 +71,7 @@ final class YearOverviewTests: XCTestCase {
     func testTheExampleFillsEveryMonth() throws {
         for (month, day) in [(1, 1), (3, 1), (3, 9), (7, 31), (12, 29)] {
             let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: month, day: day, hour: 23)))
-            let transactions = SeedData.transactions(now: date).map { item in
-                Transaction(id: UUID(), title: item.title, category: .other, amount: item.amount, kind: item.kind, date: item.date)
-            }
-            let overview = YearOverview(transactions: transactions, now: date)
+            let overview = YearOverview(transactions: SampleData(now: date).transactions, now: date)
             XCTAssertEqual(overview.closedMonths.count, 11, "\(day)/\(month)")
             XCTAssertTrue(overview.closedMonths.allSatisfy { $0.expense > 0 }, "\(day)/\(month)")
         }
@@ -98,12 +95,13 @@ final class YearOverviewTests: XCTestCase {
     // MARK: - Tela
 
     func testChoosesAMonthAndACategory() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [
             make(30, .groceries, year: 2027, month: 1), make(900, .rent, year: 2026, month: 12),
         ]
         let now = now
-        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { now }))
+        repository.now = { now }
+        let viewModel = YearViewModel(repository: repository)
         await viewModel.load()
         XCTAssertEqual(viewModel.selected?.expense, 30)
         XCTAssertTrue(viewModel.isCurrentMonthSelected)
@@ -122,10 +120,11 @@ final class YearOverviewTests: XCTestCase {
     }
 
     func testTheCurrentMonthFollowsTheCalendar() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.transactions = [make(30, year: 2027, month: 1)]
         let clock = Clock(now: now)
-        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { clock.now }))
+        repository.now = { clock.now }
+        let viewModel = YearViewModel(repository: repository)
         await viewModel.load()
         viewModel.selectMonth(CalendarMonth(containing: now))
 
@@ -136,9 +135,9 @@ final class YearOverviewTests: XCTestCase {
     }
 
     func testAnErrorIsShownAndRecovers() async {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         repository.error = BankError.unavailable
-        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository))
+        let viewModel = YearViewModel(repository: repository)
         await viewModel.load()
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
 
@@ -149,9 +148,10 @@ final class YearOverviewTests: XCTestCase {
     }
 
     func testLateResponseDoesNotReplaceANewerOne() async throws {
-        let repository = BankRepositoryStub()
+        let repository = ScreenRepositoryStub()
         let now = now
-        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { now }))
+        repository.now = { now }
+        let viewModel = YearViewModel(repository: repository)
         repository.holdsFetches = true
 
         let old = Task { await viewModel.load() }

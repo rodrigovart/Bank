@@ -56,7 +56,7 @@ class UITestCase: XCTestCase {
 
     /// Só para chegar à tela que o teste confere. Logo que o app abre, o simulador às vezes perde o primeiro toque.
     /// Que um toque basta, quem confere são `testEveryTabOpensItsScreen` e `testAppearanceAndColorCanBeChangedInSettings`.
-    private func press(_ button: XCUIElement, toOpen screen: XCUIElement) {
+    func press(_ button: XCUIElement, toOpen screen: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "Não apareceu: \(button)")
         for _ in 0..<2 where !screen.exists {
             button.tap()

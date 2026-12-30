@@ -480,10 +480,10 @@ final class BankUITests: UITestCase {
         // O servidor de mentira não tem o mês: a falha aparece, e os Ajustes continuam à mão.
         XCTAssertTrue(app.buttons["Tentar novamente"].waitForExistence(timeout: 5))
         capture("inicio-sem-servidor")
-        app.tabBars.buttons["Bancos"].tap()
+        open(tab: "Bancos")
         XCTAssertTrue(app.staticTexts["Nenhum banco conectado"].waitForExistence(timeout: 5))
         capture("bancos-nenhum")
-        app.tabBars.buttons["Mês"].tap()
+        press(app.tabBars.buttons["Mês"], toOpen: app.buttons["Ajustes"])
         tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
         let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
         tap(link, toOpen: app.navigationBars["Seus dados"])
