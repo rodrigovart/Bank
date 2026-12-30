@@ -6,7 +6,7 @@ final class PurposeRecognizerTests: XCTestCase {
     private let horizonte = PurposeRecognizerTests.account("Banco Horizonte")
     private let card = PaymentCard(
         id: UUID(), institution: "Bank", type: .physical, lastDigits: "0000", holderName: "ANA LIMA",
-        invoiceAmount: 0, availableLimit: 0, isBlocked: false
+        invoiceAmount: 0, availableLimit: 0
     )
     private let start = Date(timeIntervalSinceReferenceDate: 0)
 

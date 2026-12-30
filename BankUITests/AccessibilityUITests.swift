@@ -74,14 +74,13 @@ final class AccessibilityUITests: UITestCase {
 
     func testStatement() throws { try audit(tab: "Extrato") }
     func testCards() throws { try audit(tab: "Cartões") }
-    func testCredit() throws { try audit(tab: "Crédito") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Ajustes", "Ocultar valores", "Lançar", "Pix"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Ocultar valores", "Lançar", "Faturas"].map({ app.buttons[$0].firstMatch }) {
             // Em uma tela baixa, a segunda fileira de atalhos só passa a existir perto da tela.
             for _ in 0..<4 where !button.exists { app.swipeUp(velocity: .slow) }
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
@@ -99,7 +98,7 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(spending.isHittable)
         app.swipeUp()
         capture("letra-maxima-Mês-gráfico")
-        for tab in ["Extrato", "Orçamento", "Cartões", "Crédito"] {
+        for tab in ["Extrato", "Orçamento", "Cartões"] {
             app.tabBars.buttons[tab].tap()
             capture("letra-maxima-\(tab)")
         }

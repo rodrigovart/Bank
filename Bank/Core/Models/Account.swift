@@ -9,15 +9,7 @@ struct Account: Identifiable, Equatable {
     var balance: Decimal
     var creditLimit: Decimal
 
-    var firstName: String {
-        String(holderName.prefix { $0 != " " })
-    }
-
     var source: TransactionSource {
         TransactionSource(id: id, kind: .account, institution: institution)
-    }
-
-    var formattedBalance: String {
-        CurrencyFormatter.string(from: balance)
     }
 }

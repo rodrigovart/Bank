@@ -22,7 +22,8 @@ final class BankStoreTests: XCTestCase {
         let store = folder.appending(path: "Bank.store")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let before = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: store))
-        let sent = try await before.sendPix(to: .ana, amount: 50)
+        try await before.addTransaction(.sample())
+        let saved = try await before.fetchTransactions()
 
         try BankStore.prepareFolder(of: store)
 
@@ -37,7 +38,7 @@ final class BankStoreTests: XCTestCase {
 
         let after = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(url: store))
         let transactions = try await after.fetchTransactions()
-        XCTAssertEqual(transactions.first?.id, sent.id)
+        XCTAssertEqual(transactions, saved)
     }
 
     func testAFileThatVanishesDoesNotCountAsAFailure() throws {

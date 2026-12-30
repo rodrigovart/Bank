@@ -1,24 +1,17 @@
 import Foundation
 
-enum CardBlockResult: Equatable {
-    case blocked, unblocked, failed(String)
-}
-
 @MainActor
 final class CardsViewModel: ObservableObject {
     @Published private(set) var cards: [PaymentCard] = []
     @Published var selectedID: PaymentCard.ID?
     @Published private(set) var isLoading = false
-    @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
 
-    private let repository: any BankRepository & CardRepository
-    private let authenticator: UserAuthenticator
+    private let repository: any BankRepository
     private var latestLoad = 0
 
-    init(repository: any BankRepository & CardRepository, authenticator: UserAuthenticator) {
+    init(repository: any BankRepository) {
         self.repository = repository
-        self.authenticator = authenticator
     }
 
     var selectedCard: PaymentCard? {
@@ -49,31 +42,6 @@ final class CardsViewModel: ObservableObject {
         } catch {
             guard current == latestLoad else { return }
             errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Desbloquear pede a confirmação de quem é o dono: o aparelho pode estar aberto na mão de outra pessoa.
-    /// Bloquear não pede, porque quem perdeu o cartão tem pressa.
-    ///
-    /// Recebe o cartão em vez de ler `selectedCard`: a seleção pode mudar entre o toque e a execução.
-    /// Devolve `nil` quando não há o que contar: já havia uma mudança em andamento ou ela foi cancelada.
-    func setBlocked(_ isBlocked: Bool, cardID: PaymentCard.ID) async -> CardBlockResult? {
-        guard !isUpdating else { return nil }
-        isUpdating = true
-        defer { isUpdating = false }
-        do {
-            if !isBlocked {
-                try await authenticator.authenticate(reason: "Confirme para desbloquear o cartão.")
-            }
-            let updated = try await repository.setCard(id: cardID, isBlocked: isBlocked)
-            cards = cards.map { $0.id == updated.id ? updated : $0 }
-            return updated.isBlocked ? .blocked : .unblocked
-        } catch AuthenticationError.cancelled {
-            return nil
-        } catch is CancellationError {
-            return nil
-        } catch {
-            return .failed(error.localizedDescription)
         }
     }
 }

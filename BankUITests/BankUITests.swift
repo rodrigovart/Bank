@@ -7,7 +7,7 @@ final class BankUITests: UITestCase {
         capture("inicio")
 
         for (tab, title) in [
-            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Cartões", "Cartões"), ("Crédito", "Crédito"),
+            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Cartões", "Cartões"),
         ] {
             app.tabBars.buttons[tab].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "A aba \(tab) não abriu")
@@ -239,42 +239,6 @@ final class BankUITests: UITestCase {
         XCTAssertEqual(amounts.count, 0, "\(screen) ainda mostra \(amounts.firstMatch.exists ? amounts.firstMatch.label : "")")
     }
 
-    func testPixUpdatesBalanceAndStatement() {
-        app.buttons["Pix"].firstMatch.tap()
-        let key = app.textFields["Chave Pix"]
-        XCTAssertTrue(key.waitForExistence(timeout: 10))
-        key.tap()
-        key.typeText("ana@email.com")
-        capture("pix-chave")
-        app.buttons["Continuar"].firstMatch.tap()
-
-        let amount = app.textFields["Valor"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("123456")
-        capture("pix-valor")
-        app.buttons["Revisar"].tap()
-
-        XCTAssertTrue(app.navigationBars["Revisão"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Você vai enviar, R$\u{00a0}1.234,56"].exists)
-        capture("pix-revisao")
-        app.buttons["Enviar Pix"].tap()
-
-        XCTAssertTrue(app.staticTexts["Pix enviado"].waitForExistence(timeout: 5))
-        capture("pix-comprovante")
-        app.buttons["Concluir"].tap()
-
-        XCTAssertTrue(app.descendants(matching: .any)["Bank, Agência 0001, conta 123456-7, R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
-        // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
-        XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
-        app.tabBars.buttons["Extrato"].tap()
-        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Despesas eventuais, Bank, Saída de R$\u{00a0}1.234,56"]
-        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
-        // Em telas baixas, a lista começa abaixo da parte visível.
-        for _ in 0..<3 where !entry.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(entry.exists, "O Pix não entrou no extrato")
-    }
-
     func testSpendingByCategoryOpensFromStatement() {
         openStatement()
         let link = app.buttons["Gastos do mês"]
@@ -431,20 +395,6 @@ final class BankUITests: UITestCase {
         row.tap()
         XCTAssertTrue(app.navigationBars["Lançamento"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Salvar"].waitForExistence(timeout: 5))
-    }
-
-    func testCardCanBeBlockedAndUnblocked() {
-        app.tabBars.buttons["Cartões"].tap()
-        let toggle = app.switches["Bloquear cartão"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-
-        toggle.switches.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825, bloqueado"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Cartão bloqueado"].waitForExistence(timeout: 5))
-        capture("bloqueado")
-
-        toggle.switches.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
     }
 
     func testCategoriesCanBeCreatedEditedAndDeleted() {

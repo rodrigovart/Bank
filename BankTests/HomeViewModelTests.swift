@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class HomeViewModelTests: XCTestCase {
-    func testObserveRefreshesTheMonthAfterPix() async throws {
+    func testObserveRefreshesTheMonthAfterAChange() async throws {
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
         let viewModel = HomeViewModel(repository: repository)
         let observing = Task { await viewModel.observe() }
@@ -13,9 +13,8 @@ final class HomeViewModelTests: XCTestCase {
         try await waitUntil { viewModel.overview != nil && !viewModel.isLoading }
         let before = try XCTUnwrap(viewModel.overview)
 
-        _ = try await repository.sendPix(to: .ana, amount: 80)
+        try await repository.addTransaction(.sample("Feira do bairro", 80))
 
-        try await waitUntil { viewModel.overview?.accounts.first?.balance == before.accounts[0].balance - 80 }
         try await waitUntil { viewModel.overview?.summary.expense == before.summary.expense + 80 }
         XCTAssertEqual(viewModel.overview?.summary.balance, before.summary.balance - 80)
     }

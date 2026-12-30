@@ -2,9 +2,9 @@ import Foundation
 import SwiftData
 
 /// Banco local: guarda tudo com SwiftData e aplica as regras das operações.
-/// Por ser um actor, duas transferências nunca leem o mesmo saldo ao mesmo tempo.
-actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRepository, CategoryRepository,
-    TransactionRepository, NewTransactionRepository, BillRepository {
+/// Por ser um actor, uma operação nunca lê o que outra está mudando.
+actor SwiftDataBankRepository: ModelActor, BankRepository, CategoryRepository, TransactionRepository,
+    NewTransactionRepository, BillRepository {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
 
@@ -21,11 +21,6 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
 
     nonisolated func changes() -> AsyncStream<Void> {
         broadcaster.stream()
-    }
-
-    func fetchAccount() async throws -> Account {
-        try await simulateLatency()
-        return try accountRecord().model
     }
 
     func fetchAccounts() async throws -> [Account] {
@@ -61,47 +56,6 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         try seedIfNeeded()
         let descriptor = FetchDescriptor<CardRecord>(sortBy: [SortDescriptor(\.typeRawValue)])
         return try modelContext.fetch(descriptor).map(\.model)
-    }
-
-    func findRecipient(key: PixKey) async throws -> PixRecipient {
-        try await simulateLatency()
-        return PixDirectory.recipient(for: key)
-    }
-
-    func sendPix(to recipient: PixRecipient, amount: Decimal) async throws -> Transaction {
-        try await simulateLatency()
-
-        // Daqui em diante não pode haver `await`: a checagem do saldo
-        // e o débito precisam acontecer sem interrupção.
-        guard amount.cents > 0 else { throw BankError.invalidAmount }
-        let account = try accountRecord()
-        guard amount.cents <= account.balanceInCents else { throw BankError.insufficientFunds }
-
-        let title = "Pix enviado — \(recipient.name)"
-        let transaction = Transaction(
-            id: UUID(),
-            title: title,
-            category: try category(forPlace: title),
-            amount: Decimal(cents: amount.cents),
-            kind: .expense,
-            date: Date(),
-            source: account.model.source
-        )
-        try commit {
-            account.balanceInCents -= amount.cents
-            modelContext.insert(TransactionRecord(transaction))
-            try linkBillPayments(on: [transaction.date])
-        }
-        return transaction
-    }
-
-    func setCard(id: UUID, isBlocked: Bool) async throws -> PaymentCard {
-        try await simulateLatency()
-        let descriptor = FetchDescriptor<CardRecord>(predicate: #Predicate { $0.id == id })
-        guard let record = try modelContext.fetch(descriptor).first else { throw BankError.cardNotFound }
-        record.isBlocked = isBlocked
-        try commit()
-        return record.model
     }
 
     // MARK: - Categorias
@@ -237,15 +191,6 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
     private func categoryIDsByPlace() throws -> [String: String] {
         let rules = try modelContext.fetch(FetchDescriptor<PlaceRuleRecord>())
         return Dictionary(uniqueKeysWithValues: rules.map { ($0.place, $0.categoryID) })
-    }
-
-    /// Onde entra um gasto novo: na categoria escolhida para o lugar, na da conta fixa com este nome ou na de reserva.
-    private func category(forPlace title: String) throws -> TransactionCategory {
-        let categories = try categoriesByID()
-        let id = try placeRule(for: title)?.categoryID ?? billCategoryIDsByPlace()[TransactionPlace.key(for: title)]
-        let chosen = id.flatMap { categories[$0] }
-        // A pessoa pode ter mudado o nome ou o ícone da de reserva.
-        return chosen ?? categories[TransactionCategory.other.id] ?? .other
     }
 
     // MARK: - Lançamento à mão
@@ -391,7 +336,7 @@ actor SwiftDataBankRepository: ModelActor, BankRepository, PixRepository, CardRe
         try save()
     }
 
-    /// A conta principal: é dela que sai o Pix.
+    /// A conta principal, dona das transações gravadas antes das várias contas.
     private func accountRecord() throws -> AccountRecord {
         try seedIfNeeded()
         let descriptor = FetchDescriptor<AccountRecord>(predicate: #Predicate { $0.isMain })

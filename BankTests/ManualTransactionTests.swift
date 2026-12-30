@@ -62,14 +62,15 @@ final class ManualTransactionTests: XCTestCase {
 
     func testTheOptionsStartWithCashAndDoNotRepeatTheCard() async throws {
         let repository = try makeRepository()
-        let id = try await repository.sendPix(to: .ana, amount: 1).id
+        try await repository.addTransaction(new())
+        let id = try await manualID(in: repository)
         try await repository.updateTransaction(id: id, with: TransactionEdit(categoryID: "gifts", countsInTotals: true, placeRule: .set))
 
         let options = try await repository.fetchNewTransactionOptions()
 
         XCTAssertEqual(options.categories, TransactionCategory.defaults)
         XCTAssertEqual(options.sources.map(\.name), ["Dinheiro", "Bank", "Banco Horizonte", "Cartão Bank"])
-        XCTAssertEqual(options.categoryIDsByPlace, [TransactionPlace.key(for: "Pix enviado — Ana Martins"): "gifts"])
+        XCTAssertEqual(options.categoryIDsByPlace, [TransactionPlace.key(for: "Feira do bairro"): "gifts"])
     }
 
     func testTheMainAccountComesFirst() async throws {
@@ -91,18 +92,17 @@ final class ManualTransactionTests: XCTestCase {
         } catch { XCTAssertEqual(error as? BankError, .transactionNotFound) }
     }
 
-    /// Um Pix também nasce no app, mas moveu dinheiro: apagar esconderia para onde ele foi.
     func testWhatTheBankKnowsCannotBeDeleted() async throws {
         let repository = try makeRepository()
-        let pix = try await repository.sendPix(to: .ana, amount: 1)
-        for transaction in try await repository.fetchTransactions() {
+        let before = try await repository.fetchTransactions()
+        for transaction in before {
             do {
                 try await repository.deleteTransaction(id: transaction.id)
                 XCTFail("Apagou \(transaction.title)")
             } catch { XCTAssertEqual(error as? BankError, .requiredTransaction) }
         }
         let after = try await repository.fetchTransactions()
-        XCTAssertTrue(after.contains { $0.id == pix.id })
+        XCTAssertEqual(after, before)
     }
 
     /// Os dois lados lançados à mão são uma transferência. Sem um deles, o outro volta a ser um gasto.

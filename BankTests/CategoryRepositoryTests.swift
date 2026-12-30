@@ -38,12 +38,15 @@ final class CategoryRepositoryTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
-    func testPixUsesTheRequiredCategoryAsThePersonLeftIt() async throws {
+    func testWhatHasNoCategoryUsesTheRequiredOneAsThePersonLeftIt() async throws {
         let repository = try makeRepository()
         let edited = TransactionCategory(id: "other", name: "Diversos", symbol: .music)
         try await repository.updateCategory(edited)
-        let sent = try await repository.sendPix(to: .ana, amount: 1)
-        XCTAssertEqual(sent.category, edited)
+        try await repository.importTransactions([ImportedTransaction(
+            externalID: "1", title: "Sem categoria", amount: 1, kind: .expense, date: Date(), source: SeedData.account.source
+        )])
+        let received = try await repository.fetchTransactions().first { $0.title == "Sem categoria" }
+        XCTAssertEqual(received?.category, edited)
     }
 
     func testBadNamesAreRefused() async throws {

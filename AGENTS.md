@@ -8,12 +8,12 @@ Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o
 
 Quando o PR mexe em `.github/`, em scripts ou no `project.yml`, revise essa parte também como especialista em DevOps, com a seção [CI e projeto](#ci-e-projeto). Um erro ali não quebra o app: ele faz um teste deixar de rodar sem ninguém notar.
 
-Quando o PR mexe em autenticação, Pix, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
+Quando o PR mexe em autenticação, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
 
 Procure nesta ordem:
 
 1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
-2. **Segurança e privacidade:** autenticação, dados pessoais em tela, log ou comprovante.
+2. **Segurança e privacidade:** autenticação, dados pessoais em tela ou log.
 3. **Arquitetura:** direção das dependências e responsabilidades.
 4. **Clareza:** nomes, tamanho, duplicação.
 5. **Testes e acessibilidade:** o que mudou está coberto e pode ser usado por todos?
@@ -46,10 +46,11 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 
 ## Regras que não se negociam
 
-- Dinheiro é `Decimal` no domínio e centavos inteiros no armazenamento. Nunca `Double` em saldo, limite ou transferência. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`, e na potência da tabela Price em `CreditSimulator`.
-- Entre checar o saldo e debitar não pode haver `await`: o actor aceitaria outra operação no meio.
-- Nenhum Pix é enviado sem `UserAuthenticator`, e um toque duplo envia um só.
-- CPF nunca aparece completo na tela, no comprovante ou em log.
+- Dinheiro é `Decimal` no domínio e centavos inteiros no armazenamento. Nunca `Double` em saldo, limite ou lançamento. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`.
+- O app não move dinheiro: não envia Pix, não paga e não bloqueia cartão. Um PR que traga isso precisa de decisão antes do código.
+- Entre conferir e gravar não pode haver `await`: o actor aceitaria outra operação no meio.
+- Um toque duplo grava uma vez só.
+- CPF nunca aparece completo na tela ou em log.
 - Mudança em um `@Model` precisa abrir bancos já existentes.
 - Atalhos de teste, como `-ui-testing`, ficam dentro de `#if DEBUG`.
 
@@ -116,11 +117,11 @@ Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, c
 
 Pense como quem ataca: o que alguém consegue com o aparelho desbloqueado na mão, com o aparelho roubado, com um dado malicioso ou com um PR malicioso? As áreas seguem o OWASP MASVS.
 
-- **Autenticação:** um caminho até o Pix que pule o `UserAuthenticator`, uma confirmação reaproveitada em outra operação, um atalho de simulador ou de teste que chegue à versão publicada.
-- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme, mudar chave ou valor depois da revisão.
+- **Autenticação:** um caminho que pule a confirmação de quem é o dono, uma credencial que continue valendo depois de cancelada, um atalho de simulador ou de teste que chegue à versão publicada.
+- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme.
 - **Dados guardados:** dado pessoal, saldo ou credencial em `UserDefaults`, log, arquivo temporário ou área de transferência. Credencial fica no Keychain.
-- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps, no comprovante ou na leitura do VoiceOver quando o valor está oculto.
-- **Entrada:** chave Pix, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
+- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps ou na leitura do VoiceOver quando o valor está oculto.
+- **Entrada:** nome, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
 - **Rede, quando existir:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app.
 - **Cadeia de fornecimento:** dependência ou action nova, de quem é e se a versão está fixada.
 
@@ -130,7 +131,7 @@ Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passo
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
 - Regra do banco se testa no `SwiftDataBankRepository` em memória. ViewModel se testa com `BankRepositoryStub`.
-- Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testConcurrentPixNeverOverdraws`.
+- Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testTwoTapsAtOnceAddOneExpense`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
 - Operação que cresce com o histórico tem teste em `PerformanceTests`. O limite tem folga para a máquina do CI, mas pega código que ficou várias vezes mais lento.
 - Teste de interface herda de `UITestCase` e chama `capture` nas telas que importam: o QA publica as capturas no PR.
@@ -164,6 +165,6 @@ A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não s
 - Abra só se as três respostas forem sim: você confirmou no código? Alguém perceberia a diferença, no app ou na manutenção? O PR fica correto sem isso?
 - Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
 - O mesmo assunto não vira comentário e issue.
-- O título diz a melhoria, como em `Avisar quando o Pix falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
+- O título diz a melhoria, como em `Avisar quando o lançamento falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
 - Toda issue tem o campo Type do GitHub preenchido, além das labels: `Bug` para defeito, `Feature` para melhoria que o usuário percebe e `Task` para o resto, como refatoração, testes, documentação e CI.
 - Na dúvida, não abra. Uma lista cheia de issues fracas deixa de ser lida.

@@ -11,6 +11,16 @@ final class TransactionRepositoryTests: XCTestCase {
         TransactionEdit(categoryID: categoryID, countsInTotals: counts, placeRule: rule)
     }
 
+    /// O próximo lançamento de um lugar, como o banco o manda: sem saber a categoria.
+    private func receive(_ title: String, in repository: SwiftDataBankRepository) async throws -> Transaction {
+        let known = Set(try await repository.fetchTransactions().map(\.id))
+        try await repository.importTransactions([ImportedTransaction(
+            externalID: UUID().uuidString, title: title, amount: 1, kind: .expense, date: Date(), source: SeedData.account.source
+        )])
+        let transactions = try await repository.fetchTransactions()
+        return try XCTUnwrap(transactions.first { !known.contains($0.id) })
+    }
+
     func testChangingOneTransactionLeavesTheOthersAndWarnsTheScreens() async throws {
         let repository = try makeRepository()
         let before = try await repository.fetchTransactions()
@@ -38,34 +48,34 @@ final class TransactionRepositoryTests: XCTestCase {
 
     func testTheNextTransactionInThePlaceUsesTheChosenCategory() async throws {
         let repository = try makeRepository()
-        let first = try await repository.sendPix(to: .ana, amount: 1)
+        let first = try await receive("Padaria", in: repository)
         XCTAssertEqual(first.category, .other)
 
         try await repository.updateTransaction(id: first.id, with: edit("gifts", .set))
-        let second = try await repository.sendPix(to: .ana, amount: 1)
+        let second = try await receive("Padaria", in: repository)
         XCTAssertEqual(second.category, .gifts)
 
         // Só esta: a regra continua.
         try await repository.updateTransaction(id: second.id, with: edit("health"))
-        let third = try await repository.sendPix(to: .ana, amount: 1)
+        let third = try await receive("Padaria", in: repository)
         XCTAssertEqual(third.category, .gifts)
 
         try await repository.updateTransaction(id: third.id, with: edit("health", .set))
-        let fourth = try await repository.sendPix(to: .ana, amount: 1)
+        let fourth = try await receive("Padaria", in: repository)
         XCTAssertEqual(fourth.category, .health)
 
         try await repository.updateTransaction(id: fourth.id, with: edit("health", .remove))
-        let fifth = try await repository.sendPix(to: .ana, amount: 1)
+        let fifth = try await receive("Padaria", in: repository)
         XCTAssertEqual(fifth.category, .other)
     }
 
     /// Sem mover a regra, o lugar voltaria para a categoria de reserva sem ninguém pedir.
     func testDeletingACategoryMovesTheRuleOfThePlace() async throws {
         let repository = try makeRepository()
-        let first = try await repository.sendPix(to: .ana, amount: 1)
+        let first = try await receive("Padaria", in: repository)
         try await repository.updateTransaction(id: first.id, with: edit("gifts", .set))
         try await repository.deleteCategory(id: "gifts", movingTransactionsTo: "health")
-        let second = try await repository.sendPix(to: .ana, amount: 1)
+        let second = try await receive("Padaria", in: repository)
         XCTAssertEqual(second.category, .health)
     }
 
