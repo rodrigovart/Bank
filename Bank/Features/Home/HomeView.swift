@@ -18,15 +18,19 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if let overview = viewModel.overview {
-                    content(overview)
-                } else if let error = viewModel.errorMessage {
-                    BankErrorState(message: error) { await viewModel.load() }
-                        .containerRelativeFrame(.vertical)
-                } else {
-                    // Os dados fictícios só dão forma ao esqueleto de carregamento.
-                    content(.placeholder).skeleton()
+                VStack(alignment: .leading, spacing: Spacing.large) {
+                    header
+                    if let overview = viewModel.overview {
+                        content(overview)
+                    } else if let error = viewModel.errorMessage {
+                        BankErrorState(message: error) { await viewModel.load() }
+                            .containerRelativeFrame(.vertical) { height, _ in height * 0.7 }
+                    } else {
+                        // Os dados fictícios só dão forma ao esqueleto de carregamento.
+                        content(.placeholder).skeleton()
+                    }
                 }
+                .padding(Spacing.medium)
             }
             .refreshable { await refresh() }
             .appBackground()
@@ -50,13 +54,17 @@ struct HomeView: View {
         }
     }
 
+    /// Fica até quando nada pôde ser lido: é pelos Ajustes que a pessoa conecta o iPhone ao servidor.
+    private var header: some View {
+        HStack {
+            BankText((viewModel.overview?.month ?? CalendarMonth(containing: Date())).title(), .title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            NavigationLink { SettingsView() } label: { BankTappableIcon("Ajustes", icon: .settings) }
+        }
+    }
+
     private func content(_ overview: MonthOverview) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
-            HStack {
-                BankText(overview.month.title(), .title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                NavigationLink { SettingsView() } label: { BankTappableIcon("Ajustes", icon: .settings) }
-            }
             if let summary = overview.summary {
                 balance(summary)
             } else {
@@ -75,7 +83,6 @@ struct HomeView: View {
                 BankIconNote("Parte dos dados não pôde ser lida agora. Puxe para atualizar.", icon: .offline)
             }
         }
-        .padding(Spacing.medium)
     }
 
     private func balance(_ summary: StatementSummary) -> some View {
