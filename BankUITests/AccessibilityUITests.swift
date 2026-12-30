@@ -42,6 +42,23 @@ final class AccessibilityUITests: UITestCase {
         try audit(above: app.buttons["Conectar"])
     }
 
+    func testPairingCode() throws {
+        relaunchWithAServer()
+        let code = app.textFields["Código"]
+        code.tap()
+        code.typeText("abcdefghjkmn\n")
+        press(app.tabBars.buttons["Mês"], toOpen: app.buttons["Ajustes"])
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
+        tap(link, toOpen: app.navigationBars["Seus dados"])
+        let another = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conectar outro aparelho'")).firstMatch
+        tap(another, toOpen: app.navigationBars["Conectar outro aparelho"])
+        app.buttons["Gerar código com Face ID"].tap()
+        let again = app.buttons["Gerar outro código"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        try audit(above: again)
+    }
+
     func testNewTransaction() throws {
         app.buttons["Lançar"].tap()
         let save = app.buttons["Salvar lançamento"]
