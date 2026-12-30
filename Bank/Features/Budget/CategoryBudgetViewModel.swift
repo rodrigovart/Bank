@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// De onde vem o gasto de uma categoria no mês atual.

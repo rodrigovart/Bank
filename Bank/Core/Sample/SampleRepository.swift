@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// O app sem servidor: responde a todas as telas com `SampleData`. O que a pessoa muda some quando o app fecha.

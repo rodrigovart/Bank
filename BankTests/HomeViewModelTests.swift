@@ -1,3 +1,4 @@
+import BankCore
 import BankDesignSystem
 import XCTest
 @testable import Bank
@@ -73,42 +74,10 @@ final class HomeViewModelTests: XCTestCase {
     }
 }
 
-final class MonthOverviewTests: XCTestCase {
-    func testTheBalanceIsNegativeWhenMoreWentOut() {
-        XCTAssertEqual(summary([.groceries: 30]).balance, -30)
-    }
-
-    func testTheChartKeepsTheLargestAndAddsUpTheRest() {
-        let six = summary([.groceries: 60, .restaurants: 50, .transport: 40, .health: 30, .gifts: 20, .rent: 10])
-        XCTAssertEqual(six.largestSpending(restName: "Outras").largest, six.spending, "Seis cabem: não há o que juntar")
-        XCTAssertEqual(six.largestSpending(restName: "Outras").rest, 0)
-
-        let seven = summary([.groceries: 60, .restaurants: 50, .transport: 40, .health: 30, .gifts: 20, .rent: 10, .beauty: 5])
-        let division = seven.largestSpending(restName: "Outras")
-        XCTAssertEqual(division.largest.map(\.category), [.groceries, .restaurants, .transport, .health, .gifts])
-        XCTAssertEqual(division.rest, 15)
-    }
-
-    /// Duas fatias com o mesmo nome se confundiriam no gráfico.
-    func testACategoryNamedLikeTheRestJoinsIt() {
-        var other = TransactionCategory.other
-        other.name = "Outras"
-        let summary = summary([other: 90, .groceries: 60, .restaurants: 50, .transport: 40, .health: 30, .gifts: 20, .rent: 10])
-        let division = summary.largestSpending(restName: "Outras")
-        XCTAssertEqual(division.largest.map(\.category), [.groceries, .restaurants, .transport, .health])
-        XCTAssertEqual(division.rest, 120)
-    }
-
+final class BankBadgeTests: XCTestCase {
     func testMonograms() {
         XCTAssertEqual(BankBadge.monogram(of: "Banco Horizonte"), "BH")
         XCTAssertEqual(BankBadge.monogram(of: "Itaú"), "It")
         XCTAssertEqual(BankBadge.monogram(of: ""), "")
-    }
-
-    private func summary(_ amounts: [TransactionCategory: Decimal]) -> StatementSummary {
-        let transactions = amounts.map { category, amount in
-            Transaction(id: UUID(), title: category.name, category: category, amount: amount, kind: .expense, date: Date())
-        }
-        return StatementSummary(transactions: transactions, month: CalendarMonth(containing: Date()))
     }
 }

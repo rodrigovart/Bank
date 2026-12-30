@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// O que o app manda. Muda junto com `src/routes/inputs.ts` do Bank-BFF, que exige todos os campos.

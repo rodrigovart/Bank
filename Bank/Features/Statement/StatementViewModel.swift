@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// Um mês do Extrato por vez. A busca procura em todos.

@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// O orçamento do mês atual, por categoria.

@@ -8,6 +8,8 @@ options:
   # Abre o Xcode depois de gerar. No CI não há quem o use.
   postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
 packages:
+  BankCore:
+    path: Packages/BankCore
   BankDesignSystem:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
@@ -29,6 +31,7 @@ targets:
         excludes:
           - "**/*.md"
     dependencies:
+      - package: BankCore
       - package: BankDesignSystem
       - package: BankNetwork
     settings:
@@ -44,6 +47,7 @@ targets:
     scheme:
       testTargets:
         - BankTests
+        - package: BankCore/BankCoreTests
         - package: BankNetwork/BankNetworkTests
         - BankUITests
     info:

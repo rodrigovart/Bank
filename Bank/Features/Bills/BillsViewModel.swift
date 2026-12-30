@@ -1,3 +1,4 @@
+import BankCore
 import Foundation
 
 /// As contas fixas do mês atual: o que falta pagar e o que já foi pago.

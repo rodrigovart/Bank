@@ -78,21 +78,21 @@ MVVM com camadas separadas. Cada tela depende de um contrato do tamanho dela, co
 Bank/
 ├── App/                  # Entrada, abas e injeção de dependências (AppContainer)
 ├── Core/
-│   ├── Models/           # Transação, categoria, conta fixa, orçamento, bancos
-│   ├── Services/         # Contratos: um por tela ou ação, como HomeRepository e BillRepository
 │   ├── BFF/              # As rotas do Bank-BFF, uma função para cada, e a tradução para os modelos das telas (BFFRepository)
 │   ├── Device/           # A chave deste iPhone no Keychain, liberada por Face ID
-│   ├── Sample/           # Dados de exemplo, só na memória, para usar o app sem servidor
-│   └── Utils/            # Moeda, centavos, datas e textos
+│   └── Sample/           # Dados de exemplo, só na memória, para usar o app sem servidor
 ├── Components/           # Traduzem os modelos do banco para componentes
 ├── Features/             # Home, Statement, TransactionDetail, NewTransaction, Bills, Budget, Year, Banks, Settings, Categories, Connection
 └── Resources/            # Ícone e cor de destaque
 BankTests/                # Tradução das respostas do servidor, ViewModels e desempenho com anos de histórico
 BankUITests/              # Jornadas completas e auditoria de acessibilidade
+Packages/BankCore/        # Modelos, contratos (um por tela ou ação) e textos de moeda e data
 Packages/BankNetwork/     # Faz as chamadas ao Bank-BFF
 ```
 
 Cores, ícones e componentes ficam no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), um pacote Swift com versão própria e um app de catálogo que mostra tudo. O `project.yml` escolhe qual versão usar.
+
+O que todas as telas usam fica no pacote [BankCore](Packages/BankCore/README.md), para cada tela poder virar um módulo sem depender do app.
 
 As chamadas ao servidor ficam no pacote [BankNetwork](Packages/BankNetwork/README.md), dentro deste repositório, com receitas, erros e como testar.
 
