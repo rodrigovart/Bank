@@ -140,7 +140,9 @@ final class BillViewModelTests: XCTestCase {
 
     func testTheBudgetFollowsALimitChange() async throws {
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
-        let viewModel = BudgetViewModel(bank: repository, categories: repository, bills: repository)
+        let viewModel = BudgetViewModel(
+            repository: LocalBudgetRepository(bank: repository, categories: repository, bills: repository)
+        )
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
         try await waitUntil { viewModel.budget != nil }
@@ -154,7 +156,9 @@ final class BillViewModelTests: XCTestCase {
     }
 
     func testTheBudgetTellsAFailureAndRecovers() async {
-        let viewModel = BudgetViewModel(bank: bank, categories: CategoryRepositoryStub(), bills: bills)
+        let viewModel = BudgetViewModel(
+            repository: LocalBudgetRepository(bank: bank, categories: CategoryRepositoryStub(), bills: bills)
+        )
         bills.error = BankError.unavailable
         await viewModel.load()
         XCTAssertNotNil(viewModel.errorMessage)
@@ -162,5 +166,37 @@ final class BillViewModelTests: XCTestCase {
         await viewModel.load()
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertNotNil(viewModel.budget)
+    }
+
+    /// A lista e a tela da categoria leem em separado: os dois precisam dar o mesmo número.
+    func testTheCategoryShowsWhereItsSpendingComesFrom() async throws {
+        let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
+        let budgets = LocalBudgetRepository(bank: repository, categories: repository, bills: repository)
+        let budget = try await budgets.fetchBudget()
+        let lines = budget.nearLimit + budget.onTrack + budget.withoutLimit + budget.unused
+        let line = try XCTUnwrap(lines.first { $0.spent > 0 })
+
+        let viewModel = CategoryBudgetViewModel(id: line.id, repository: budgets)
+        await viewModel.load()
+        XCTAssertEqual(viewModel.detail?.line, line)
+        XCTAssertEqual(viewModel.detail?.transactions.reduce(0) { $0 + $1.amount }, line.spent)
+
+        let removed = CategoryBudgetViewModel(id: "nao-existe", repository: budgets)
+        await removed.load()
+        XCTAssertNil(removed.detail)
+        XCTAssertEqual(removed.errorMessage, BankError.categoryNotFound.errorDescription)
+    }
+
+    /// Sem rede, o que já foi lido continua na tela, e ela tem o que avisar.
+    func testAFailedRefreshKeepsTheCategoryOnScreen() async {
+        let budgets = LocalBudgetRepository(bank: bank, categories: CategoryRepositoryStub(), bills: bills)
+        let viewModel = CategoryBudgetViewModel(id: TransactionCategory.groceries.id, repository: budgets)
+        await viewModel.load()
+        XCTAssertNotNil(viewModel.detail)
+
+        bills.error = BankError.unavailable
+        await viewModel.load()
+        XCTAssertNotNil(viewModel.detail)
+        XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
     }
 }

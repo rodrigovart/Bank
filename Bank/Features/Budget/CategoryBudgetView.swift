@@ -1,32 +1,40 @@
 import BankDesignSystem
 import SwiftUI
 
-/// De onde vem o gasto de uma categoria no mês.
 struct CategoryBudgetView: View {
-    /// Da tela de trás, que continua atualizando os dados.
-    @ObservedObject var viewModel: BudgetViewModel
-    let categoryID: String
+    @StateObject var viewModel: CategoryBudgetViewModel
 
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         ScrollView {
-            if let line = viewModel.budget?.lines.first(where: { $0.id == categoryID }) {
+            if let detail = viewModel.detail {
                 VStack(alignment: .leading, spacing: Spacing.large) {
-                    CategoryBudgetRow(line: line, isHidden: hidesAmounts).surfaceCard()
-                    if !line.pendingBills.isEmpty { pending(line.pendingBills) }
-                    if !line.transactions.isEmpty { transactions(line.transactions) }
+                    CategoryBudgetRow(line: detail.line, isHidden: hidesAmounts).surfaceCard()
+                    if !detail.pendingBills.isEmpty { pending(detail.pendingBills) }
+                    if !detail.transactions.isEmpty { transactions(detail.transactions) }
                 }
                 .padding(Spacing.medium)
+            } else if let error = viewModel.errorMessage {
+                BankErrorState(message: error) { await viewModel.load() }
+                    .containerRelativeFrame(.vertical)
             } else {
-                BankEmptyState("Nenhum gasto no mês", icon: .budget)
+                BankLoadingState()
                     .containerRelativeFrame(.vertical)
             }
         }
+        .refreshable {
+            await viewModel.load()
+            // Com algo na tela, a falha vira um aviso. Sem nada, quem mostra o erro é ela.
+            if viewModel.detail != nil, let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+        }
         .appBackground()
+        .notice($notice)
         .navigationTitle("Gastos da categoria")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
+        .task { await viewModel.observe() }
     }
 
     private func pending(_ items: [MonthBill]) -> some View {

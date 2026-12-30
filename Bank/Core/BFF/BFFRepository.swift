@@ -28,6 +28,22 @@ extension BFFRepository: StatementRepository {
     }
 }
 
+extension BFFRepository: HomeRepository {
+    func fetchHome() async throws -> MonthOverview { try MonthOverview(try await client.home()) }
+}
+
+extension BFFRepository: YearRepository {
+    func fetchYear() async throws -> YearOverview { try YearOverview(try await client.year()) }
+}
+
+extension BFFRepository: BudgetRepository {
+    func fetchBudget() async throws -> MonthBudget { try MonthBudget(try await client.budget()) }
+
+    func fetchCategoryBudget(id: String) async throws -> CategoryBudgetDetail {
+        try CategoryBudgetDetail(try await client.budget(categoryID: id))
+    }
+}
+
 extension BFFRepository: TransactionRepository {
     func fetchTransactionDetail(id: UUID) async throws -> TransactionDetail {
         try TransactionDetail(try await client.transaction(id: id))

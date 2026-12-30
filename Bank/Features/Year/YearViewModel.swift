@@ -9,13 +9,11 @@ final class YearViewModel: ObservableObject {
     /// `nil` acompanha o mês atual, mesmo que ele vire com o app aberto.
     @Published private var chosenMonth: CalendarMonth?
 
-    private let repository: BankRepository
-    private let now: () -> Date
+    private let repository: any YearRepository
     private var latestLoad = 0
 
-    init(repository: BankRepository, now: @escaping () -> Date = Date.init) {
+    init(repository: any YearRepository) {
         self.repository = repository
-        self.now = now
     }
 
     /// `nil` mostra todas. Uma categoria que ficou sem gasto deixa de filtrar: sem o botão dela, não haveria como voltar.
@@ -58,9 +56,9 @@ final class YearViewModel: ObservableObject {
         latestLoad += 1
         let current = latestLoad
         do {
-            let transactions = try await repository.fetchTransactions()
+            let newOverview = try await repository.fetchYear()
             guard current == latestLoad else { return }
-            overview = YearOverview(transactions: transactions, now: now())
+            overview = newOverview
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.

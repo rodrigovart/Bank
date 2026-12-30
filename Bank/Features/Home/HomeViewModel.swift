@@ -6,13 +6,11 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
-    private let repository: BankRepository
-    private let now: () -> Date
+    private let repository: any HomeRepository
     private var latestLoad = 0
 
-    init(repository: BankRepository, now: @escaping () -> Date = Date.init) {
+    init(repository: any HomeRepository) {
         self.repository = repository
-        self.now = now
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.
@@ -36,12 +34,9 @@ final class HomeViewModel: ObservableObject {
         isLoading = true
         defer { if current == latestLoad { isLoading = false } }
         do {
-            async let transactions = repository.fetchTransactions()
-            async let accounts = repository.fetchAccounts()
-            async let cards = repository.fetchCards()
-            let (newTransactions, newAccounts, newCards) = try await (transactions, accounts, cards)
+            let newOverview = try await repository.fetchHome()
             guard current == latestLoad else { return }
-            overview = MonthOverview(transactions: newTransactions, accounts: newAccounts, cards: newCards, now: now())
+            overview = newOverview
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.

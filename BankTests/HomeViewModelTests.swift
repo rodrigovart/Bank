@@ -6,17 +6,17 @@ import XCTest
 final class HomeViewModelTests: XCTestCase {
     func testObserveRefreshesTheMonthAfterAChange() async throws {
         let repository = SwiftDataBankRepository(modelContainer: try BankStore.makeContainer(inMemory: true))
-        let viewModel = HomeViewModel(repository: repository)
+        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
         try await waitUntil { viewModel.overview != nil && !viewModel.isLoading }
-        let before = try XCTUnwrap(viewModel.overview)
+        let before = try XCTUnwrap(viewModel.overview?.summary)
 
         try await repository.addTransaction(.sample("Feira do bairro", 80))
 
-        try await waitUntil { viewModel.overview?.summary.expense == before.summary.expense + 80 }
-        XCTAssertEqual(viewModel.overview?.summary.balance, before.summary.balance - 80)
+        try await waitUntil { viewModel.overview?.summary?.expense == before.expense + 80 }
+        XCTAssertEqual(viewModel.overview?.summary?.balance, before.balance - 80)
     }
 
     func testTheMonthChangesWithTheDay() async throws {
@@ -26,9 +26,9 @@ final class HomeViewModelTests: XCTestCase {
             Transaction(id: UUID(), title: "Feira", category: .groceries, amount: 40, kind: .expense, date: january),
         ]
         let clock = Clock(now: january)
-        let viewModel = HomeViewModel(repository: repository, now: { clock.now })
+        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository, now: { clock.now }))
         await viewModel.load()
-        XCTAssertEqual(viewModel.overview?.summary.expense, 40)
+        XCTAssertEqual(viewModel.overview?.summary?.expense, 40)
 
         let observing = Task { await viewModel.observeDays() }
         defer { observing.cancel() }
@@ -36,14 +36,14 @@ final class HomeViewModelTests: XCTestCase {
         // Repete porque a tarefa pode ainda não estar ouvindo no primeiro aviso.
         try await waitUntil {
             NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
-            return viewModel.overview?.summary.expense == 0
+            return viewModel.overview?.summary?.expense == 0
         }
     }
 
     func testLoadExposesErrorAndRecovers() async {
         let repository = BankRepositoryStub()
         repository.error = BankError.unavailable
-        let viewModel = HomeViewModel(repository: repository)
+        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
 
         await viewModel.load()
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
@@ -57,7 +57,7 @@ final class HomeViewModelTests: XCTestCase {
 
     func testLateResponseDoesNotReplaceANewerOne() async throws {
         let repository = BankRepositoryStub()
-        let viewModel = HomeViewModel(repository: repository)
+        let viewModel = HomeViewModel(repository: LocalHomeRepository(bank: repository))
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }
         try await waitUntil { repository.heldFetchCount == 3 }
@@ -68,16 +68,16 @@ final class HomeViewModelTests: XCTestCase {
         for _ in 0..<3 { repository.releaseFetch() }
         await older.value
 
-        XCTAssertEqual(viewModel.overview?.accountsTotal, 20)
+        XCTAssertEqual(viewModel.overview?.banks?.total, 20)
     }
 }
 
 final class MonthOverviewTests: XCTestCase {
     func testOnlyInvoicesToPayAppear() {
-        let overview = MonthOverview(transactions: [], accounts: [SeedData.account, SeedData.secondAccount], cards: SeedData.cards)
-        XCTAssertEqual(overview.openInvoices, [SeedData.cards[0]])
-        XCTAssertEqual(overview.invoicesTotal, SeedData.cards[0].invoiceAmount)
-        XCTAssertEqual(overview.accountsTotal, SeedData.account.balance + SeedData.secondAccount.balance)
+        let banks = BanksOverview(accounts: [SeedData.account, SeedData.secondAccount], cards: SeedData.cards)
+        XCTAssertEqual(banks.invoices.map(\.id), [SeedData.cards[0].id])
+        XCTAssertEqual(banks.invoicesTotal, SeedData.cards[0].invoiceAmount)
+        XCTAssertEqual(banks.total, SeedData.account.balance + SeedData.secondAccount.balance)
     }
 
     func testTheBalanceIsNegativeWhenMoreWentOut() {
