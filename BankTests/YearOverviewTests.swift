@@ -103,7 +103,7 @@ final class YearOverviewTests: XCTestCase {
             make(30, .groceries, year: 2027, month: 1), make(900, .rent, year: 2026, month: 12),
         ]
         let now = now
-        let viewModel = YearViewModel(repository: repository, now: { now })
+        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { now }))
         await viewModel.load()
         XCTAssertEqual(viewModel.selected?.expense, 30)
         XCTAssertTrue(viewModel.isCurrentMonthSelected)
@@ -125,7 +125,7 @@ final class YearOverviewTests: XCTestCase {
         let repository = BankRepositoryStub()
         repository.transactions = [make(30, year: 2027, month: 1)]
         let clock = Clock(now: now)
-        let viewModel = YearViewModel(repository: repository, now: { clock.now })
+        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { clock.now }))
         await viewModel.load()
         viewModel.selectMonth(CalendarMonth(containing: now))
 
@@ -138,7 +138,7 @@ final class YearOverviewTests: XCTestCase {
     func testAnErrorIsShownAndRecovers() async {
         let repository = BankRepositoryStub()
         repository.error = BankError.unavailable
-        let viewModel = YearViewModel(repository: repository)
+        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository))
         await viewModel.load()
         XCTAssertEqual(viewModel.errorMessage, BankError.unavailable.errorDescription)
 
@@ -151,7 +151,7 @@ final class YearOverviewTests: XCTestCase {
     func testLateResponseDoesNotReplaceANewerOne() async throws {
         let repository = BankRepositoryStub()
         let now = now
-        let viewModel = YearViewModel(repository: repository, now: { now })
+        let viewModel = YearViewModel(repository: LocalYearRepository(bank: repository, now: { now }))
         repository.holdsFetches = true
 
         let old = Task { await viewModel.load() }

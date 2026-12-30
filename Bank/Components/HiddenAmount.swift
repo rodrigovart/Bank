@@ -7,7 +7,7 @@ import Foundation
 enum HiddenAmount {
     static let storageKey = "hidesAmounts"
 
-    static func text(for amount: Decimal, isHidden: Bool) -> String {
-        isHidden ? BankHiddenAmount.text : CurrencyFormatter.string(from: amount)
+    static func text(for amount: Decimal, currency: String = CurrencyFormatter.realCode, isHidden: Bool) -> String {
+        isHidden ? BankHiddenAmount.text : CurrencyFormatter.string(from: amount, currency: currency)
     }
 }

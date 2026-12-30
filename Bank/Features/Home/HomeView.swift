@@ -28,6 +28,7 @@ struct HomeView: View {
                     content(.placeholder).skeleton()
                 }
             }
+            .refreshable { await refresh() }
             .appBackground()
             .notice($notice)
             .toolbar(.hidden, for: .navigationBar)
@@ -43,7 +44,7 @@ struct HomeView: View {
                 YearView(viewModel: container.makeYearViewModel())
             }
             .navigationDestination(isPresented: $isShowingSpending) {
-                if let overview = viewModel.overview { SpendingView(summary: overview.summary) }
+                if let summary = viewModel.overview?.summary { SpendingView(summary: summary) }
             }
             .bottomSheet(isPresented: $isShowingInvestments) { investmentsSheet }
         }
@@ -52,16 +53,27 @@ struct HomeView: View {
     private func content(_ overview: MonthOverview) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             HStack {
-                BankText(overview.summary.month.title(), .title)
+                BankText(overview.month.title(), .title)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink { SettingsView() } label: { BankTappableIcon("Ajustes", icon: .settings) }
             }
-            balance(overview.summary)
+            if let summary = overview.summary {
+                balance(summary)
+            } else {
+                unavailable("Saldo do mês", "Os lançamentos não puderam ser lidos agora.")
+            }
             shortcuts
-            accounts(overview)
+            if let banks = overview.banks {
+                accounts(banks)
+            } else {
+                unavailable("Saldo nos bancos", "Os bancos não puderam ser lidos agora.")
+            }
             investments
-            if !overview.openInvoices.isEmpty { invoices(overview) }
-            spending(overview.summary)
+            if let banks = overview.banks, !banks.invoices.isEmpty { invoices(banks) }
+            if let summary = overview.summary { spending(summary) }
+            if overview.isIncomplete {
+                BankIconNote("Parte dos dados não pôde ser lida agora. Puxe para atualizar.", icon: .offline)
+            }
         }
         .padding(Spacing.medium)
     }
@@ -85,19 +97,29 @@ struct HomeView: View {
         }
     }
 
-    private func accounts(_ overview: MonthOverview) -> some View {
+    /// Nunca um zero no lugar do que não foi lido.
+    private func unavailable(_ title: String, _ message: String) -> some View {
+        BankCard(title) {
+            BankText(message, .detail)
+            Button("Tentar novamente") { Task { await refresh() } }.buttonStyle(.text)
+        }
+    }
+
+    private func accounts(_ banks: BanksOverview) -> some View {
         BankCard("Saldo nos bancos") {
-            ForEach(overview.accounts) { account in
+            if banks.accounts.isEmpty { BankText("Nenhuma conta conectada.", .detail) }
+            ForEach(banks.accounts) { account in
                 BankListRow(
-                    account.institution,
-                    // Quando não cabe em uma linha, o número não se separa de "Conta".
-                    subtitle: "Agência \(account.agency)\u{00a0}· Conta\u{00a0}\(account.number)",
-                    badge: .bank(account.institution),
-                    value: text(account.balance),
-                    spokenSubtitle: "Agência \(account.agency), conta \(account.number)"
+                    account.bank,
+                    subtitle: account.name,
+                    badge: .bank(account.bank),
+                    value: HiddenAmount.text(for: account.amount, currency: account.currency, isHidden: hidesAmounts)
                 )
             }
-            if overview.accounts.count > 1 { total(overview.accountsTotal) }
+            if banks.accounts.count > 1 { total(banks.total) }
+            if !banks.outdatedBanks.isEmpty {
+                BankIconNote("Saldo da última leitura: \(banks.outdatedBanks.formatted(.list(type: .and).locale(Locale(identifier: "pt_BR")))).", icon: .offline)
+            }
         }
     }
 
@@ -119,17 +141,18 @@ struct HomeView: View {
         }
     }
 
-    private func invoices(_ overview: MonthOverview) -> some View {
-        BankCard("Faturas abertas", action: BankCardAction("Ver faturas") { onSelectTab(.cards) }) {
-            ForEach(overview.openInvoices) { card in
+    private func invoices(_ banks: BanksOverview) -> some View {
+        BankCard("Próximas faturas", action: BankCardAction("Ver faturas") { onSelectTab(.cards) }) {
+            ForEach(banks.invoices) { invoice in
                 BankListRow(
-                    card.source.name,
-                    subtitle: "Final \(card.lastDigits)",
-                    badge: .bank(card.institution),
-                    value: text(card.invoiceAmount)
+                    "Cartão \(invoice.bank)",
+                    subtitle: [invoice.cardName, invoice.dueDate.map { "Vence em\u{00a0}\($0.dayAndMonth)" }]
+                        .compactMap { $0 }.joined(separator: "\u{00a0}· "),
+                    badge: .bank(invoice.bank),
+                    value: HiddenAmount.text(for: invoice.amount, currency: invoice.currency, isHidden: hidesAmounts)
                 )
             }
-            if overview.openInvoices.count > 1 { total(overview.invoicesTotal) }
+            if banks.invoices.count > 1 { total(banks.invoicesTotal) }
         }
     }
 
@@ -162,6 +185,12 @@ struct HomeView: View {
         return largest + [BankDonutChartItem(restName, icon: .other, amount: division.rest, value: text(division.rest))]
     }
 
+    /// Com o mês na tela, a falha vira um aviso: o que já foi lido continua ali.
+    private func refresh() async {
+        await viewModel.load()
+        if viewModel.overview != nil, let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+    }
+
     private func text(_ amount: Decimal) -> String {
         HiddenAmount.text(for: amount, isHidden: hidesAmounts)
     }
@@ -169,8 +198,16 @@ struct HomeView: View {
 
 private extension MonthOverview {
     static let placeholder = MonthOverview(
-        transactions: SeedData.placeholders,
-        accounts: [SeedData.account, SeedData.secondAccount],
-        cards: SeedData.cards
+        month: CalendarMonth(containing: Date()),
+        summary: StatementSummary(
+            month: CalendarMonth(containing: Date()), income: 1_000, expense: 1_000,
+            spending: [TransactionCategory.groceries, .rent, .health].map { CategorySpending(category: $0, amount: 100) },
+            spendingBySource: []
+        ),
+        banks: BanksOverview(
+            total: 1_000,
+            accounts: (0..<2).map { _ in AccountBalance(id: UUID(), bank: "Banco", name: "Conta", amount: 1_000) },
+            invoices: [CardInvoice(id: UUID(), bank: "Banco", cardName: "Cartão", amount: 1_000)]
+        )
     )
 }

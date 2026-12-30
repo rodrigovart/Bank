@@ -75,7 +75,9 @@ final class PerformanceTests: XCTestCase {
         let month = CalendarMonth(containing: now)
         try await assertFast(within: .milliseconds(200), "Montar o orçamento") {
             let bills = MonthBills(bills: SeedData.bills, transactions: Self.history, month: month)
-            let budget = MonthBudget(categories: TransactionCategory.defaults, transactions: Self.history, bills: bills, now: now)
+            let budget = MonthBudget(categories: CategoryBudgetDetail.all(
+                categories: TransactionCategory.defaults, transactions: Self.history, bills: bills
+            ), now: now)
             XCTAssertGreaterThan(budget.spent + (budget.withoutLimit.first?.spent ?? 0), 0)
         }
     }

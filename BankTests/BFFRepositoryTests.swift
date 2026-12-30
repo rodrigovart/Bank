@@ -67,6 +67,94 @@ final class BFFRepositoryTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: body)["text"]?.count, 100)
     }
 
+    // MARK: - Início, ano e orçamento
+
+    func testHome() async throws {
+        let server = try BFFServerStub(fixture: "home")
+        let expected = try await server.client().home()
+        let home = try await BFFRepository(client: server.client()).fetchHome()
+        XCTAssertEqual(BFF.text(for: home.month), "2026-12")
+        XCTAssertEqual(home.summary?.balance.cents, expected.summary?.balanceCents)
+        XCTAssertEqual(home.summary?.spending.first?.category.name, "Aluguel")
+        let banks = try XCTUnwrap(home.banks)
+        XCTAssertEqual(banks.total.cents, expected.accountsTotalCents)
+        XCTAssertEqual(banks.accounts.first, AccountBalance(
+            id: try XCTUnwrap(expected.banks?.first?.accounts.first?.id), bank: "banco-a", name: "Conta A", amount: Decimal(cents: 150_010)
+        ))
+        XCTAssertEqual(banks.accounts.reduce(0) { $0 + $1.amount }, banks.total)
+        XCTAssertEqual(banks.invoices.first?.amount.cents, 35_026)
+        XCTAssertEqual(banks.invoices.first?.dueDate, try BFF.date(fromDay: "2027-01-09"))
+        XCTAssertFalse(home.isIncomplete)
+    }
+
+    /// Sem ler os lançamentos, "R$ 0,00" seria mentira.
+    func testWhatCouldNotBeReadIsNotZero() async throws {
+        let server = BFFServerStub(status: 200, data: Data("""
+        {"month": "2026-12", "summary": null, "accountsTotalCents": 100, "missing": ["transactions"], "banks": [
+            {"id": "a", "name": "Banco A", "state": "needs_reconnection", "lastUpdatedAt": null, "accounts": [], "cards": []},
+            {"id": "b", "name": "Banco B", "state": "connected", "lastUpdatedAt": null, "accounts": [], "cards": []}]}
+        """.utf8))
+        let home = try await BFFRepository(client: server.client()).fetchHome()
+        XCTAssertNil(home.summary)
+        XCTAssertEqual(home.banks?.outdatedBanks, ["Banco A"])
+        XCTAssertFalse(home.isIncomplete, "O cartão do saldo já avisa")
+    }
+
+    /// O app refaz as médias quando a pessoa filtra por categoria: precisam bater com as do servidor.
+    func testTheYearHasTheSameAveragesAsTheServer() async throws {
+        let server = try BFFServerStub(fixture: "year")
+        let expected = try await server.client().year()
+        let year = try await BFFRepository(client: server.client()).fetchYear()
+        XCTAssertEqual(year.months.map { BFF.text(for: $0.month) }, expected.months.map(\.month))
+        XCTAssertEqual(year.months.map(\.balance.cents), expected.months.map(\.balanceCents))
+        let closed = try XCTUnwrap(expected.closed)
+        XCTAssertEqual(year.closedMonths.count, closed.count)
+        XCTAssertEqual(year.closedBalance.cents, closed.balanceCents)
+        XCTAssertEqual(year.averageBalance?.cents, closed.averageBalanceCents)
+        XCTAssertEqual(year.averageExpense(in: nil)?.cents, closed.averageExpenseCents)
+        XCTAssertEqual(year.categories.map(\.id), expected.categories.map(\.category.id))
+        XCTAssertEqual(
+            year.categories.map { year.averageExpense(in: $0.id)?.cents }, expected.categories.map(\.averageExpenseCents)
+        )
+    }
+
+    /// Dois cartões do mesmo banco têm o mesmo nome: duas linhas iguais pareceriam um erro.
+    func testCardsOfTheSameBankBecomeOneLine() {
+        let card = { (cents: Int) in
+            BFF.Summary.SourceSpending(
+                source: BFF.Source(id: UUID(), kind: .card, name: "Cartão Azul", bankName: "Azul"), amountCents: cents
+            )
+        }
+        let spending = SourceSpending.all([card(300), .init(source: nil, amountCents: 400), card(200)])
+        XCTAssertEqual(spending.map(\.name), ["Cartão Azul", "Conta removida"])
+        XCTAssertEqual(spending.map(\.amount), [5, 4])
+        XCTAssertEqual(spending.first?.kind, .card)
+    }
+
+    func testBudget() async throws {
+        let server = try BFFServerStub(fixture: "budget")
+        let expected = try await server.client().budget()
+        let budget = try await BFFRepository(client: server.client()).fetchBudget()
+        XCTAssertEqual(budget.free.cents, expected.freeCents)
+        XCTAssertNil(budget.freePerDay)
+        XCTAssertEqual(budget.nearLimit.map(\.id), ["groceries"])
+        XCTAssertEqual(budget.nearLimit.first?.category.monthlyLimit, 50)
+        XCTAssertEqual(budget.nearLimit.first?.usedFraction, 0.9)
+        XCTAssertEqual(budget.withoutLimit.map(\.id), ["rent", "other"])
+    }
+
+    func testCategoryBudget() async throws {
+        let server = try BFFServerStub(fixture: "budget-category")
+        let detail = try await BFFRepository(client: server.client()).fetchCategoryBudget(id: "health")
+        XCTAssertEqual(server.requests.first?.url?.path(), "/v1/budget/categories/health")
+        XCTAssertEqual(detail.line.pending, 1_500)
+        XCTAssertEqual(detail.transactions.map(\.title), ["Academia"])
+        let bill = try XCTUnwrap(detail.pendingBills.first)
+        XCTAssertEqual(bill.bill.name, "Plano de saúde")
+        XCTAssertEqual(bill.dueDate, try BFF.date(fromDay: "2026-12-31"))
+        XCTAssertFalse(bill.isPaid)
+    }
+
     func testAnImpossibleDayIsAnError() {
         for day in ["2026-02-30", "2026-13-01", "ontem", "", "2026-12"] {
             XCTAssertThrowsError(try BFF.date(fromDay: day), day)

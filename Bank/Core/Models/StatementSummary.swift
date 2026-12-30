@@ -9,6 +9,8 @@ struct CategorySpending: Identifiable, Equatable {
 
 /// Quanto saiu de uma conta, de um cartão ou do dinheiro vivo.
 struct SourceSpending: Identifiable, Equatable {
+    static let unknownName = "Conta removida"
+
     /// Junta o cartão físico e o virtual do mesmo banco, que têm o mesmo nome e a mesma fatura.
     let name: String
     /// `nil` quando a conta ou o cartão não está mais no app.
@@ -29,28 +31,33 @@ struct StatementSummary: Equatable {
     /// Do maior para o menor gasto.
     let spendingBySource: [SourceSpending]
     /// Lançamentos em outra moeda, que ficaram fora das somas.
-    let foreignCount: Int
+    var foreignCount = 0
 
     /// O que sobrou. Negativo quando saiu mais do que entrou.
     var balance: Decimal { income - expense }
 
+}
+
+extension StatementSummary {
     init(transactions: [Transaction], month: CalendarMonth) {
         let counted = transactions.filter { $0.countsInTotals && month.contains($0.date) }
         let current = counted.filter { !$0.isForeign }
         let expenses = current.filter { $0.kind == .expense }
 
-        self.month = month
-        foreignCount = counted.count - current.count
-        income = current.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
-        expense = expenses.reduce(0) { $0 + $1.amount }
-        spending = Dictionary(grouping: expenses, by: \.category)
+        self.init(
+            month: month,
+            income: current.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount },
+            expense: expenses.reduce(0) { $0 + $1.amount },
+            spending: Dictionary(grouping: expenses, by: \.category)
             .map { CategorySpending(category: $0.key, amount: $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) }
-        spendingBySource = Dictionary(grouping: expenses) { $0.source?.name ?? "Conta removida" }
+            .sorted { ($0.amount, $1.category.name) > ($1.amount, $0.category.name) },
+            spendingBySource: Dictionary(grouping: expenses) { $0.source?.name ?? SourceSpending.unknownName }
             .map { name, expenses in
                 SourceSpending(name: name, kind: expenses.first?.source?.kind, amount: expenses.reduce(0) { $0 + $1.amount })
             }
-            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
+            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) },
+            foreignCount: counted.count - current.count
+        )
     }
 }
 

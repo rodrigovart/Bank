@@ -6,24 +6,16 @@ final class BudgetViewModel: ObservableObject {
     @Published private(set) var budget: MonthBudget?
     @Published private(set) var errorMessage: String?
 
-    private let bank: BankRepository
-    private let categories: CategoryRepository
-    private let bills: BillRepository
-    private let now: () -> Date
+    private let repository: any BudgetRepository
     private var latestLoad = 0
 
-    init(
-        bank: BankRepository, categories: CategoryRepository, bills: BillRepository, now: @escaping () -> Date = Date.init
-    ) {
-        self.bank = bank
-        self.categories = categories
-        self.bills = bills
-        self.now = now
+    init(repository: any BudgetRepository) {
+        self.repository = repository
     }
 
     /// Carrega e continua atualizando enquanto a tela estiver visível.
     func observe() async {
-        let changes = bank.changes()
+        let changes = repository.changes()
         await load()
         for await _ in changes { await load() }
     }
@@ -40,18 +32,9 @@ final class BudgetViewModel: ObservableObject {
         latestLoad += 1
         let current = latestLoad
         do {
-            async let categories = categories.fetchCategories()
-            async let transactions = bank.fetchTransactions()
-            async let bills = bills.fetchBills()
-            let (newCategories, newTransactions, newBills) = try await (categories, transactions, bills)
+            let newBudget = try await repository.fetchBudget()
             guard current == latestLoad else { return }
-            let now = now()
-            budget = MonthBudget(
-                categories: newCategories,
-                transactions: newTransactions,
-                bills: MonthBills(bills: newBills, transactions: newTransactions, month: CalendarMonth(containing: now)),
-                now: now
-            )
+            budget = newBudget
             errorMessage = nil
         } catch is CancellationError {
             // A tela saiu de cena: não há erro para mostrar.

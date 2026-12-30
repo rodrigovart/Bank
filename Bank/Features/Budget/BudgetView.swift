@@ -7,6 +7,7 @@ struct BudgetView: View {
     @StateObject var viewModel: BudgetViewModel
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var isEditingLimits = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         NavigationStack {
@@ -21,6 +22,7 @@ struct BudgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appBackground()
+            .notice($notice)
             .navigationTitle("Orçamento")
             .toolbar {
                 Button { isEditingLimits = true } label: { BankTappableIcon("Editar limites", icon: .settings) }
@@ -29,7 +31,7 @@ struct BudgetView: View {
                 CategoriesView(viewModel: container.makeCategoriesViewModel())
             }
             .navigationDestination(for: String.self) { categoryID in
-                CategoryBudgetView(viewModel: viewModel, categoryID: categoryID)
+                CategoryBudgetView(viewModel: container.makeCategoryBudgetViewModel(id: categoryID))
             }
             .task { await viewModel.observe() }
             .task { await viewModel.observeDays() }
@@ -49,12 +51,20 @@ struct BudgetView: View {
                     )
                     Button("Definir limites") { isEditingLimits = true }.buttonStyle(.primary)
                 }
+                if budget.isIncomplete {
+                    BankIconNote("As contas fixas não puderam ser lidas agora, e não estão na conta. Puxe para atualizar.", icon: .offline)
+                }
                 section("Perto do limite ou acima", budget.nearLimit)
                 section("No ritmo", budget.onTrack)
                 section("Sem limite", budget.withoutLimit)
                 section("Sem gastos neste mês", budget.unused)
             }
             .padding(Spacing.medium)
+        }
+        .refreshable {
+            await viewModel.load()
+            // O que já foi lido continua na tela.
+            if let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
         }
     }
 

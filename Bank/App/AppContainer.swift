@@ -53,7 +53,7 @@ final class AppContainer: ObservableObject {
     }
 
     func makeHomeViewModel() -> HomeViewModel {
-        HomeViewModel(repository: repository)
+        HomeViewModel(repository: LocalHomeRepository(bank: repository))
     }
 
     func makeStatementViewModel() -> StatementViewModel {
@@ -89,11 +89,19 @@ final class AppContainer: ObservableObject {
     }
 
     func makeBudgetViewModel() -> BudgetViewModel {
-        BudgetViewModel(bank: repository, categories: repository, bills: repository)
+        BudgetViewModel(repository: budgetRepository)
+    }
+
+    func makeCategoryBudgetViewModel(id: String) -> CategoryBudgetViewModel {
+        CategoryBudgetViewModel(id: id, repository: budgetRepository)
+    }
+
+    private var budgetRepository: any BudgetRepository {
+        LocalBudgetRepository(bank: repository, categories: repository, bills: repository)
     }
 
     func makeYearViewModel() -> YearViewModel {
-        YearViewModel(repository: repository)
+        YearViewModel(repository: LocalYearRepository(bank: repository))
     }
 
     private static func makeConnection(

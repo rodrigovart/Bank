@@ -8,6 +8,7 @@ struct YearView: View {
     @AppStorage(HiddenAmount.storageKey) private var hidesAmounts = false
     @State private var isChoosingMonth = false
     @State private var isShowingSpending = false
+    @State private var notice: BankNotice?
 
     var body: some View {
         ScrollView {
@@ -30,7 +31,13 @@ struct YearView: View {
                     .containerRelativeFrame(.vertical)
             }
         }
+        .refreshable {
+            await viewModel.load()
+            // Com algo na tela, a falha vira um aviso. Sem nada, quem mostra o erro é ela.
+            if viewModel.overview != nil, let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
+        }
         .appBackground()
+        .notice($notice)
         .navigationTitle("Últimos 12 meses")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BankVisibilityToggle(isHidden: $hidesAmounts) }
@@ -45,6 +52,9 @@ struct YearView: View {
     private func content(_ overview: YearOverview, selected: StatementSummary) -> some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             closedMonths(overview)
+            if overview.isIncomplete {
+                BankIconNote("Parte dos nomes não pôde ser lida agora. Puxe para atualizar.", icon: .offline)
+            }
             if !overview.categories.isEmpty { categoryPicker(overview.categories) }
             chart(overview, selected: selected)
             // As colunas são estreitas: aqui a mesma escolha tem o tamanho de um toque confortável.

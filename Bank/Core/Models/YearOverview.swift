@@ -10,6 +10,19 @@ struct YearOverview: Equatable {
     let closedMonths: [StatementSummary]
     /// As que têm gasto em algum dos meses, da que mais pesou para a que menos pesou.
     let categories: [TransactionCategory]
+    /// Alguma parte, como o nome dos bancos, não pôde ser lida agora.
+    let isIncomplete: Bool
+
+    /// - Parameter months: do mais antigo para o atual.
+    init(months: [StatementSummary], isIncomplete: Bool = false) {
+        self.months = months
+        self.isIncomplete = isIncomplete
+        closedMonths = Array(months.dropLast().drop { $0.isEmpty })
+        categories = Dictionary(grouping: months.flatMap(\.spending), by: \.category)
+            .mapValues { $0.reduce(0) { $0 + $1.amount } }
+            .sorted { ($0.value, $1.key.name) > ($1.value, $0.key.name) }
+            .map(\.key)
+    }
 
     /// - Parameter transactions: em qualquer ordem, mas por data é mais rápido.
     init(transactions: [Transaction], now: Date = Date(), calendar: Calendar = .current) {
@@ -24,12 +37,7 @@ struct YearOverview: Equatable {
             byMonth[month, default: []].append(transaction)
         }
 
-        months = range.reversed().map { StatementSummary(transactions: byMonth[$0] ?? [], month: $0) }
-        closedMonths = Array(months.dropLast().drop { $0.isEmpty })
-        categories = Dictionary(grouping: months.flatMap(\.spending), by: \.category)
-            .mapValues { $0.reduce(0) { $0 + $1.amount } }
-            .sorted { ($0.value, $1.key.name) > ($1.value, $0.key.name) }
-            .map(\.key)
+        self.init(months: range.reversed().map { StatementSummary(transactions: byMonth[$0] ?? [], month: $0) })
     }
 
     var isEmpty: Bool { months.allSatisfy(\.isEmpty) }

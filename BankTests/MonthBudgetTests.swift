@@ -18,8 +18,7 @@ final class MonthBudgetTests: XCTestCase {
         XCTAssertEqual(budget.spent, 400)
         XCTAssertEqual(budget.pending, 95)
         XCTAssertEqual(budget.free, 705)
-        XCTAssertEqual(budget.daysLeft, 10, "De 22 a 31, contando hoje")
-        XCTAssertEqual(budget.freePerDay, 70.5)
+        XCTAssertEqual(budget.freePerDay, 70.5, "De 22 a 31 são 10 dias, contando hoje")
         XCTAssertEqual(budget.spentFraction, 1.0 / 3, accuracy: 0.001)
     }
 
@@ -81,10 +80,10 @@ final class MonthBudgetTests: XCTestCase {
         _ categories: [TransactionCategory], _ transactions: [Transaction], _ bills: [RecurringBill] = []
     ) throws -> MonthBudget {
         let month = CalendarMonth(containing: now)
-        return MonthBudget(
+        return MonthBudget(categories: CategoryBudgetDetail.all(
             categories: categories, transactions: transactions,
-            bills: MonthBills(bills: bills, transactions: transactions, month: month), now: now
-        )
+            bills: MonthBills(bills: bills, transactions: transactions, month: month)
+        ), now: now)
     }
 
     private func limited(_ category: TransactionCategory, _ limit: Decimal?) -> TransactionCategory {

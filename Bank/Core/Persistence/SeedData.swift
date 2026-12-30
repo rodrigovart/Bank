@@ -137,15 +137,4 @@ enum SeedData {
         }
         return transactions
     }
-
-    /// Desenha a tela enquanto a de verdade não chega.
-    static var placeholders: [Transaction] {
-        transactions().map { item in
-            let category = TransactionCategory.defaults.first { $0.id == item.categoryID } ?? .other
-            return Transaction(
-                id: UUID(), title: item.title, category: category, amount: item.amount, kind: item.kind, date: item.date,
-                source: item.source
-            )
-        }
-    }
 }

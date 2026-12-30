@@ -93,9 +93,12 @@ extension TransactionPurpose {
 }
 
 extension TransactionCategory {
-    init(_ category: BFF.Category) {
+    init(_ category: BFF.Category, limitCents: Int? = nil) {
         // Um desenho que este app ainda não tem não pode esconder a categoria.
-        self.init(id: category.id, name: category.name, symbol: CategorySymbol(rawValue: category.symbol) ?? .other)
+        self.init(
+            id: category.id, name: category.name, symbol: CategorySymbol(rawValue: category.symbol) ?? .other,
+            monthlyLimit: limitCents.map { Decimal(cents: $0) }
+        )
     }
 }
 
@@ -119,5 +122,151 @@ extension BFF.TransactionChoices {
         case .remove: .remove
         }
         self.init(categoryId: edit.categoryID, countsInTotals: edit.countsInTotals, placeRule: placeRule)
+    }
+}
+
+// MARK: - Início
+
+extension MonthOverview {
+    init(_ home: BFF.Home) throws {
+        let month = try BFF.month(from: home.month)
+        self.init(
+            month: month,
+            summary: home.summary.map { StatementSummary($0, month: month) },
+            banks: try home.banks.map { try BanksOverview($0, totalCents: home.accountsTotalCents ?? 0) },
+            // O que já tem um aviso próprio na tela não precisa de outro.
+            isIncomplete: home.summary != nil && home.banks != nil && !home.missing.isEmpty
+        )
+    }
+}
+
+extension BanksOverview {
+    init(_ banks: [BFF.Bank], totalCents: Int) throws {
+        self.init(
+            total: Decimal(cents: totalCents),
+            accounts: banks.flatMap { bank in
+                bank.accounts.map {
+                    AccountBalance(id: $0.id, bank: bank.name, name: $0.name, amount: Decimal(cents: $0.balanceCents), currency: $0.currency)
+                }
+            },
+            invoices: try banks.flatMap { bank in
+                try bank.cards.compactMap { card in
+                    guard let bill = card.nextBill, bill.totalCents > 0 else { return nil }
+                    return CardInvoice(
+                        id: card.id, bank: bank.name, cardName: card.name, amount: Decimal(cents: bill.totalCents),
+                        currency: bill.currency, dueDate: try BFF.date(fromDay: bill.dueDay)
+                    )
+                }
+            },
+            outdatedBanks: banks.filter { $0.state == .outdated || $0.state == .needsReconnection }.map(\.name)
+        )
+    }
+}
+
+extension StatementSummary {
+    init(_ summary: BFF.Summary, month: CalendarMonth) {
+        self.init(
+            month: month,
+            income: Decimal(cents: summary.incomeCents),
+            expense: Decimal(cents: summary.expenseCents),
+            spending: summary.spendingByCategory.map(CategorySpending.init),
+            spendingBySource: SourceSpending.all(summary.spendingBySource),
+            foreignCount: summary.foreignCount
+        )
+    }
+}
+
+extension CategorySpending {
+    init(_ spending: BFF.Summary.CategorySpending) {
+        self.init(category: TransactionCategory(spending.category), amount: Decimal(cents: spending.amountCents))
+    }
+}
+
+extension SourceSpending {
+    /// O servidor separa os cartões de um mesmo banco. Aqui eles têm o mesmo nome e a mesma fatura, e viram uma linha só.
+    static func all(_ spending: [BFF.Summary.SourceSpending]) -> [SourceSpending] {
+        Dictionary(grouping: spending) { $0.source?.name ?? unknownName }
+            .map { name, items in
+                SourceSpending(
+                    name: name,
+                    kind: items.first?.source.flatMap(TransactionSource.init)?.kind,
+                    amount: Decimal(cents: items.reduce(0) { $0 + $1.amountCents })
+                )
+            }
+            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
+    }
+}
+
+// MARK: - Ano
+
+extension YearOverview {
+    init(_ year: BFF.Year) throws {
+        self.init(
+            months: try year.months.map {
+                StatementSummary(
+                    month: try BFF.month(from: $0.month),
+                    income: Decimal(cents: $0.incomeCents),
+                    expense: Decimal(cents: $0.expenseCents),
+                    spending: $0.spendingByCategory.map(CategorySpending.init),
+                    spendingBySource: SourceSpending.all($0.spendingBySource)
+                )
+            },
+            isIncomplete: !year.missing.isEmpty
+        )
+    }
+}
+
+// MARK: - Orçamento
+
+extension MonthBudget {
+    init(_ budget: BFF.Budget) throws {
+        self.init(
+            month: try BFF.month(from: budget.month),
+            nearLimit: budget.nearLimit.map(CategoryBudget.init),
+            onTrack: budget.onTrack.map(CategoryBudget.init),
+            withoutLimit: budget.withoutLimit.map(CategoryBudget.init),
+            unused: budget.unused.map(CategoryBudget.init),
+            limit: Decimal(cents: budget.limitCents),
+            spent: Decimal(cents: budget.spentCents),
+            pending: Decimal(cents: budget.pendingCents),
+            freePerDay: budget.freePerDayCents.map { Decimal(cents: $0) },
+            isIncomplete: !budget.missing.isEmpty
+        )
+    }
+}
+
+extension CategoryBudget {
+    init(_ line: BFF.BudgetLine) {
+        self.init(
+            category: TransactionCategory(line.category, limitCents: line.limitCents),
+            spent: Decimal(cents: line.spentCents),
+            pending: Decimal(cents: line.pendingCents)
+        )
+    }
+}
+
+extension CategoryBudgetDetail {
+    init(_ budget: BFF.CategoryBudget) throws {
+        self.init(
+            line: CategoryBudget(budget.line),
+            transactions: try budget.transactions.map(Transaction.init),
+            pendingBills: try budget.pendingBills.map(MonthBill.init(pending:))
+        )
+    }
+}
+
+extension MonthBill {
+    init(pending bill: BFF.RecurringBill) throws {
+        self.init(bill: RecurringBill(bill), dueDate: try BFF.date(fromDay: bill.dueDay), payment: nil)
+    }
+}
+
+extension RecurringBill {
+    init(_ bill: BFF.RecurringBill) {
+        self.init(
+            id: bill.id, name: bill.name, amount: Decimal(cents: bill.amountCents), amountVaries: bill.amountVaries,
+            dueDay: bill.dayOfMonth, category: TransactionCategory(bill.category),
+            source: bill.source.flatMap(TransactionSource.init)
+        )
     }
 }
