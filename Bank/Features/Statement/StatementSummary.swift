@@ -28,15 +28,19 @@ struct StatementSummary: Equatable {
     let spending: [CategorySpending]
     /// Do maior para o menor gasto.
     let spendingBySource: [SourceSpending]
+    /// Lançamentos em outra moeda, que ficaram fora das somas.
+    let foreignCount: Int
 
     /// O que sobrou. Negativo quando saiu mais do que entrou.
     var balance: Decimal { income - expense }
 
     init(transactions: [Transaction], month: CalendarMonth) {
-        let current = transactions.filter { $0.countsInTotals && month.contains($0.date) }
+        let counted = transactions.filter { $0.countsInTotals && month.contains($0.date) }
+        let current = counted.filter { !$0.isForeign }
         let expenses = current.filter { $0.kind == .expense }
 
         self.month = month
+        foreignCount = counted.count - current.count
         income = current.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
         expense = expenses.reduce(0) { $0 + $1.amount }
         spending = Dictionary(grouping: expenses, by: \.category)

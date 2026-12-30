@@ -57,7 +57,7 @@ final class AppContainer: ObservableObject {
     }
 
     func makeStatementViewModel() -> StatementViewModel {
-        StatementViewModel(repository: repository)
+        StatementViewModel(repository: LocalStatementRepository(bank: repository))
     }
 
     func makeCardsViewModel() -> CardsViewModel {

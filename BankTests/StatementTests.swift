@@ -25,6 +25,10 @@ final class StatementTests: XCTestCase {
         Transaction(id: UUID(), title: title, category: category, amount: amount, kind: kind, date: date, source: source, purpose: purpose)
     }
 
+    private func makeViewModel(_ bank: BankRepositoryStub) -> StatementViewModel {
+        StatementViewModel(repository: LocalStatementRepository(bank: bank), typingPause: .zero)
+    }
+
     func testGroupsByLocalDayNewestFirst() {
         // 23h50 e 0h10 são dias diferentes em São Paulo, mas o mesmo dia em UTC.
         let late = transaction(at: date("2026-03-10T23:50:00"))
@@ -114,7 +118,7 @@ final class StatementTests: XCTestCase {
             transaction("Saiu daqui", .other, 200, purpose: .ownTransfer, at: Date()),
             transaction("Entrou ali", .other, 200, .income, purpose: .ownTransfer, at: Date()),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
 
         XCTAssertEqual(viewModel.summary.expense, 100)
@@ -123,6 +127,7 @@ final class StatementTests: XCTestCase {
         // Elas continuam na lista, e a busca as acha pelo que são.
         XCTAssertEqual(viewModel.filteredTransactions.count, 5)
         viewModel.searchText = "suas contas"
+        await viewModel.search()
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Saiu daqui", "Entrou ali"])
     }
 
@@ -142,16 +147,16 @@ final class StatementTests: XCTestCase {
             transaction("Atual", .restaurants, 30, at: Date()),
             transaction("Anterior", .rent, 80, at: earlier),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
         XCTAssertEqual(viewModel.month, currentMonth)
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Atual"])
 
-        viewModel.selectMonth(CalendarMonth(containing: earlier))
+        await viewModel.selectMonth(CalendarMonth(containing: earlier))
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Anterior"])
         XCTAssertEqual(viewModel.summary.expense, 80)
 
-        viewModel.selectMonth(currentMonth)
+        await viewModel.selectMonth(currentMonth)
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Atual"])
     }
 
@@ -163,7 +168,7 @@ final class StatementTests: XCTestCase {
             transaction(at: earlier.start),
             transaction(at: earlier.end.addingTimeInterval(-1)),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         XCTAssertEqual(viewModel.availableMonths, [currentMonth])
 
         await viewModel.load()
@@ -173,11 +178,12 @@ final class StatementTests: XCTestCase {
     func testSearchLooksInEveryMonth() async {
         let repository = BankRepositoryStub()
         repository.transactions = [transaction("Hotel", at: CalendarMonth(containing: Date()).start.addingTimeInterval(-1))]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
         XCTAssertTrue(viewModel.sections.isEmpty)
 
         viewModel.searchText = "hotel"
+        await viewModel.search()
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Hotel"])
     }
 
@@ -187,12 +193,14 @@ final class StatementTests: XCTestCase {
             transaction("Padaria", .restaurants, at: Date()),
             transaction("Farmácia", .health, at: Date()),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
 
         viewModel.searchText = "farmacia"
+        await viewModel.search()
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Farmácia"])
         viewModel.searchText = "restaurante"
+        await viewModel.search()
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Padaria"])
     }
 
@@ -202,7 +210,7 @@ final class StatementTests: XCTestCase {
             transaction("Compra", .restaurants, 30, at: Date()),
             transaction("Pix", .other, 80, .income, at: Date()),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
 
         viewModel.selectedKind = .income
@@ -221,7 +229,7 @@ final class StatementTests: XCTestCase {
             transaction("Outro", .health, 80, from: other, at: Date()),
             transaction("Sem conta", .other, 5, at: Date()),
         ]
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         await viewModel.load()
         XCTAssertEqual(viewModel.institutions, ["Água Clara", "Banco Azul"])
         XCTAssertEqual(viewModel.summary.expense, 135)
@@ -231,19 +239,86 @@ final class StatementTests: XCTestCase {
         XCTAssertEqual(viewModel.summary.expense, 50)
 
         viewModel.searchText = "cartao banco"
+        await viewModel.search()
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Cartão"])
 
         // O banco saiu do app: sem o botão dele, a lista não pode ficar presa ao filtro.
         viewModel.searchText = ""
+        await viewModel.search()
         repository.transactions.removeAll { $0.source?.institution == "Banco Azul" }
         await viewModel.load()
         XCTAssertNil(viewModel.institution)
         XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Outro", "Sem conta"])
     }
 
+    /// Dólar somado a real daria um número que não existe.
+    func testAnotherCurrencyStaysOutOfTheTotals() {
+        var hotel = transaction("Hotel", .entertainment, 200, at: Date())
+        hotel.currency = "USD"
+        let summary = StatementSummary(
+            transactions: [hotel, transaction(at: Date())], month: CalendarMonth(containing: Date())
+        )
+        XCTAssertEqual(summary.expense, 10)
+        XCTAssertEqual(summary.foreignCount, 1)
+        XCTAssertEqual(hotel.formattedAmount.filter { !$0.isWhitespace }, "-US$200,00")
+    }
+
+    /// Trocar de mês duas vezes seguidas: a resposta do primeiro chega por último e não pode aparecer.
+    func testASlowMonthDoesNotReplaceTheOneChosenAfter() async throws {
+        let current = CalendarMonth(containing: Date())
+        let repository = BankRepositoryStub()
+        repository.transactions = [transaction("Atual", at: Date()), transaction("Anterior", at: current.previous.start)]
+        let viewModel = makeViewModel(repository)
+        await viewModel.load()
+
+        repository.holdsFetches = true
+        let slow = Task { await viewModel.selectMonth(current.previous) }
+        try await waitUntil { repository.heldFetchCount == 1 }
+        XCTAssertNil(viewModel.statement, "O mês antigo não pode ficar com o nome do novo")
+        XCTAssertEqual(viewModel.month, current.previous)
+
+        repository.holdsFetches = false
+        await viewModel.selectMonth(current)
+        repository.releaseFetch()
+        await slow.value
+        XCTAssertEqual(viewModel.month, current)
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Atual"])
+    }
+
+    func testASlowSearchDoesNotReplaceANewerOne() async throws {
+        let repository = BankRepositoryStub()
+        repository.transactions = [transaction("Hotel", at: Date()), transaction("Padaria", at: Date())]
+        let viewModel = makeViewModel(repository)
+        repository.holdsFetches = true
+        viewModel.searchText = "hotel"
+        let slow = Task { await viewModel.search() }
+        try await waitUntil { repository.heldFetchCount == 1 }
+
+        repository.holdsFetches = false
+        viewModel.searchText = "padaria"
+        await viewModel.search()
+        repository.releaseFetch()
+        await slow.value
+        XCTAssertEqual(viewModel.filteredTransactions.map(\.title), ["Padaria"])
+    }
+
+    func testAFailedSearchIsNotAnEmptyResult() async {
+        let repository = BankRepositoryStub()
+        repository.error = BankError.unavailable
+        let viewModel = makeViewModel(repository)
+        viewModel.searchText = "hotel"
+        await viewModel.search()
+        XCTAssertNil(viewModel.results)
+        XCTAssertNotNil(viewModel.searchErrorMessage)
+        viewModel.searchText = " "
+        await viewModel.search()
+        XCTAssertFalse(viewModel.isSearching)
+        XCTAssertNil(viewModel.searchErrorMessage)
+    }
+
     func testLateFailureDoesNotReplaceANewerResponse() async throws {
         let repository = BankRepositoryStub()
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = makeViewModel(repository)
         repository.error = BankError.unavailable
         repository.holdsFetches = true
         let older = Task { await viewModel.load() }

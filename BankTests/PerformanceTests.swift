@@ -112,41 +112,34 @@ final class PerformanceTests: XCTestCase {
         }
     }
 
-    func testStatementListWithYearsOfHistory() async throws {
+    /// O servidor manda um mês, mas a busca pode trazer 200 lançamentos de vários.
+    func testStatementListOfAMonth() async throws {
         let viewModel = try await makeStatement()
-        try await assertFast(within: .milliseconds(500), "Montar a lista") {
+        try await assertFast(within: .milliseconds(100), "Montar a lista") {
             XCTAssertFalse(viewModel.sections.isEmpty)
         }
     }
 
-    func testMonthsOfYearsOfHistory() async throws {
+    func testReadingAMonthOfYearsOfHistory() async throws {
         let viewModel = try await makeStatement()
-        try await assertFast(within: .milliseconds(100), "Listar os meses") {
-            XCTAssertGreaterThan(viewModel.availableMonths.count, 60)
-        }
+        XCTAssertGreaterThan(viewModel.availableMonths.count, 60)
+        try await assertFast(within: .milliseconds(100), "Ler um mês") { await viewModel.load() }
     }
 
     func testSearchingYearsOfHistory() async throws {
         let viewModel = try await makeStatement()
         viewModel.searchText = "compra 99"
         try await assertFast(within: .milliseconds(500), "Buscar no extrato") {
+            await viewModel.search()
             XCTAssertFalse(viewModel.sections.isEmpty)
         }
     }
 
-    func testSummaryOfYearsOfHistory() async throws {
-        let viewModel = try await makeStatement()
-        try await assertFast(within: .milliseconds(100), "Somar o mês") {
-            XCTAssertFalse(viewModel.summary.spending.isEmpty)
-        }
-    }
-
-    func testFilteringYearsOfHistoryByBank() async throws {
+    func testSummaryOfAMonthByBank() async throws {
         let viewModel = try await makeStatement()
         viewModel.institution = SeedData.account.institution
         XCTAssertNotNil(viewModel.institution)
-        try await assertFast(within: .milliseconds(500), "Filtrar por banco") {
-            XCTAssertFalse(viewModel.sections.isEmpty)
+        try await assertFast(within: .milliseconds(100), "Somar o mês") {
             XCTAssertFalse(viewModel.summary.spending.isEmpty)
         }
     }
@@ -171,7 +164,7 @@ final class PerformanceTests: XCTestCase {
     private func makeStatement() async throws -> StatementViewModel {
         let repository = BankRepositoryStub()
         repository.transactions = Self.history
-        let viewModel = StatementViewModel(repository: repository)
+        let viewModel = StatementViewModel(repository: LocalStatementRepository(bank: repository), typingPause: .zero)
         await viewModel.load()
         return viewModel
     }

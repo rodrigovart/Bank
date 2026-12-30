@@ -12,15 +12,16 @@ struct StatementView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.transactions.isEmpty, let error = viewModel.errorMessage {
-                    BankErrorState(message: error) { await viewModel.load() }
-                } else if viewModel.transactions.isEmpty, viewModel.isLoading {
-                    BankLoadingState()
-                } else {
+                if viewModel.isSearching || viewModel.statement != nil {
                     list
+                } else if let error = viewModel.errorMessage {
+                    BankErrorState(message: error) { await viewModel.load() }
+                } else {
+                    BankLoadingState()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .searchable(text: $viewModel.searchText, prompt: "Buscar")
             .appBackground()
             .notice($notice)
             .navigationTitle("Extrato")
@@ -30,7 +31,7 @@ struct StatementView: View {
             }
             .toolbar {
                 // A busca procura em todos os meses: escolher um não mudaria nada.
-                if viewModel.searchText.isEmpty {
+                if !viewModel.isSearching {
                     // Do outro lado: "Dezembro de 2025" e mais dois botões não cabem juntos em um iPhone pequeno.
                     // Sem `fixedSize`, deste lado o iOS deixa só a largura de um ícone.
                     ToolbarItem(placement: .topBarLeading) { monthButton.fixedSize() }
@@ -42,6 +43,7 @@ struct StatementView: View {
             }
             .bottomSheet(isPresented: $isChoosingMonth) { monthChoice }
             .task { await viewModel.observe() }
+            .task(id: viewModel.searchText) { await viewModel.search() }
         }
     }
 
@@ -63,8 +65,9 @@ struct StatementView: View {
         BankBottomSheet("Qual mês?") {
             ForEach(viewModel.availableMonths) { month in
                 BankOptionRow(month.title(), isSelected: month == viewModel.month) {
-                    viewModel.selectMonth(month)
                     isChoosingMonth = false
+                    // O toque é síncrono, por isso a `Task`.
+                    Task { await viewModel.selectMonth(month) }
                 }
             }
         }
@@ -81,7 +84,7 @@ struct StatementView: View {
                     .listRowBackground(Color.clear)
             }
 
-            if viewModel.searchText.isEmpty {
+            if !viewModel.isSearching {
                 Section {
                     BankDetailRow(
                         label: "Entradas",
@@ -100,6 +103,8 @@ struct StatementView: View {
                     }
                 } header: {
                     BankSectionTitle(summary.month.title())
+                } footer: {
+                    notes(summary)
                 }
                 .font(.subheadline)
                 .listRowBackground(Color.surface)
@@ -121,12 +126,21 @@ struct StatementView: View {
                 }
                 .listRowBackground(Color.surface)
             }
+
+            if viewModel.isSearching, viewModel.results?.hasMore == true {
+                BankIconNote("Há mais resultados. Escreva mais para achar o que procura.", icon: .search)
+                    .listRowBackground(Color.clear)
+            }
         }
-        .searchable(text: $viewModel.searchText, prompt: "Buscar")
+        .refreshable { await refresh() }
         .overlay {
             if viewModel.sections.isEmpty {
-                if viewModel.searchText.isEmpty {
+                if !viewModel.isSearching {
                     BankEmptyState("Nenhuma transação em \(viewModel.month.name())")
+                } else if let error = viewModel.searchErrorMessage {
+                    BankErrorState(message: error) { await viewModel.findTransactions() }
+                } else if viewModel.results == nil {
+                    BankLoadingState("Buscando")
                 } else {
                     BankEmptyState(
                         "Nenhum resultado para “\(viewModel.searchText)”",
@@ -135,6 +149,29 @@ struct StatementView: View {
                     )
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func notes(_ summary: StatementSummary) -> some View {
+        if summary.foreignCount > 0 || viewModel.statement?.isIncomplete == true {
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                if summary.foreignCount > 0 {
+                    BankIconNote("O que está em outra moeda ficou fora das somas.", icon: .cash)
+                }
+                if viewModel.statement?.isIncomplete == true {
+                    BankIconNote("Parte dos nomes não pôde ser lida agora. Puxe para atualizar.", icon: .offline)
+                }
+            }
+        }
+    }
+
+    /// Com o mês na tela, a falha vira um aviso: o que já foi lido continua ali.
+    private func refresh() async {
+        if viewModel.isSearching {
+            await viewModel.findTransactions()
+        } else {
+            await viewModel.load()
+            if let error = viewModel.errorMessage { notice = BankNotice(.failure, error) }
         }
     }
 }
