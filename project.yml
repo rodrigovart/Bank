@@ -14,7 +14,7 @@ packages:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
     # Ao trocar, troque também em `Packages/BankFeatures/Package.swift`.
-    revision: ef80ee4544443c3f1f133eb553a6501b1d63404d # develop, depois da 0.7.0
+    revision: 074573587db5cc105f276de09ba74bab591e123d # 0.8.0
   BankFeatures:
     path: Packages/BankFeatures
   BankNetwork:
@@ -43,8 +43,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.Bank
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "2"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

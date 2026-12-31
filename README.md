@@ -41,6 +41,18 @@ Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e ca
 
 O app só mostra o que está nos bancos: não move dinheiro nem muda cartão. Ele funciona com VoiceOver e com a maior letra do sistema.
 
+## Novidades da 0.3.0
+
+O app passa a mostrar os dados de verdade, que ficam no seu servidor:
+
+- **Seu servidor:** o app lê e grava no [Bank-BFF](https://github.com/rodrigovart/Bank-BFF). Sem um servidor, continua abrindo com dados de exemplo
+- **Conectar com um código:** o iPhone recebe uma chave protegida por Face ID, e um aparelho conectado gera o código para conectar outro
+- **Bancos:** a aba nova junta contas, cartões, faturas e limites de cada banco, em um cartão na cor dele, com o logo ou as iniciais
+- **Nenhum dado financeiro no aparelho**, nem como cópia
+- Saem o Pix, a simulação de crédito e o bloqueio de cartão: o app só mostra, não move dinheiro
+
+O que foi lançado à mão até a 0.2.0 ficava só no iPhone. Ele não vai para o servidor e é apagado quando a 0.3.0 abre.
+
 ## Novidades da 0.2.0
 
 O Bank vira um controle de finanças:
@@ -154,17 +166,6 @@ Quando o PR abre, o QA roda os testes de interface e comenta o resultado com cap
 Uma auditoria de segurança analisa o app inteiro toda segunda-feira pelo OWASP Mobile Top 10, com o código-fonte (white box) e só com o app (black box). Ela lê o código e o app compilado e também ataca o app rodando no simulador. Os achados conferidos viram [issues com a label `security`](https://github.com/rodrigovart/Bank/issues?q=is%3Aissue+label%3Asecurity). Para auditar um PR, ponha a label `auditoria`.
 
 Os três agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents), e cada workflow daqui aponta para um commit de lá. Assim, as instruções de quem julga um PR não vêm do próprio PR. As regras do AGENTS.md são lidas da `develop`: uma mudança nelas só vale depois do merge.
-
-## Roadmap
-
-- [x] Dados pelo [Bank-BFF](https://github.com/rodrigovart/Bank-BFF) e pela [Bank-API](https://github.com/rodrigovart/Bank-API)
-- [x] CI com GitHub Actions
-- [x] Modo escuro e cores à escolha
-- [x] Design system em repositório próprio
-- [x] Swift 6
-- [ ] Widget com o saldo (WidgetKit)
-- [x] Módulos em Swift Package por feature
-- [x] Nenhum dado financeiro no aparelho
 
 ## Autor
 
