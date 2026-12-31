@@ -34,7 +34,7 @@ Controle de finanças em SwiftUI: um app de portfólio iOS que junta contas e ca
 - **Detalhe do lançamento:** toque em um para trocar a categoria, usar a mesma sempre naquele lugar ou tirá-lo das somas
 - **Sem contar em dobro:** pagar a fatura e transferir entre as próprias contas aparecem no Extrato, mas ficam fora das somas
 - **Parcelas e pendentes:** a lista mostra qual é a parcela e o que o banco ainda não confirmou
-- **Bancos:** um cartão com a cor e o logo de cada um, com as contas, os cartões, a próxima fatura, quanto do limite já foi usado e quando os dados chegaram
+- **Bancos:** um cartão na cor de cada um, com o logo ou as iniciais, as contas, os cartões, a próxima fatura, quanto do limite já foi usado e quando os dados chegaram
 - **Ocultar valores:** um toque esconde saldos, extrato, gastos, faturas e limites em todas as telas
 - **Seus dados no seu servidor:** o app lê e grava no Bank-BFF. No iPhone fica só a chave de acesso, protegida por Face ID. Um aparelho conectado gera o código para conectar outro
 - **Ajustes:** aparência clara, escura ou automática, quatro cores para o app e as categorias

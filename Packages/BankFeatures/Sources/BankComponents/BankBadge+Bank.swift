@@ -1,9 +1,10 @@
 import BankDesignSystem
 
 extension BankBadge {
-    /// O logo do banco. Se o design system não tem o dele, as iniciais.
+    /// O logo do banco ou, sem um no design system, as iniciais. Banco que ele não conhece fica na cor do app.
     public static func bank(_ institution: String) -> BankBadge {
-        BankBrand(name: institution).map(BankBadge.brand) ?? .monogram(monogram(of: institution), .brandPrimary)
+        let initials = monogram(of: institution)
+        return BankBrand(name: institution).map { .brand($0, initials: initials) } ?? .monogram(initials, .brandPrimary)
     }
 
     /// "Banco Horizonte" vira "BH", e "Itaú" vira "It".
