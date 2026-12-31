@@ -14,7 +14,7 @@ packages:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
     # Ao trocar, troque também em `Packages/BankFeatures/Package.swift`.
-    revision: fe6c1b971317455448cb24eba41f68f47a3b7c4d # develop, depois da 0.7.0
+    revision: ef80ee4544443c3f1f133eb553a6501b1d63404d # develop, depois da 0.7.0
   BankFeatures:
     path: Packages/BankFeatures
   BankNetwork:
