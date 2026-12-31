@@ -8,10 +8,20 @@ options:
   # Abre o Xcode depois de gerar. No CI não há quem o use.
   postGenCommand: '[ -n "$CI" ] || open Bank.xcodeproj'
 packages:
+  BankCore:
+    path: Packages/BankCore
   BankDesignSystem:
     url: https://github.com/rodrigovart/Bank-DesignSystem
     # Por commit, porque uma tag pode ser movida e o projeto gerado não guarda as versões resolvidas.
-    revision: 0a9ac8abcd874f41f18abd4d18709498b57afc08 # 0.7.0
+    # Ao trocar, troque também em `Packages/BankFeatures/Package.swift`.
+    revision: 074573587db5cc105f276de09ba74bab591e123d # 0.8.0
+  BankFeatures:
+    path: Packages/BankFeatures
+  BankNetwork:
+    path: Packages/BankNetwork
+configFiles:
+  Debug: Config/Bank.xcconfig
+  Release: Config/Bank.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -24,12 +34,17 @@ targets:
         excludes:
           - "**/*.md"
     dependencies:
+      - package: BankCore
+        products: [BankCore, BankSample]
       - package: BankDesignSystem
+      - package: BankFeatures
+        products: [BankHome, BankTransactions, BankBills, BankBudget, BankCategories, BankYear, BankBanks, BankSettings]
+      - package: BankNetwork
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.Bank
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "2"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -38,6 +53,17 @@ targets:
     scheme:
       testTargets:
         - BankTests
+        - package: BankCore/BankCoreTests
+        - package: BankCore/BankSampleTests
+        - package: BankFeatures/BankComponentsTests
+        - package: BankFeatures/BankHomeTests
+        - package: BankFeatures/BankTransactionsTests
+        - package: BankFeatures/BankBillsTests
+        - package: BankFeatures/BankBudgetTests
+        - package: BankFeatures/BankCategoriesTests
+        - package: BankFeatures/BankYearTests
+        - package: BankFeatures/BankBanksTests
+        - package: BankNetwork/BankNetworkTests
         - BankUITests
     info:
       path: Bank/Info.plist
@@ -45,8 +71,10 @@ targets:
         CFBundleDisplayName: Bank
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Vazio sem o Config/Local.xcconfig.
+        BFFBaseURL: $(BFF_URL)
+        NSFaceIDUsageDescription: O Face ID protege o acesso aos seus dados.
         LSRequiresIPhoneOS: true
-        NSFaceIDUsageDescription: Usamos o Face ID para confirmar que é você antes de enviar um Pix ou desbloquear um cartão.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -59,6 +87,8 @@ targets:
       - path: BankTests
     dependencies:
       - target: Bank
+      - package: BankCore
+        product: BankTestSupport
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigovart.BankTests

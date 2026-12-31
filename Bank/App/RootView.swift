@@ -1,8 +1,9 @@
 import BankDesignSystem
+import BankSettings
 import SwiftUI
 
 enum AppTab: Hashable {
-    case home, statement, budget, cards, credit
+    case home, statement, budget, banks
 }
 
 /// Navegação principal: uma aba por jornada do banco.
@@ -13,30 +14,37 @@ struct RootView: View {
     @State private var selectedTab = AppTab.home
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            HomeView(viewModel: container.makeHomeViewModel(), onSelectTab: { selectedTab = $0 })
-                .tabItem { tabLabel("Mês", icon: .home) }
-                .tag(AppTab.home)
-
-            StatementView(viewModel: container.makeStatementViewModel())
-                .tabItem { tabLabel("Extrato", icon: .statement) }
-                .tag(AppTab.statement)
-
-            BudgetView(viewModel: container.makeBudgetViewModel())
-                .tabItem { tabLabel("Orçamento", icon: .budget) }
-                .tag(AppTab.budget)
-
-            CardsView(viewModel: container.makeCardsViewModel())
-                .tabItem { tabLabel("Cartões", icon: .card) }
-                .tag(AppTab.cards)
-
-            CreditSimulatorView(viewModel: container.makeCreditViewModel())
-                .tabItem { tabLabel("Crédito", icon: .credit) }
-                .tag(AppTab.credit)
+        Group {
+            if let connection = container.makeRequiredConnectionView() {
+                NavigationStack { connection }
+            } else {
+                tabs
+            }
         }
         .tint(Color.brandPrimary)
         .themePalette(palette)
         .preferredColorScheme(appearance.colorScheme)
+        .task { await container.observeConnection() }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $selectedTab) {
+            container.makeHomeView(onShowBanks: { selectedTab = .banks })
+                .tabItem { tabLabel("Mês", icon: .home) }
+                .tag(AppTab.home)
+
+            container.makeStatementView()
+                .tabItem { tabLabel("Extrato", icon: .statement) }
+                .tag(AppTab.statement)
+
+            container.makeBudgetView()
+                .tabItem { tabLabel("Orçamento", icon: .budget) }
+                .tag(AppTab.budget)
+
+            container.makeBanksView()
+                .tabItem { tabLabel("Bancos", icon: .bank) }
+                .tag(AppTab.banks)
+        }
     }
 
     /// A barra de abas do sistema só aceita `Image`.

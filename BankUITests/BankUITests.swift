@@ -7,7 +7,7 @@ final class BankUITests: UITestCase {
         capture("inicio")
 
         for (tab, title) in [
-            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Cartões", "Cartões"), ("Crédito", "Crédito"),
+            ("Extrato", "Extrato"), ("Orçamento", "Orçamento"), ("Bancos", "Bancos"),
         ] {
             app.tabBars.buttons[tab].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "A aba \(tab) não abriu")
@@ -34,8 +34,9 @@ final class BankUITests: UITestCase {
         let bills = app.buttons["Ver faturas"]
         XCTAssertTrue(bills.waitForExistence(timeout: 5))
         bills.tap()
-        XCTAssertTrue(app.navigationBars["Cartões"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Cartões"].isSelected)
+        XCTAssertTrue(app.navigationBars["Bancos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Bancos"].isSelected)
+        capture("bancos")
     }
 
     func testABillCanBeCreatedPaidAndDeleted() {
@@ -203,9 +204,9 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Saldo do mês, Valor oculto"].waitForExistence(timeout: 5))
         assertNoAmount("Mês")
 
-        app.tabBars.buttons["Cartões"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Fatura atual, Valor oculto"].waitForExistence(timeout: 10))
-        assertNoAmount("Cartões")
+        app.tabBars.buttons["Bancos"].tap()
+        XCTAssertTrue(app.staticTexts["Saldo nos bancos, Valor oculto"].waitForExistence(timeout: 10))
+        assertNoAmount("Bancos")
 
         app.tabBars.buttons["Extrato"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Entradas, Valor oculto"].waitForExistence(timeout: 10))
@@ -237,42 +238,6 @@ final class BankUITests: UITestCase {
         capture("oculto-\(screen)")
         let amounts = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", ".*R\\$.*[0-9],[0-9]{2}.*"))
         XCTAssertEqual(amounts.count, 0, "\(screen) ainda mostra \(amounts.firstMatch.exists ? amounts.firstMatch.label : "")")
-    }
-
-    func testPixUpdatesBalanceAndStatement() {
-        app.buttons["Pix"].firstMatch.tap()
-        let key = app.textFields["Chave Pix"]
-        XCTAssertTrue(key.waitForExistence(timeout: 10))
-        key.tap()
-        key.typeText("ana@email.com")
-        capture("pix-chave")
-        app.buttons["Continuar"].firstMatch.tap()
-
-        let amount = app.textFields["Valor"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("123456")
-        capture("pix-valor")
-        app.buttons["Revisar"].tap()
-
-        XCTAssertTrue(app.navigationBars["Revisão"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Você vai enviar, R$\u{00a0}1.234,56"].exists)
-        capture("pix-revisao")
-        app.buttons["Enviar Pix"].tap()
-
-        XCTAssertTrue(app.staticTexts["Pix enviado"].waitForExistence(timeout: 5))
-        capture("pix-comprovante")
-        app.buttons["Concluir"].tap()
-
-        XCTAssertTrue(app.descendants(matching: .any)["Bank, Agência 0001, conta 123456-7, R$\u{00a0}11.246,34"].waitForExistence(timeout: 5), "O saldo não foi atualizado")
-        // O saldo já existe atrás da folha que está fechando, e um toque antes disso não chega à aba.
-        XCTAssertTrue(app.buttons["Concluir"].waitForNonExistence(timeout: 5))
-        app.tabBars.buttons["Extrato"].tap()
-        let entry = app.descendants(matching: .any)["Pix enviado — Ana Martins, Despesas eventuais, Bank, Saída de R$\u{00a0}1.234,56"]
-        XCTAssertTrue(app.navigationBars["Extrato"].waitForExistence(timeout: 5))
-        // Em telas baixas, a lista começa abaixo da parte visível.
-        for _ in 0..<3 where !entry.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(entry.exists, "O Pix não entrou no extrato")
     }
 
     func testSpendingByCategoryOpensFromStatement() {
@@ -344,7 +309,7 @@ final class BankUITests: UITestCase {
 
     func testStatementCanBeFilteredByBank() {
         app.tabBars.buttons["Extrato"].tap()
-        let bank = app.buttons["Banco Horizonte"]
+        let bank = app.buttons["Nubank"]
         XCTAssertTrue(bank.waitForExistence(timeout: 10))
         let expense = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Saídas, ")).firstMatch
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
@@ -433,20 +398,6 @@ final class BankUITests: UITestCase {
         XCTAssertTrue(app.buttons["Salvar"].waitForExistence(timeout: 5))
     }
 
-    func testCardCanBeBlockedAndUnblocked() {
-        app.tabBars.buttons["Cartões"].tap()
-        let toggle = app.switches["Bloquear cartão"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-
-        toggle.switches.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825, bloqueado"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Cartão bloqueado"].waitForExistence(timeout: 5))
-        capture("bloqueado")
-
-        toggle.switches.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Cartão Físico, final 4825"].waitForExistence(timeout: 5))
-    }
-
     func testCategoriesCanBeCreatedEditedAndDeleted() {
         openCategories()
         XCTAssertTrue(app.buttons["Mercado, Limite por mês: R$\u{00a0}900,00"].waitForExistence(timeout: 5))
@@ -514,6 +465,51 @@ final class BankUITests: UITestCase {
         // Devagar: em uma tela baixa, um gesto rápido passa direto pela linha.
         for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, "Não apareceu ao rolar: \(element)")
+    }
+
+    func testThePhoneCanBeConnectedAndDisconnected() {
+        relaunchWithAServer()
+        capture("conectar")
+        let code = app.textFields["Código"]
+        code.tap()
+        code.typeText("abc\n")
+        XCTAssertTrue(app.staticTexts["O código tem 12 letras e números."].waitForExistence(timeout: 5))
+        code.tap()
+        code.typeText("defghjkm2\n")
+        XCTAssertTrue(app.staticTexts["Código errado ou vencido. Gere outro."].waitForExistence(timeout: 5))
+        capture("conectar-codigo-recusado")
+
+        code.tap()
+        code.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "abcdefghjkmn\n")
+        // O servidor de mentira não tem o mês: a falha aparece, e os Ajustes continuam à mão.
+        XCTAssertTrue(app.buttons["Tentar novamente"].waitForExistence(timeout: 5))
+        capture("inicio-sem-servidor")
+        open(tab: "Bancos")
+        XCTAssertTrue(app.staticTexts["Nenhum banco conectado"].waitForExistence(timeout: 5))
+        capture("bancos-nenhum")
+        press(app.tabBars.buttons["Mês"], toOpen: app.buttons["Ajustes"])
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
+        tap(link, toOpen: app.navigationBars["Seus dados"])
+        XCTAssertTrue(app.staticTexts["iPhone conectado"].waitForExistence(timeout: 5))
+        app.buttons["Conferir conexão"].tap()
+        XCTAssertTrue(app.staticTexts["Conexão funcionando"].waitForExistence(timeout: 5))
+        capture("conectado")
+
+        let another = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conectar outro aparelho'")).firstMatch
+        tap(another, toOpen: app.navigationBars["Conectar outro aparelho"])
+        app.buttons["Gerar código com Face ID"].tap()
+        XCTAssertTrue(app.staticTexts["A, B, C, D, E, F, G, H, J, K, M, N"].waitForExistence(timeout: 5))
+        capture("codigo-gerado")
+        app.navigationBars.buttons["Seus dados"].tap()
+        XCTAssertTrue(app.staticTexts["iPhone conectado"].waitForExistence(timeout: 5))
+
+        app.buttons["Desconectar este iPhone"].tap()
+        let confirm = app.buttons["Desconectar"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("desconectar")
+        confirm.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
     }
 
     func testAppearanceAndColorCanBeChangedInSettings() {

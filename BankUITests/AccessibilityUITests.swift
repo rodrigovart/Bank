@@ -37,6 +37,28 @@ final class AccessibilityUITests: UITestCase {
         try audit()
     }
 
+    func testConnection() throws {
+        relaunchWithAServer()
+        try audit(above: app.buttons["Conectar"])
+    }
+
+    func testPairingCode() throws {
+        relaunchWithAServer()
+        let code = app.textFields["Código"]
+        code.tap()
+        code.typeText("abcdefghjkmn\n")
+        press(app.tabBars.buttons["Mês"], toOpen: app.buttons["Ajustes"])
+        tap(app.buttons["Ajustes"], toOpen: app.navigationBars["Ajustes"])
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seus dados'")).firstMatch
+        tap(link, toOpen: app.navigationBars["Seus dados"])
+        let another = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conectar outro aparelho'")).firstMatch
+        tap(another, toOpen: app.navigationBars["Conectar outro aparelho"])
+        app.buttons["Gerar código com Face ID"].tap()
+        let again = app.buttons["Gerar outro código"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        try audit(above: again)
+    }
+
     func testNewTransaction() throws {
         app.buttons["Lançar"].tap()
         let save = app.buttons["Salvar lançamento"]
@@ -73,15 +95,14 @@ final class AccessibilityUITests: UITestCase {
     }
 
     func testStatement() throws { try audit(tab: "Extrato") }
-    func testCards() throws { try audit(tab: "Cartões") }
-    func testCredit() throws { try audit(tab: "Crédito") }
+    func testBanks() throws { try audit(tab: "Bancos") }
 
     func testHomeFitsTheScreenWithTheLargestText() {
         relaunchWithTheLargestText()
         XCTAssertTrue(balance.waitForExistence(timeout: 10))
 
         let screen = app.windows.firstMatch.frame
-        for button in ["Ajustes", "Ocultar valores", "Lançar", "Pix"].map({ app.buttons[$0].firstMatch }) {
+        for button in ["Ajustes", "Ocultar valores", "Lançar", "Faturas"].map({ app.buttons[$0].firstMatch }) {
             // Em uma tela baixa, a segunda fileira de atalhos só passa a existir perto da tela.
             for _ in 0..<4 where !button.exists { app.swipeUp(velocity: .slow) }
             XCTAssertGreaterThanOrEqual(button.frame.minX, screen.minX, button.label)
@@ -99,7 +120,7 @@ final class AccessibilityUITests: UITestCase {
         XCTAssertTrue(spending.isHittable)
         app.swipeUp()
         capture("letra-maxima-Mês-gráfico")
-        for tab in ["Extrato", "Orçamento", "Cartões", "Crédito"] {
+        for tab in ["Extrato", "Orçamento", "Bancos"] {
             app.tabBars.buttons[tab].tap()
             capture("letra-maxima-\(tab)")
         }
@@ -198,7 +219,9 @@ final class AccessibilityUITests: UITestCase {
 
     /// - Parameter bar: o botão fixo no fim da tela. O que está atrás dele só se lê depois de rolar.
     private func audit(above bar: XCUIElement? = nil) throws {
-        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        // A tela de conectar aparece no lugar das abas.
+        let tabBar = app.tabBars.firstMatch
+        let tabBarTop = tabBar.exists ? tabBar.frame.minY : .infinity
         // A barra cobre também a margem em cima do botão.
         let barTop = bar.map { $0.frame.minY - 16 }
         // Sem `.dynamicType`: quando a letra cresce, o que está embaixo sai da tela, e a auditoria

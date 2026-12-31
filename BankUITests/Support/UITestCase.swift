@@ -56,7 +56,7 @@ class UITestCase: XCTestCase {
 
     /// Só para chegar à tela que o teste confere. Logo que o app abre, o simulador às vezes perde o primeiro toque.
     /// Que um toque basta, quem confere são `testEveryTabOpensItsScreen` e `testAppearanceAndColorCanBeChangedInSettings`.
-    private func press(_ button: XCUIElement, toOpen screen: XCUIElement) {
+    func press(_ button: XCUIElement, toOpen screen: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "Não apareceu: \(button)")
         for _ in 0..<2 where !screen.exists {
             button.tap()
@@ -71,6 +71,14 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         link.tap()
         XCTAssertTrue(app.buttons[restaurants].waitForExistence(timeout: 5))
+    }
+
+    /// Abre o app ligado a um servidor de mentira. Ele aceita um código e um pedido de conferir, e o resto está fora do ar.
+    func relaunchWithAServer() {
+        app.terminate()
+        app.launchArguments.append("-ui-testing-server")
+        app.launch()
+        XCTAssertTrue(app.textFields["Código"].waitForExistence(timeout: 15), "Sem a chave, o app abre na tela de conectar")
     }
 
     func openBills() {

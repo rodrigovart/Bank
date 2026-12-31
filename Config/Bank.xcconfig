@@ -1,0 +1,3 @@
+// Vale para todo mundo. O endereço do servidor é de cada um e fica em Local.xcconfig, fora do Git.
+BFF_URL =
+#include? "Local.xcconfig"

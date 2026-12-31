@@ -5,7 +5,7 @@ Regras para levar uma tela do Figma para o Bank, e do Bank para o Figma. Vale pa
 ## Resumo
 
 1. O app é SwiftUI. O React com Tailwind que o MCP do Figma devolve serve só para entender a estrutura: não traduza `div`, posição absoluta nem classe.
-2. Cor, espaço, ícone, texto e botão vêm do `BankDesignSystem`. Nenhum hexadecimal ou tamanho de fonte novo em `Bank/`.
+2. Cor, espaço, ícone, texto e botão vêm do `BankDesignSystem`. Nenhum hexadecimal ou tamanho de fonte novo em `Bank/` ou em `Packages/BankFeatures`.
 3. Falta um componente, uma cor ou um ícone? Ele entra no [Bank-DesignSystem](https://github.com/rodrigovart/Bank-DesignSystem), em um PR próprio, antes da tela.
 4. O desenho mostra um estado. A tela precisa de todos: carregando, vazio, erro, valores ocultos, modo escuro e a maior letra do sistema.
 5. Arquivo do Figma só com valores inventados. Nunca dado real de uma pessoa.
@@ -109,7 +109,7 @@ Arquivos: `Components/BankText.swift` e `Components/TextRole.swift`. Todo texto 
 | Aviso passageiro | `.notice($notice)` |
 | Carregando, vazio e erro | `skeleton()` ou `BankLoadingState`, `BankEmptyState` e `BankErrorState` |
 
-Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow` é do app e fica em `Bank/Components`: só escolhe o que uma `BankListRow` mostra.
+Os componentes do design system são structs do SwiftUI que recebem dados prontos e não conhecem o app. `TransactionRow` é do app e fica no módulo `BankComponents`: só escolhe o que uma `BankListRow` mostra.
 
 O catálogo, em `Example/` no design system, mostra cada componente em todos os estados e paletas. É o equivalente ao Storybook.
 
@@ -162,7 +162,7 @@ A paleta e a aparência são aplicadas uma vez, em `Bank/App/RootView.swift`:
 
 A organização das pastas está no [README](../README.md), e as regras de cada camada, no [AGENTS.md](../AGENTS.md).
 
-- Uma tela nova ganha uma pasta em `Bank/Features/`, com `NomeView.swift` e `NomeViewModel.swift`. O `AppContainer` monta a ViewModel.
+- Uma tela nova fica no módulo da jornada dela, em `Packages/BankFeatures`, com `NomeView.swift` e `NomeViewModel.swift`. Uma jornada nova ganha um módulo, como diz o [README](../Packages/BankFeatures/README.md) do pacote.
 - O `project.yml` fixa o design system por commit. Para usar um componente novo, atualize esse commit.
 
 ## Antes de abrir o PR

@@ -1,0 +1,8 @@
+// Copie para Config/Local.xcconfig, que o Git ignora, e rode `xcodegen`.
+// O $() no meio é de propósito: em um .xcconfig, duas barras seguidas começam um comentário.
+
+// Bank-BFF ligado no Mac. Só funciona no simulador, em uma compilação de depuração.
+BFF_URL = http:/$()/localhost:3000
+
+// Bank-BFF hospedado.
+// BFF_URL = https:/$()/bff.exemplo.com

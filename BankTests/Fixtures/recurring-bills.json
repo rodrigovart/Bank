@@ -1,0 +1,78 @@
+{
+  "month": "2026-12",
+  "pending": [
+    {
+      "id": "2d418c96-e8a9-4c56-96a2-75e60d5eefd5",
+      "name": "Plano de saúde",
+      "amountCents": 150000,
+      "amountVaries": false,
+      "dayOfMonth": 31,
+      "currency": "BRL",
+      "category": {
+        "id": "health",
+        "name": "Saúde",
+        "symbol": "health"
+      },
+      "source": {
+        "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+        "kind": "account",
+        "name": "banco-a",
+        "bankName": "banco-a"
+      },
+      "dueDay": "2026-12-31",
+      "daysUntilDue": 1,
+      "payment": null
+    }
+  ],
+  "paid": [
+    {
+      "id": "a7bae681-7677-49ed-bea2-92aa3353ede7",
+      "name": "Aluguel",
+      "amountCents": 150000,
+      "amountVaries": false,
+      "dayOfMonth": 5,
+      "currency": "BRL",
+      "category": {
+        "id": "rent",
+        "name": "Aluguel",
+        "symbol": "housing"
+      },
+      "source": {
+        "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+        "kind": "account",
+        "name": "banco-a",
+        "bankName": "banco-a"
+      },
+      "dueDay": "2026-12-05",
+      "daysUntilDue": -25,
+      "payment": {
+        "transactionId": "ed3de249-aefe-4867-8c34-a799be3dbcc9",
+        "day": "2026-12-30",
+        "amountCents": 150000,
+        "currency": "BRL"
+      }
+    }
+  ],
+  "pendingTotalCents": 150000,
+  "totalCents": 300000,
+  "suggestion": {
+    "name": "Academia",
+    "amountCents": 9990,
+    "amountVaries": false,
+    "dayOfMonth": 5,
+    "currency": "BRL",
+    "category": {
+      "id": "health",
+      "name": "Saúde",
+      "symbol": "health"
+    },
+    "source": {
+      "id": "4e5007e4-9b65-44c7-8c8b-1b45c892a94a",
+      "kind": "account",
+      "name": "banco-a",
+      "bankName": "banco-a"
+    },
+    "monthCount": 4
+  },
+  "missing": []
+}

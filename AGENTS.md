@@ -1,6 +1,6 @@
 # Guia de revisão do Bank
 
-App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
+App iOS em Swift 6 e SwiftUI (iOS 17+). A única dependência externa é o Bank-DesignSystem. Este guia vale para qualquer revisão de código, feita por pessoas ou por ferramentas.
 
 ## Papel de quem revisa
 
@@ -8,12 +8,12 @@ Revise como especialista em Swift e em arquitetura iOS. O trabalho é proteger o
 
 Quando o PR mexe em `.github/`, em scripts ou no `project.yml`, revise essa parte também como especialista em DevOps, com a seção [CI e projeto](#ci-e-projeto). Um erro ali não quebra o app: ele faz um teste deixar de rodar sem ninguém notar.
 
-Quando o PR mexe em autenticação, Pix, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
+Quando o PR mexe em autenticação, dados pessoais, armazenamento, entrada do usuário, dependências ou `.github/`, revise essa parte também como quem faz um pentest, com a seção [Segurança](#segurança).
 
 Procure nesta ordem:
 
 1. **Corretude:** dinheiro, race condition, vazamento de memória, perda de dados, estados de erro.
-2. **Segurança e privacidade:** autenticação, dados pessoais em tela, log ou comprovante.
+2. **Segurança e privacidade:** autenticação, dados pessoais em tela ou log.
 3. **Arquitetura:** direção das dependências e responsabilidades.
 4. **Clareza:** nomes, tamanho, duplicação.
 5. **Testes e acessibilidade:** o que mudou está coberto e pode ser usado por todos?
@@ -21,15 +21,20 @@ Procure nesta ordem:
 ## Arquitetura
 
 ```
-Features (View → ViewModel) → contratos em Core/Services ← Core/Persistence
+Features (View → ViewModel) → contratos no BankCore ← Core/BFF
 ```
 
 - **View** só mostra estado e repassa ações. Não tem regra de negócio nem acessa repositório.
-- **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI nem SwiftData.
-- **Core/Models** são structs e enums simples. Não importam SwiftUI nem SwiftData.
-- **Core/Persistence** é a única camada que conhece SwiftData. Os `Record` não saem dela.
+- **ViewModel** é `@MainActor`, recebe dependências pelo `init` e não importa SwiftUI.
+- **BankCore** (`Packages/BankCore`) tem o que todas as telas usam: modelos, que são structs e enums simples, contratos e textos de moeda e data. Não conhece SwiftUI, rede nem o app. O que só uma tela usa fica com ela. Mudança no que entra nele atualiza o [README](Packages/BankCore/README.md) do pacote.
+- **BankSample**, no pacote `BankCore`, responde às telas quando não há servidor: demonstração e testes de interface. Os dados são inventados e só existem na memória. As contas que o servidor faz, como o orçamento, ficam só ali.
+- **Core/BFF** é o único lugar que conhece caminho, JSON e centavos do Bank-BFF. Os tipos de `BFF` não chegam a uma tela. O contrato daqui muda junto com o de lá, e as respostas em `BankTests/Fixtures` são gravadas do servidor com dados inventados, nunca escritas à mão nem copiadas de dado real.
+- **Core/Device** é o único lugar que usa o Keychain. A chave do aparelho só existe ali e na memória do `DeviceSession`, que a esquece quando o app sai da tela. Quem confere a pessoa é o sistema, ao entregar a chave.
+- O endereço do servidor vem de `Config/Local.xcconfig`, que não entra no repositório. Endereço real escrito no código, em teste ou em documento é bloqueio. `localhost` e domínios inventados, como `bff.exemplo`, podem.
 - **AppContainer** é o único lugar que escolhe implementações concretas.
-- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica em `Bank/Components`.
+- **BankDesignSystem** é um pacote Swift em [outro repositório](https://github.com/rodrigovart/Bank-DesignSystem) e não conhece o app. Componentes recebem dados prontos. O que traduz um modelo do banco para um componente, como `TransactionRow`, fica no módulo `BankComponents`.
+- **BankFeatures** (`Packages/BankFeatures`) tem as telas, um módulo para cada jornada. Um módulo não importa outro nem conhece o app, recebe os contratos pelo `init` e só deixa `public` a entrada. A tela de outro módulo chega por uma closure, e quem liga as duas é o `AppContainer`. O que mais de uma tela mostra fica em `BankComponents`. As regras de tela valem igual em `Bank/` e aqui. Tela nova segue o [README](Packages/BankFeatures/README.md) do pacote.
+- **BankNetwork** (`Packages/BankNetwork`) é o único lugar que usa `URLSession`. Ele não conhece telas nem modelos do app. Mudança nele atualiza o [README](Packages/BankNetwork/README.md) do pacote.
 - Tela que vem do Figma segue o [guia do Figma](docs/figma.md): quais tokens, componentes e ícones usar.
 
 ## SOLID neste projeto
@@ -40,17 +45,18 @@ Features (View → ViewModel) → contratos em Core/Services ← Core/Persistenc
 | Aberto/fechado | Caso novo entra como `case` ou implementação nova, com `switch` exaustivo. Evite `default` que esconda um caso futuro |
 | Substituição de Liskov | O dublê de teste e o repositório real cumprem o mesmo contrato, inclusive nos erros |
 | Segregação de interfaces | Protocolo pequeno, do tamanho de quem usa |
-| Inversão de dependência | Features dependem de protocolo. `SwiftDataBankRepository()` dentro de uma Feature é bloqueio |
+| Inversão de dependência | Features dependem de protocolo. `BFFRepository()` dentro de uma Feature é bloqueio |
 
 Não peça protocolo, camada ou padrão para algo que tem uma única implementação e nenhum teste que precise trocá-la. Abstração sem uso também é defeito.
 
 ## Regras que não se negociam
 
-- Dinheiro é `Decimal` no domínio e centavos inteiros no armazenamento. Nunca `Double` em saldo, limite ou transferência. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`, e na potência da tabela Price em `CreditSimulator`.
-- Entre checar o saldo e debitar não pode haver `await`: o actor aceitaria outra operação no meio.
-- Nenhum Pix é enviado sem `UserAuthenticator`, e um toque duplo envia um só.
-- CPF nunca aparece completo na tela, no comprovante ou em log.
-- Mudança em um `@Model` precisa abrir bancos já existentes.
+- Dinheiro é `Decimal` no domínio e centavos inteiros no que vai e vem do servidor. Nunca `Double` em saldo, limite ou lançamento. `Double` só é aceito em proporções para a tela, como `usedLimitFraction`.
+- O app não move dinheiro: não envia Pix, não paga e não bloqueia cartão. Um PR que traga isso precisa de decisão antes do código.
+- Entre conferir e gravar não pode haver `await`: o actor aceitaria outra operação no meio.
+- Um toque duplo grava uma vez só.
+- CPF nunca aparece completo na tela ou em log.
+- Nenhum dado financeiro fica no aparelho, nem como cópia para leitura: banco local, arquivo ou cache de rede é bloqueio. Ficam só a chave de acesso, no Keychain, e as preferências.
 - Atalhos de teste, como `-ui-testing`, ficam dentro de `#if DEBUG`.
 
 ## Swift e SwiftUI
@@ -58,8 +64,8 @@ Não peça protocolo, camada ou padrão para algo que tem uma única implementa�
 - Sem `!`, `try!` e `fatalError` no código do app, exceto quando a falha é impossível ou irrecuperável e isso está explicado.
 - Erro não some em `try?` ou `catch` vazio sem motivo escrito. Cancelamento não vira mensagem de erro.
 - `@StateObject` para quem cria, `@ObservedObject` para quem recebe.
-- O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` é bloqueio. `Text`, `Label` ou `Image` no lugar do componente equivalente, ou `Button` sem um estilo do pacote, é sugestão. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
-- **Acessibilidade é obrigação do `BankDesignSystem`:** área de toque de 44 pt, nome e leitura do VoiceOver, layout que resiste à maior letra do sistema, vibração e valor oculto vêm prontos nos componentes. `accessibilityLabel`, `accessibilityElement`, `dynamicTypeSize`, `sensoryFeedback` ou parecido em `Bank/` é bloqueio, a não ser que só o app saiba aquilo e um comentário diga por quê. Antes, procure um parâmetro do componente, como `spokenValue`. Se não existe, a correção entra no pacote.
+- O app não desenha nada: cores, ícones, textos, controles, gráficos e folhas vêm do `BankDesignSystem`. `Toggle`, `Picker`, `Stepper`, `ProgressView`, `Chart` ou uma forma desenhada em `Bank/` ou em `Packages/BankFeatures` é bloqueio. `Text`, `Label` ou `Image` no lugar do componente equivalente, ou `Button` sem um estilo do pacote, é sugestão. Do sistema, o app usa só a estrutura, como `NavigationStack`, `TabView`, `List`, `Form`, `ScrollView` e as pilhas. Falta um componente? Ele entra lá, em um PR próprio.
+- **Acessibilidade é obrigação do `BankDesignSystem`:** área de toque de 44 pt, nome e leitura do VoiceOver, layout que resiste à maior letra do sistema, vibração e valor oculto vêm prontos nos componentes. `accessibilityLabel`, `accessibilityElement`, `dynamicTypeSize`, `sensoryFeedback` ou parecido em `Bank/` ou em `Packages/BankFeatures` é bloqueio, a não ser que só o app saiba aquilo e um comentário diga por quê. Antes, procure um parâmetro do componente, como `spokenValue`. Se não existe, a correção entra no pacote.
 - Textos da interface em português do Brasil.
 - Comentário explica o porquê. O que o código faz deve estar no nome.
 
@@ -74,7 +80,6 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Ação repetida: toque duplo ou nova tentativa não pode executar a operação duas vezes. A trava é ligada antes do primeiro `await`.
 - Quem observa mudanças assina antes de carregar, como em `observe()`. Na ordem inversa, um aviso se perde.
 - `@unchecked Sendable` e `nonisolated(unsafe)` exigem sincronização visível em todo acesso.
-- `ModelContext` e objetos `@Model` não atravessam actors. O que sai do repositório é struct.
 
 **Async/await**
 
@@ -116,12 +121,12 @@ Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, c
 
 Pense como quem ataca: o que alguém consegue com o aparelho desbloqueado na mão, com o aparelho roubado, com um dado malicioso ou com um PR malicioso? As áreas seguem o OWASP MASVS.
 
-- **Autenticação:** um caminho até o Pix que pule o `UserAuthenticator`, uma confirmação reaproveitada em outra operação, um atalho de simulador ou de teste que chegue à versão publicada.
-- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme, mudar chave ou valor depois da revisão.
+- **Autenticação:** um caminho que pule a confirmação de quem é o dono, uma credencial que continue valendo depois de cancelada, um atalho de simulador ou de teste que chegue à versão publicada.
+- **Regra de negócio:** pular uma etapa, repetir a operação, valor zero, negativo ou enorme.
 - **Dados guardados:** dado pessoal, saldo ou credencial em `UserDefaults`, log, arquivo temporário ou área de transferência. Credencial fica no Keychain.
-- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps, no comprovante ou na leitura do VoiceOver quando o valor está oculto.
-- **Entrada:** chave Pix, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
-- **Rede, quando existir:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app.
+- **Dados na tela:** saldo ou CPF na miniatura do seletor de apps ou na leitura do VoiceOver quando o valor está oculto.
+- **Entrada:** nome, valor, texto colado e, quando existir, deep link. Confira limite, formato e caracteres parecidos, que imitam outros.
+- **Rede:** exceção no ATS, certificado aceito sem conferir, segredo dentro do app, resposta guardada no aparelho, texto digitado pela pessoa no endereço da chamada. A chave do aparelho só sai pelo `Fetch`.
 - **Cadeia de fornecimento:** dependência ou action nova, de quem é e se a versão está fixada.
 
 Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passos e o que ganha. Sem um caminho concreto, não é achado. Se encontrar um segredo exposto, diga onde está e nunca repita o valor.
@@ -129,8 +134,8 @@ Um achado de segurança descreve o ataque: quem ataca, com qual acesso, os passo
 ## Testes
 
 - Regra nova ou defeito corrigido vem com um teste que falharia sem a mudança.
-- Regra do banco se testa no `SwiftDataBankRepository` em memória. ViewModel se testa com `BankRepositoryStub`.
-- Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testConcurrentPixNeverOverdraws`.
+- Regra de finanças mora no servidor e se testa lá. Aqui, o que vem dele se testa no `BFFRepository`, com as respostas gravadas. ViewModel se testa com um dublê, como `ScreenRepositoryStub`. O que mais de um módulo usa fica em `BankTestSupport`, no pacote `BankCore`.
+- Correção de race condition vem com um teste que dispara as operações ao mesmo tempo, como `testTwoTapsAtOnceAddOneExpense`.
 - Sem espera de tempo fixo: use `waitUntil` ou `waitForExistence`.
 - Operação que cresce com o histórico tem teste em `PerformanceTests`. O limite tem folga para a máquina do CI, mas pega código que ficou várias vezes mais lento.
 - Teste de interface herda de `UITestCase` e chama `capture` nas telas que importam: o QA publica as capturas no PR.
@@ -162,8 +167,8 @@ A issue guarda uma melhoria que vale a pena, mas que não cabe no PR. Ela não s
 | Defeito que já existia, em arquivo que o PR não altera | Issue |
 
 - Abra só se as três respostas forem sim: você confirmou no código? Alguém perceberia a diferença, no app ou na manutenção? O PR fica correto sem isso?
-- Não abra para gosto pessoal, hipótese ("e se um dia"), abstração sem uso ou item que já está no Roadmap do README.
+- Não abra para gosto pessoal, hipótese ("e se um dia") ou abstração sem uso.
 - O mesmo assunto não vira comentário e issue.
-- O título diz a melhoria, como em `Avisar quando o Pix falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
+- O título diz a melhoria, como em `Avisar quando o lançamento falha por falta de rede`. O corpo tem, em poucas linhas: o problema e onde ele está (arquivo e linha), a consequência, uma sugestão, como saber que ficou pronto e o PR de origem.
 - Toda issue tem o campo Type do GitHub preenchido, além das labels: `Bug` para defeito, `Feature` para melhoria que o usuário percebe e `Task` para o resto, como refatoração, testes, documentação e CI.
 - Na dúvida, não abra. Uma lista cheia de issues fracas deixa de ser lida.
