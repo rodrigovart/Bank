@@ -10,8 +10,9 @@ final class BankBadgeTests: XCTestCase {
         XCTAssertEqual(BankBadge.monogram(of: ""), "")
     }
 
-    func testTheLogoComesFirstAndTheInitialsAreTheFallback() {
-        guard case .brand(.itau) = BankBadge.bank("Itaú Unibanco") else { return XCTFail("O pacote tem o logo") }
-        guard case .monogram("BH", _) = BankBadge.bank("Banco Horizonte") else { return XCTFail("Não há logo") }
+    func testAKnownBankUsesItsBrandAndTheOthersOnlyTheInitials() {
+        guard case .brand(.itau, "IU") = BankBadge.bank("Itaú Unibanco") else { return XCTFail("Itaú") }
+        guard case .brand(.mercadoPago, "MP") = BankBadge.bank("Mercado Pago") else { return XCTFail("Mercado Pago") }
+        guard case .monogram("BH", _) = BankBadge.bank("Banco Horizonte") else { return XCTFail("Desconhecido") }
     }
 }
