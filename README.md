@@ -47,7 +47,7 @@ O app passa a mostrar os dados de verdade, que ficam no seu servidor:
 
 - **Seu servidor:** o app lê e grava no [Bank-BFF](https://github.com/rodrigovart/Bank-BFF). Sem um servidor, continua abrindo com dados de exemplo
 - **Conectar com um código:** o iPhone recebe uma chave protegida por Face ID, e um aparelho conectado gera o código para conectar outro
-- **Bancos:** a aba nova junta contas, cartões, faturas e limites de cada banco, em um cartão com a cor e o logo dele
+- **Bancos:** a aba nova junta contas, cartões, faturas e limites de cada banco, em um cartão na cor dele, com o logo ou as iniciais
 - **Nenhum dado financeiro no aparelho**, nem como cópia
 - Saem o Pix, a simulação de crédito e o bloqueio de cartão: o app só mostra, não move dinheiro
 
